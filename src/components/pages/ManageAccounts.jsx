@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -26,7 +27,7 @@ const ManageAccounts = () => {
       const encodedSearch = encodeURIComponent(search.trim());
 
       const response = await axios.get(
-        `http://localhost:4000/api/users/manage-accounts?page=${page}&limit=${accountPage}&search=${encodedSearch}`,
+        `${API_BASE_URL}/users/manage-accounts?page=${page}&limit=${accountPage}&search=${encodedSearch}`,
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -103,9 +104,9 @@ const ManageAccounts = () => {
       const token = localStorage.getItem('token');
       
       // 2. Gửi request đến backend
-      console.log('Sending request to:', `http://localhost:4000/api/users/${account._id}/toggle-ban`); // Debug log
+      console.log('Sending request to:', `${API_BASE_URL}/users/${account._id}/toggle-ban`); // Debug log
       const response = await axios.patch(
-        `http://localhost:4000/api/users/${account._id}/toggle-ban`,
+        `${API_BASE_URL}/users/${account._id}/toggle-ban`,
         {}, // body trống vì chỉ cần id từ URL
         {
           headers: { Authorization: `Bearer ${token}` }
@@ -156,7 +157,7 @@ const ManageAccounts = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.patch(
-        `http://localhost:4000/api/users/${account._id}/toggle-role`,
+        `${API_BASE_URL}/users/${account._id}/toggle-role`,
         {},
         {
           headers: {

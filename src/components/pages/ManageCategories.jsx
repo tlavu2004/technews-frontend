@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -16,12 +17,12 @@ const ManageCategories = () => {
   const fetchCategoriesAndTags = async () => {
     try {
       const token = localStorage.getItem('token');
-      const categoriesResponse = await axios.get('http://localhost:4000/api/categories', {
+      const categoriesResponse = await axios.get(`${API_BASE_URL}/categories`, {
         headers: {
           Authorization: `Bearer ${token}`
         }
       });
-      const tagsResponse = await axios.get('http://localhost:4000/api/tags', {
+      const tagsResponse = await axios.get(`${API_BASE_URL}/tags`, {
         headers: {
           Authorization: `Bearer ${token}`
         }
@@ -42,7 +43,7 @@ const ManageCategories = () => {
   const handleAdd = async () => {
     try {
       const token = localStorage.getItem('token');
-      const endpoint = modalType === 'category' ? 'http://localhost:4000/api/categories' : 'http://localhost:4000/api/tags';
+      const endpoint = modalType === 'category' ? `${API_BASE_URL}/categories` : `${API_BASE_URL}/tags`;
       const response = await axios.post(endpoint, { name: modalInput, slug: modalSlug }, {
         headers: {
           'Content-Type': 'application/json',
@@ -65,7 +66,7 @@ const ManageCategories = () => {
   const handleDelete = async () => {
     try {
       const token = localStorage.getItem('token');
-      const endpoint = deleteItem.type === 'category' ? `http://localhost:4000/api/categories/${deleteItem.id}` : `http://localhost:4000/api/tags/${deleteItem.id}`;
+      const endpoint = deleteItem.type === 'category' ? `${API_BASE_URL}/categories/${deleteItem.id}` : `${API_BASE_URL}/tags/${deleteItem.id}`;
       const response = await axios.delete(endpoint, {
         headers: {
           Authorization: `Bearer ${token}`

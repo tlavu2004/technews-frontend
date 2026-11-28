@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 
 const EditProfile = () => {
@@ -19,7 +20,7 @@ const EditProfile = () => {
 
   const fetchUserData = async () => {
     try {
-      const response = await fetch(`http://localhost:4000/api/users/${currentUser._id}`);
+      const response = await fetch(`${API_BASE_URL}/users/${currentUser._id}`);
       const result = await response.json();
       if (result.success) {
         const userData = result.data;
@@ -80,7 +81,7 @@ const EditProfile = () => {
       formData.append('image', avatarFile);
 
       try {
-        const uploadResponse = await fetch('http://localhost:4000/api/posts/uploads', {
+        const uploadResponse = await fetch(`${API_BASE_URL}/posts/uploads`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`
@@ -109,7 +110,7 @@ const EditProfile = () => {
     };
 
     try {
-      const response = await fetch(`http://localhost:4000/api/users/${currentUser._id}`, {
+      const response = await fetch(`${API_BASE_URL}/users/${currentUser._id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -139,7 +140,7 @@ const EditProfile = () => {
     }
 
     try {
-      const response = await fetch(`http://localhost:4000/api/users/reset-password`, {
+      const response = await fetch(`${API_BASE_URL}/users/reset-password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

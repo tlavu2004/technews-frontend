@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchUpdatedUser } from '../api/user';
@@ -21,7 +22,7 @@ const UserCard = ({ Image, Name, Username, Organization, userId }) => {
     const handleFollow = async () => {
         const token = localStorage.getItem('token');
         try {
-            const response = await fetch(`http://localhost:4000/api/users/${userId}/follow`, {
+            const response = await fetch(`${API_BASE_URL}/users/${userId}/follow`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
