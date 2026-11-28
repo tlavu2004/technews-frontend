@@ -65,50 +65,54 @@ const Filter = ({ onApplyFilters }) => {
   const customStyles = {
     control: (provided, state) => ({
       ...provided,
-      backgroundColor: state.isFocused ? '#2d3748' : '#1a202c',
-      borderColor: state.isFocused ? '#4a5568' : '#2d3748',
-      color: '#e2e8f0',
+      backgroundColor: 'var(--filter-surface)',
+      borderColor: state.isFocused ? '#3b82f6' : 'var(--filter-border)',
+      color: 'var(--filter-text)',
       '&:hover': {
         borderColor: '#3b82f6',
       },
     }),
     menu: (provided) => ({
       ...provided,
-      backgroundColor: '#1a202c',
-      color: '#e2e8f0',
+      backgroundColor: 'var(--filter-surface)',
+      color: 'var(--filter-text)',
     }),
     multiValue: (provided) => ({
       ...provided,
-      backgroundColor: '#2d3748',
-      color: '#e2e8f0',
+      backgroundColor: 'var(--filter-selection)',
+      color: 'var(--filter-text)',
     }),
     multiValueLabel: (provided) => ({
       ...provided,
-      color: '#e2e8f0',
+      color: 'var(--filter-text)',
     }),
     multiValueRemove: (provided) => ({
       ...provided,
-      color: '#e2e8f0',
+      color: 'var(--filter-text)',
       ':hover': {
         backgroundColor: '#3b82f6',
-        color: '#e2e8f0',
+        color: 'var(--filter-text)',
       },
     }),
     placeholder: (provided) => ({
       ...provided,
-      color: '#a0aec0',
+      color: 'var(--filter-placeholder)',
+    }),
+    input: (provided) => ({
+      ...provided,
+      color: 'var(--filter-text)',
     }),
     singleValue: (provided) => ({
       ...provided,
-      color: '#e2e8f0',
+      color: 'var(--filter-text)',
     }),
     option: (provided, state) => ({
       ...provided,
-      backgroundColor: state.isFocused ? '#3b82f6' : '#1a202c',
-      color: state.isFocused ? '#e2e8f0' : '#e2e8f0',
+      backgroundColor: state.isFocused ? '#3b82f6' : 'var(--filter-surface)',
+      color: state.isFocused ? '#fff' : 'var(--filter-text)',
       '&:hover': {
         backgroundColor: '#3b82f6',
-        color: '#e2e8f0',
+        color: 'var(--filter-text)',
       },
     }),
   };
@@ -124,7 +128,7 @@ const Filter = ({ onApplyFilters }) => {
         <FontAwesomeIcon icon={isDropdownOpen ? faChevronUp : faChevronDown} className='ml-2' />
       </button>
       {isDropdownOpen && (
-        <div className='absolute bg-white dark:bg-gray-800 dark:text-white shadow-lg rounded p-4 mt-2 w-full z-50 max-w-[300px]'>
+        <div className='post-filter absolute bg-white dark:bg-gray-800 dark:text-white shadow-lg rounded p-4 mt-2 w-full z-50 max-w-[300px]'>
           <form onSubmit={handleSubmit} className='flex flex-col gap-[20px]'>
             <div className='flex flex-col gap-[10px]'>
               <select onChange={(e) => setSortField(e.target.value)} value={sortField} className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600'>
