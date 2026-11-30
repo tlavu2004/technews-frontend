@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useEffect, useState } from "react";
 import NavTag from "./nav_tag";
 import ListNavTag from "./listnav_tag";
@@ -19,7 +20,7 @@ const NavigationBar = () => {
         const fetchUnreadCount = async () => {
             try {
                 const token = localStorage.getItem('token');
-                const response = await axios.get(`http://localhost:4000/api/notifications/${userData._id}`, {
+                const response = await axios.get(`${API_BASE_URL}/notifications/${userData._id}`, {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }

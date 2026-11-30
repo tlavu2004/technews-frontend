@@ -4,12 +4,20 @@ import { Link } from 'react-router-dom';
 import SquareButton from '../button/squarebutton.jsx';
 import ProfileButton from '../button/profilebutton.jsx';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBell, faPlus, faBars, faTimes } from '@fortawesome/free-solid-svg-icons';
-import ListNavTag from '../navigation/listnav_tag.jsx';
+import { faBell, faPlus, faBars, faTimes, faMoon } from '@fortawesome/free-solid-svg-icons';
+
 
 const Header = ({ navItems }) => {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
+    const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('darkMode') === 'enabled');
+
+    const toggleDarkMode = () => {
+        const enabled = !isDarkMode;
+        localStorage.setItem('darkMode', enabled ? 'enabled' : 'disabled');
+        document.body.classList.toggle('dark', enabled);
+        setIsDarkMode(enabled);
+    };
 
     useEffect(() => {
         const loggedInStatus = localStorage.getItem('isLoggedIn') === 'true';
@@ -23,7 +31,17 @@ const Header = ({ navItems }) => {
     return (
         <header className='flex flex-row items-center justify-between sticky top-0 z-50 px-[16px] py-[12px] border-b-[1px] bg-white text-[#333] dark:bg-[#0e1217] dark:text-[#fff] border-gray-700'>
             <a href='/'><img src={Techlogo} alt="Tech logo" className='h-[30px] w-auto' /></a>
-            <div className='flex flex-row gap-[12px]'>
+            <div className='flex flex-row gap-2 sm:gap-[12px]'>
+                <button
+                    type='button'
+                    aria-label='Dark mode'
+                    aria-pressed={isDarkMode}
+                    title='Dark mode'
+                    onClick={toggleDarkMode}
+                    className='flex items-center justify-center rounded-xl bg-gray-200 px-3 text-gray-700 hover:bg-gray-300 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'
+                >
+                    <FontAwesomeIcon icon={faMoon} />
+                </button>
                 <SquareButton content={
                     <Link to="/create">
                         <FontAwesomeIcon icon={faPlus} className='icon-border' />
@@ -37,7 +55,17 @@ const Header = ({ navItems }) => {
                 {isLoggedIn ? (
                     <ProfileButton />
                 ) : (
-                    <div className='flex flex-row gap-[12px]'>
+                    <div className='flex flex-row gap-2 sm:gap-[12px]'>
+                <button
+                    type='button'
+                    aria-label='Dark mode'
+                    aria-pressed={isDarkMode}
+                    title='Dark mode'
+                    onClick={toggleDarkMode}
+                    className='flex items-center justify-center rounded-xl bg-gray-200 px-3 text-gray-700 hover:bg-gray-300 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'
+                >
+                    <FontAwesomeIcon icon={faMoon} />
+                </button>
                         <Link to="/login">
                             <button className='bg-blue-500 text-white px-4 py-2 rounded'>Sign In</button>
                         </Link>

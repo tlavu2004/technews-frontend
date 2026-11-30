@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { formatDistanceToNow } from 'date-fns';
@@ -11,7 +12,7 @@ const Notifications = () => {
       try {
         const token = localStorage.getItem('token');
         const currentUser = JSON.parse(localStorage.getItem('user'));
-        const response = await axios.get(`http://localhost:4000/api/notifications/${currentUser._id}`, {
+        const response = await axios.get(`${API_BASE_URL}/notifications/${currentUser._id}`, {
           headers: {
             Authorization: `Bearer ${token}`
           }

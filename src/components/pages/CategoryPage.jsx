@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
@@ -8,7 +9,7 @@ const CategoryPage = () => {
     const fetchCategories = async () => {
       try {
         const token = localStorage.getItem('token');
-        const response = await axios.get('http://localhost:4000/api/categories', {
+        const response = await axios.get(`${API_BASE_URL}/categories`, {
           headers: {
             Authorization: `Bearer ${token}`
           }

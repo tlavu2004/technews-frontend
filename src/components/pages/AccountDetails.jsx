@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -14,7 +15,7 @@ const AccountDetails = () => {
       try {
         const token = localStorage.getItem('token');
         const response = await axios.get(
-          `http://localhost:4000/api/users/${userId}`,
+          `${API_BASE_URL}/users/${userId}`,
           {
             headers: {
               Authorization: `Bearer ${token}`

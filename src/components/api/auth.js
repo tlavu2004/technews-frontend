@@ -1,4 +1,4 @@
-import { API_ENDPOINTS } from '../../config';
+import { API_BASE_URL, API_ENDPOINTS } from '../../config';
 
 export const signup = async (username, email, password) => {
     const response = await fetch(API_ENDPOINTS.SIGNUP, {
@@ -31,7 +31,7 @@ export const logoutUser = (navigate) => {
   };
 
 export const sendVerificationCode = async (email) => {
-    const response = await fetch('http://localhost:4000/api/auth/forgot-password', {
+    const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -42,7 +42,7 @@ export const sendVerificationCode = async (email) => {
 };
 
 export const verifyCodeAndResetPassword = async (email, code, newPassword) => {
-    const response = await fetch('http://localhost:4000/api/auth/reset-password', {
+    const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'

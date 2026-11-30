@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Line, Pie } from 'react-chartjs-2';
@@ -58,7 +59,7 @@ const Statistics = () => {
       try {
         const token = localStorage.getItem('token');
         const response = await axios.get(
-          'http://localhost:4000/api/users/statistics',
+          `${API_BASE_URL}/users/statistics`,
           {
             headers: {
               Authorization: `Bearer ${token}`
@@ -130,7 +131,7 @@ const Statistics = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(
-        `http://localhost:4000/api/users/statistics/registrations?range=${range}`,
+        `${API_BASE_URL}/users/statistics/registrations?range=${range}`,
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -163,7 +164,7 @@ const Statistics = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(
-        `http://localhost:4000/api/users/statistics/posts?range=${range}`,
+        `${API_BASE_URL}/users/statistics/posts?range=${range}`,
         {
           headers: {
             Authorization: `Bearer ${token}`

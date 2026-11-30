@@ -1,3 +1,4 @@
+import AvatarImage from './AvatarImage.jsx';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Tag from './tag';
@@ -85,7 +86,7 @@ const ContentCard = ({
           <div className='flex flex-col w-full'>
             <div className='flex flex-row items-center gap-4'>
               <div className='flex justify-center items-center size-8'>
-                <img className='rounded-full w-full h-full' src={UserProfileImage || User} alt="" />
+                <AvatarImage className='rounded-full w-full h-full' src={UserProfileImage || User} alt="" />
               </div>
               {showStatus && !reviewMode && (
                 <div className={`text-sm ${statusColor} text-white font-bold py-1 px-2 rounded`}>

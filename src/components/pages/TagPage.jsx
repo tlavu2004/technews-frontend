@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Tag from '../card/tag.jsx';
@@ -9,7 +10,7 @@ const TagPage = () => {
     const fetchTags = async () => {
       try {
         const token = localStorage.getItem('token');
-        const response = await axios.get('http://localhost:4000/api/tags', {
+        const response = await axios.get(`${API_BASE_URL}/tags`, {
           headers: {
             Authorization: `Bearer ${token}`
           }
