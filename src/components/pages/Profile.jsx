@@ -1,3 +1,5 @@
+import { getSessionUser } from '../api/session';
+import { apiFetch } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ProfilePost from '../card/profilepost';
@@ -11,7 +13,7 @@ const Profile = () => {
     const [followersCount, setFollowersCount] = useState(0);
     const [followingCount, setFollowingCount] = useState(0);
     const navigate = useNavigate();
-    const user = JSON.parse(localStorage.getItem('user'));
+    const user = getSessionUser();
 
     const fetchPosts = async () => {
         try {
@@ -20,8 +22,9 @@ const Profile = () => {
                 return;
             }
 
-            const response = await fetch(API_ENDPOINTS.SEARCH_POSTS, {
+            const response = await apiFetch(API_ENDPOINTS.SEARCH_POSTS, {
                 method: 'POST',
+                session: true,
                 headers: {
                     'Content-Type': 'application/json'
                 },
@@ -54,10 +57,10 @@ const Profile = () => {
 
     const fetchUserDetails = async () => {
         try {
-            const response = await fetch(`${API_ENDPOINTS.USERS}/${user._id}`, {
+            const response = await apiFetch(`${API_ENDPOINTS.USERS}/${user._id}`, {
                 method: 'GET',
+                session: true,
                 headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`,
                     'Content-Type': 'application/json'
                 }
             });

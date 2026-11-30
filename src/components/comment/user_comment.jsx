@@ -1,3 +1,5 @@
+import { getSessionUser } from '../api/session';
+import { apiFetch } from '../api/client';
 import React, { useState, useEffect } from 'react';
 import { API_ENDPOINTS } from '../../config';
 
@@ -6,18 +8,17 @@ const UserComment = ({ postId, addComment }) => {
   const [content, setContent] = useState('');
 
   useEffect(() => {
-    const userData = JSON.parse(localStorage.getItem('user'));
+    const userData = getSessionUser();
     setUser(userData);
   }, []);
 
   const handleCommentSubmit = async (e) => {
     e.preventDefault();
-    const token = localStorage.getItem('token');
     try {
-      const response = await fetch(API_ENDPOINTS.COMMENT, {
+      const response = await apiFetch(API_ENDPOINTS.COMMENT, {
         method: 'POST',
+        session: true,
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ content, postId })

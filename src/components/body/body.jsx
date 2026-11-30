@@ -1,3 +1,4 @@
+import { getSessionUser } from '../api/session';
 import React, { useEffect, useState } from "react";
 import ListContentCard from './listcontentcard.jsx';
 import NavigantionBar from '../navigation/navigation_bar.jsx';
@@ -10,7 +11,7 @@ const Body = ({content = <ListContentCard/>}) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
     useEffect(() => {
-        const userData = JSON.parse(localStorage.getItem('user'));
+        const userData = getSessionUser();
         setUser(userData);
     }, []);
     const navItems = [

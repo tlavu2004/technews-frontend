@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import { api } from '../api/client';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 
@@ -16,16 +16,11 @@ const ManageCategories = () => {
 
   const fetchCategoriesAndTags = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const categoriesResponse = await axios.get(`${API_BASE_URL}/categories`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
+      const categoriesResponse = await api.get(`${API_BASE_URL}/categories`, {
+        session: true
       });
-      const tagsResponse = await axios.get(`${API_BASE_URL}/tags`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
+      const tagsResponse = await api.get(`${API_BASE_URL}/tags`, {
+        session: true
       });
       setCategories(Array.isArray(categoriesResponse.data.data) ? categoriesResponse.data.data : []);
       setTags(Array.isArray(tagsResponse.data.data) ? tagsResponse.data.data : []);
@@ -42,12 +37,11 @@ const ManageCategories = () => {
 
   const handleAdd = async () => {
     try {
-      const token = localStorage.getItem('token');
       const endpoint = modalType === 'category' ? `${API_BASE_URL}/categories` : `${API_BASE_URL}/tags`;
-      const response = await axios.post(endpoint, { name: modalInput, slug: modalSlug }, {
+      const response = await api.post(endpoint, { name: modalInput, slug: modalSlug }, {
+        session: true,
         headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
+          'Content-Type': 'application/json'
         }
       });
       if (response.status === 201) {
@@ -65,12 +59,9 @@ const ManageCategories = () => {
   
   const handleDelete = async () => {
     try {
-      const token = localStorage.getItem('token');
       const endpoint = deleteItem.type === 'category' ? `${API_BASE_URL}/categories/${deleteItem.id}` : `${API_BASE_URL}/tags/${deleteItem.id}`;
-      const response = await axios.delete(endpoint, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
+      const response = await api.delete(endpoint, {
+        session: true
       });
       if (response.status === 200) {
         setDeleteItem(null);

@@ -1,3 +1,4 @@
+import { getSessionUser } from '../api/session';
 import React, { useState, useEffect } from 'react';
 import Techlogo from '../../assets/logo.svg';
 import { Link } from 'react-router-dom';
@@ -20,7 +21,7 @@ const Header = ({ navItems }) => {
     };
 
     useEffect(() => {
-        const loggedInStatus = localStorage.getItem('isLoggedIn') === 'true';
+        const loggedInStatus = Boolean(getSessionUser());
         setIsLoggedIn(loggedInStatus);
     }, []);
 

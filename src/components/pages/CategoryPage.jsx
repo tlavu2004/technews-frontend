@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import { api } from '../api/client';
 
 const CategoryPage = () => {
   const [categories, setCategories] = useState([]);
@@ -8,12 +8,7 @@ const CategoryPage = () => {
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const response = await axios.get(`${API_BASE_URL}/categories`, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
+        const response = await api.get(`${API_BASE_URL}/categories`);
         setCategories(response.data.data);
       } catch (error) {
         console.error('Error fetching categories:', error);

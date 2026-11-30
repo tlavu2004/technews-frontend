@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { api } from '../api/client';
 import defaultAvatar from '../../assets/avatar-default.svg';
 
 const AccountDetails = () => {
@@ -13,13 +13,10 @@ const AccountDetails = () => {
   useEffect(() => {
     const fetchUserDetails = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const response = await axios.get(
+        const response = await api.get(
           `${API_BASE_URL}/users/${userId}`,
           {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
+            session: true
           }
         );
 

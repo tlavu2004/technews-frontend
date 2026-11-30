@@ -1,3 +1,4 @@
+import { apiFetch } from '../api/client';
 import React, { useState, useEffect } from 'react';
 import CKEditor from '../ckeditor/CKeditor.jsx';
 import { API_ENDPOINTS } from '../../config';
@@ -16,7 +17,7 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
     useEffect(() => {
         const fetchCategories = async () => {
             try {
-                const response = await fetch(API_ENDPOINTS.CATEGORIES);
+                const response = await apiFetch(API_ENDPOINTS.CATEGORIES);
                 const result = await response.json();
                 if (result.success) {
                     setCategories(result.data);
@@ -51,7 +52,6 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
     
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const token = localStorage.getItem('token');
     
         // Tạo FormData
         const formData = new FormData();
@@ -64,11 +64,9 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
         }
     
         try {
-            const response = await fetch(postId ? `${API_ENDPOINTS.POSTS}/${postId}` : API_ENDPOINTS.POSTS, {
+            const response = await apiFetch(postId ? `${API_ENDPOINTS.POSTS}/${postId}` : API_ENDPOINTS.POSTS, {
                 method: postId ? 'PUT' : 'POST',
-                headers: {
-                    'Authorization': `Bearer ${token}` // Không thêm Content-Type
-                },
+                session: true,
                 body: formData
             });
             const result = await response.json();

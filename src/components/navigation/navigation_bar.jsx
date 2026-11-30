@@ -1,3 +1,4 @@
+import { getSessionUser } from '../api/session';
 import { API_BASE_URL } from '../../config';
 import React, { useEffect, useState } from "react";
 import NavTag from "./nav_tag";
@@ -6,7 +7,7 @@ import { faFire, faMessage, faTag, faGlobe, faUsers, faLink, faHistory, faFile, 
 import { faBookmark } from '@fortawesome/free-regular-svg-icons';
 import './nav.css'
 import HamburgerMenu from "./HamburgerMenu";
-import axios from 'axios';
+import { api } from '../api/client';
 
 const NavigationBar = () => {
     const [user, setUser] = useState(null);
@@ -14,16 +15,13 @@ const NavigationBar = () => {
     const [unreadCount, setUnreadCount] = useState(0);
 
     useEffect(() => {
-        const userData = JSON.parse(localStorage.getItem('user'));
+        const userData = getSessionUser();
         setUser(userData);
 
         const fetchUnreadCount = async () => {
             try {
-                const token = localStorage.getItem('token');
-                const response = await axios.get(`${API_BASE_URL}/notifications/${userData._id}`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
+                const response = await api.get(`${API_BASE_URL}/notifications/${userData._id}`, {
+                    session: true
                 });
                 setUnreadCount(response.data.data.filter(notification => !notification.isRead).length);
             } catch (error) {

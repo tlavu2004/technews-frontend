@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../../config';
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { api } from '../api/client';
 import { Line, Pie } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -57,13 +57,10 @@ const Statistics = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const response = await axios.get(
+        const response = await api.get(
           `${API_BASE_URL}/users/statistics`,
           {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
+            session: true
           }
         );
 
@@ -129,13 +126,10 @@ const Statistics = () => {
   const handleTimeRangeChange = async (range) => {
     setTimeRange(range);
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(
+      const response = await api.get(
         `${API_BASE_URL}/users/statistics/registrations?range=${range}`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+          session: true
         }
       );
 
@@ -162,13 +156,10 @@ const Statistics = () => {
   const handlePieTimeRangeChange = async (range) => {
     setPieTimeRange(range);
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.get(
+      const response = await api.get(
         `${API_BASE_URL}/users/statistics/posts?range=${range}`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+          session: true
         }
       );
       if (response.data.success) {

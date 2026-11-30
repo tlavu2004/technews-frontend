@@ -1,3 +1,5 @@
+import { logoutUser } from '../api/auth';
+import { getSessionUser } from '../api/session';
 import AvatarImage from './AvatarImage.jsx';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -9,7 +11,7 @@ const ProfileCard = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        const userData = JSON.parse(localStorage.getItem('user'));
+        const userData = getSessionUser();
         setUser(userData);
     }, []);
 
@@ -24,10 +26,7 @@ const ProfileCard = () => {
     }
 
     const handleLogoutClick = () => {
-        localStorage.removeItem('isLoggedIn');
-        localStorage.removeItem('user');
-        navigate('/login');
-        console.log('Logout');
+        logoutUser(navigate);
     };
 
     if (!user) {

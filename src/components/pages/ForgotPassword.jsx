@@ -1,5 +1,5 @@
+import { requireSignIn } from '../api/session';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Logo from '../../assets/logo.svg';
 import InputSign from '../button/inputsign';
 import CustomButton from '../button/custombutton.jsx';
@@ -11,25 +11,33 @@ const ForgotPassword = () => {
     const [verificationCode, setVerificationCode] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [step, setStep] = useState(1);
-    const navigate = useNavigate();
+    const [error, setError] = useState('');
 
     const handleSendVerificationCode = async (e) => {
         e.preventDefault();
-        const result = await sendVerificationCode(email);
-        if (result.success) {
-            setStep(2);
-        } else {
-            console.error('Error sending verification code:', result.message);
+        setError('');
+        try {
+            const result = await sendVerificationCode(email);
+            if (result.success) setStep(2);
+            else setError('Unable to request a verification code. Please try again.');
+        } catch {
+            setError('Unable to request a verification code. Please try again.');
         }
     };
 
     const handleVerifyCodeAndResetPassword = async (e) => {
         e.preventDefault();
-        const result = await verifyCodeAndResetPassword(email, verificationCode, newPassword);
-        if (result.success) {
-            navigate('/login');
-        } else {
-            console.error('Error verifying code or resetting password:', result.message);
+        setError('');
+        if ([...newPassword].length < 8 || new TextEncoder().encode(newPassword).length > 72) {
+            setError('Use at least 8 characters and at most 72 UTF-8 bytes.');
+            return;
+        }
+        try {
+            const result = await verifyCodeAndResetPassword(email, verificationCode, newPassword);
+            if (result.success) requireSignIn('password');
+            else setError(result.message);
+        } catch {
+            setError('Unable to reset your password. Please try again.');
         }
     };
 
@@ -40,6 +48,8 @@ const ForgotPassword = () => {
             </div>
             <div className='flex flex-col items-center w-[31.6%] mx-auto p-[60px] gap-[40px]'>
                 <p className='text-[40px] text-white font-bold'>Forgot Password?</p>
+                {error && <p role="alert">{error}</p>}
+                {step === 2 && <p role="status">If an account exists for this email, a verification code will be sent.</p>}
                 {step === 1 ? (
                     <form onSubmit={handleSendVerificationCode} className='flex flex-col w-full gap-[25px]'>
                         <InputSign Icon={faEnvelope} Text='Email' Type='email' value={email} onChange={(e) => setEmail(e.target.value)} />

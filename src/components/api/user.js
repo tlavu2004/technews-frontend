@@ -1,18 +1,19 @@
+import { getSessionUser, updateSessionUser } from './session';
+import { apiFetch } from './client';
 import { API_ENDPOINTS } from '../../config';
 
 export const fetchUpdatedUser = async (userId) => {
-  const token = localStorage.getItem('token');
   try {
-    const response = await fetch(`${API_ENDPOINTS.USERS}/${userId}`, {
+    const response = await apiFetch(`${API_ENDPOINTS.USERS}/${userId}`, {
       method: 'GET',
+      session: true,
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       }
     });
     if (response.ok) {
       const result = await response.json();
-      localStorage.setItem('user', JSON.stringify(result.data)); // Update user in local storage
+      updateSessionUser(result.data);
       return { success: true, user: result.data };
     } else {
       return { success: false, message: response.statusText };
@@ -23,22 +24,21 @@ export const fetchUpdatedUser = async (userId) => {
 };
 
 export const followUser = async (userId) => {
-  const token = localStorage.getItem('token');
   try {
-    const response = await fetch(`${API_ENDPOINTS.USERS}/${userId}/follow`, {
+    const response = await apiFetch(`${API_ENDPOINTS.USERS}/${userId}/follow`, {
       method: 'POST',
+      session: true,
       headers: {
-        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       }
     });
     if (response.ok) {
-      const currentUser = JSON.parse(localStorage.getItem('user'));
+      const currentUser = getSessionUser();
       // Create a notification for the followed user
-      await fetch(`${API_ENDPOINTS.NOTIFICATIONS}`, {
+      await apiFetch(`${API_ENDPOINTS.NOTIFICATIONS}`, {
         method: 'POST',
+        session: true,
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({

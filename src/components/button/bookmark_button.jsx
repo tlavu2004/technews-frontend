@@ -1,3 +1,5 @@
+import { getSessionUser } from '../api/session';
+import { apiFetch } from '../api/client';
 import React, { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBookmark } from '@fortawesome/free-solid-svg-icons';
@@ -8,20 +10,19 @@ const BookmarkButton = ({ text, size = '', gap = '[0px]', postId }) => {
   const [isBookmarked, setIsBookmarked] = useState(false);
 
   useEffect(() => {
-    const user = JSON.parse(localStorage.getItem('user'));
+    const user = getSessionUser();
     if (user && user.bookmarkedPosts.includes(postId)) {
       setIsBookmarked(true);
     }
   }, [postId]);
   
   const handleBookmark = async () => {
-    const token = localStorage.getItem('token'); // Assuming the token is stored in localStorage
-    const userId = JSON.parse(localStorage.getItem('user'))._id; // Assuming user ID is stored in local storage
+    const userId = getSessionUser()._id; // Assuming user ID is stored in local storage
     try {
-      const response = await fetch(API_ENDPOINTS.BOOKMARK.replace(':id', postId), {
+      const response = await apiFetch(API_ENDPOINTS.BOOKMARK.replace(':id', postId), {
         method: 'PATCH',
+        session: true,
         headers: {
-          'Authorization': `Bearer ${token}`, // Include the token in the headers
           'Content-Type': 'application/json'
         }
       });

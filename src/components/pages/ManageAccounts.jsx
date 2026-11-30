@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import { api } from '../api/client';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEllipsisVertical } from '@fortawesome/free-solid-svg-icons';
 import { useNavigate } from 'react-router-dom';
@@ -23,15 +23,12 @@ const ManageAccounts = () => {
   const fetchAccounts = async (page, search = '') => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
       const encodedSearch = encodeURIComponent(search.trim());
 
-      const response = await axios.get(
+      const response = await api.get(
         `${API_BASE_URL}/users/manage-accounts?page=${page}&limit=${accountPage}&search=${encodedSearch}`,
         {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+          session: true
         }
       );
       
@@ -100,16 +97,13 @@ const ManageAccounts = () => {
   // Xử lý cấm/bỏ cấm tài khoản
   const handleToggleBan = async (account) => {
     try {
-      // 1. Lấy token để xác thực
-      const token = localStorage.getItem('token');
-      
       // 2. Gửi request đến backend
       console.log('Sending request to:', `${API_BASE_URL}/users/${account._id}/toggle-ban`); // Debug log
-      const response = await axios.patch(
+      const response = await api.patch(
         `${API_BASE_URL}/users/${account._id}/toggle-ban`,
         {}, // body trống vì chỉ cần id từ URL
         {
-          headers: { Authorization: `Bearer ${token}` }
+          session: true
         }
       );
 
@@ -155,14 +149,11 @@ const ManageAccounts = () => {
   // Thêm hàm xử lý toggle role
   const handleToggleRole = async (account) => {
     try {
-      const token = localStorage.getItem('token');
-      const response = await axios.patch(
+      const response = await api.patch(
         `${API_BASE_URL}/users/${account._id}/toggle-role`,
         {},
         {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+          session: true
         }
       );
 

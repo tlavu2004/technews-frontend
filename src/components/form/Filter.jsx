@@ -1,3 +1,4 @@
+import { apiFetch } from '../api/client';
 import React, { useState, useEffect } from 'react';
 import Select from 'react-select';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -18,7 +19,7 @@ const Filter = ({ onApplyFilters }) => {
 
   const fetchTags = async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.TAGS);
+      const response = await apiFetch(API_ENDPOINTS.TAGS);
       const result = await response.json();
       if (result.success) {
         setTagOptions(result.data.map(tag => ({ value: tag._id, label: tag.name })));
@@ -32,7 +33,7 @@ const Filter = ({ onApplyFilters }) => {
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.CATEGORIES);
+      const response = await apiFetch(API_ENDPOINTS.CATEGORIES);
       const result = await response.json();
       if (result.success) {
         setCategoryOptions(result.data.map(category => ({ value: category._id, label: category.name })));

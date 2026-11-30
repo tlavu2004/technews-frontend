@@ -1,3 +1,5 @@
+import { getSessionUser } from '../api/session';
+import { apiFetch } from '../api/client';
 import React, { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowUp } from '@fortawesome/free-solid-svg-icons';
@@ -10,20 +12,19 @@ const UpVoteButton = ({ size, gap, pl, pr, h, upvote, postId }) => {
   const [animate, setAnimate] = useState(false);
   
   useEffect(() => {
-    const user = JSON.parse(localStorage.getItem('user'));
+    const user = getSessionUser();
     if (user && user.upvotedPosts.includes(postId)) {
       setIsUpvoted(true);
     }
   }, [postId]);
   
   const handleUpvote = async () => {
-    const token = localStorage.getItem('token'); // Assuming the token is stored in localStorage
-    const userId = JSON.parse(localStorage.getItem('user'))._id; // Assuming user ID is stored in local storage
+    const userId = getSessionUser()._id; // Assuming user ID is stored in local storage
     try {
-      const response = await fetch(API_ENDPOINTS.UPVOTE.replace(':id', postId), {
+      const response = await apiFetch(API_ENDPOINTS.UPVOTE.replace(':id', postId), {
         method: 'PATCH',
+        session: true,
         headers: {
-          'Authorization': `Bearer ${token}`, // Include the token in the headers
           'Content-Type': 'application/json'
         }
       });

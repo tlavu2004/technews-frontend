@@ -1,10 +1,12 @@
+import { getSessionUser } from '../api/session';
+import { apiFetch } from '../api/client';
 import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchUpdatedUser } from '../api/user';
 
 const UserCard = ({ Image, Name, Username, Organization, userId }) => {
-    const user = JSON.parse(localStorage.getItem('user'));
+    const user = getSessionUser();
     const navigate = useNavigate();
     const [isFollowing, setIsFollowing] = useState(false);
 
@@ -20,12 +22,11 @@ const UserCard = ({ Image, Name, Username, Organization, userId }) => {
     }, [userId, user]);
 
     const handleFollow = async () => {
-        const token = localStorage.getItem('token');
         try {
-            const response = await fetch(`${API_BASE_URL}/users/${userId}/follow`, {
+            const response = await apiFetch(`${API_BASE_URL}/users/${userId}/follow`, {
                 method: 'POST',
+                session: true,
                 headers: {
-                    'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
                 }
             });

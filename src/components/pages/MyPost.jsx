@@ -1,3 +1,5 @@
+import { getSessionUser } from '../api/session';
+import { apiFetch } from '../api/client';
 import React, { useState, useEffect } from 'react';
 import ListContentCard from '../body/listcontentcard.jsx';
 import StatusFilter from '../form/StatusFilter';
@@ -12,7 +14,7 @@ const MyPost = () => {
   const [statusFilter, setStatusFilter] = useState(['ALL']); // Thêm state để lưu trữ bộ lọc trạng thái
 
   useEffect(() => {
-    const userData = JSON.parse(localStorage.getItem('user'));
+    const userData = getSessionUser();
     setUser(userData);
   }, []);
 
@@ -30,12 +32,11 @@ const MyPost = () => {
   };
 
   const handleDeleteSelectedPosts = async () => {
-    const token = localStorage.getItem('token');
     try {
-      const response = await fetch(`${API_ENDPOINTS.POSTS}`, {
+      const response = await apiFetch(`${API_ENDPOINTS.POSTS}`, {
         method: 'DELETE',
+        session: true,
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ postIds: selectedPosts })

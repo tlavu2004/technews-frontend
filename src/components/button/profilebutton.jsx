@@ -1,3 +1,4 @@
+import { getSessionUser } from '../api/session';
 import AvatarImage from '../card/AvatarImage.jsx';
 import React, { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -9,7 +10,7 @@ const ProfileButton = () => {
     const [user, setUser] = useState(null);
 
     useEffect(() => {
-        const userData = JSON.parse(localStorage.getItem('user'));
+        const userData = getSessionUser();
         setUser(userData);
     }, []);
 
