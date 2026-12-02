@@ -1,0 +1,114 @@
+import { arrayOf, decodeComment, decodePost, populated, referenceId, type Comment } from '../../domain';
+import { HttpError, useApiResource } from '../hook/useResource';
+import RequestFeedback from '../body/RequestFeedback';
+import DOMPurify from 'dompurify';
+import { Link, useParams } from 'react-router-dom';
+import UserCard from '../card/usercard';
+import DatePost from '../card/datepost';
+import Tag from '../card/tag';
+import ControlCard from '../card/controlcard';
+import UserComment from '../comment/user_comment';
+import ListComment from '../comment/listcomment';
+import { API_ENDPOINTS } from '../../config';
+
+const decodeComments = arrayOf(decodeComment);
+
+const Post = () => {
+    const { id } = useParams();
+    if (!id) return null;
+    return <PostDetail key={id} id={id} />;
+};
+
+const PostDetail = ({ id }: { id: string }) => {
+    const { data: post, error, retry } = useApiResource(`${API_ENDPOINTS.POSTS}/${id}`, decodePost, true);
+    const { data: comments, setData: setComments, error: commentsError, retry: retryComments } =
+        useApiResource(`${API_ENDPOINTS.POSTS}/${id}/comments`, decodeComments, true);
+
+    const addComment = (newComment: Comment) => {
+        setComments(previous => [...(previous ?? []), newComment]);
+    };
+
+    const updateComment = (updated: Comment) => {
+        setComments(previous => (previous ?? []).map(comment =>
+            comment._id === updated._id ? { ...comment, content: updated.content } : comment));
+    };
+
+    const removeComment = (commentId: string) => {
+        setComments(previous => (previous ?? []).filter(comment => comment._id !== commentId));
+    };
+
+    if (!post) {
+        const unavailable = error instanceof HttpError && [401, 403, 404].includes(error.status);
+        return (
+            <div className='mx-auto max-w-4xl p-4'>
+                <RequestFeedback error={Boolean(error) && (unavailable ? 'This post is unavailable.' : 'Could not load this post.')}
+                    loading='Loading post…' onRetry={unavailable ? undefined : retry} />
+                {unavailable && <Link className='underline' to='/'>Back to feed</Link>}
+            </div>
+        );
+    }
+
+    const {
+        title,
+        content,
+        thumbnail,
+        authorId,
+        tagsId,
+        createdAt,
+        upvotesCount,
+        totalCommentsCount,
+    } = post;
+
+    const author = populated(authorId);
+    return (
+        <div className="mx-auto w-full max-w-4xl text-black dark:text-white">
+            <article className="flex min-w-0 flex-col gap-4 px-4 py-5 sm:px-8">
+                <div className="relative rounded-xl overflow-hidden">
+                    <img src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
+                </div>
+                <UserCard
+                    Image={author?.profile.avatar}
+                    Name={author?.profile.name}
+                    Username={author?.username}
+                    userId={referenceId(authorId)}
+                />
+                <div className="text-gray-600 dark:text-gray-400">
+                    <DatePost Data={createdAt} PostStyle={true} />
+                </div>
+                <h1 className="break-words text-3xl font-bold">{title}</h1>
+                {post.status !== 'APPROVED' && <p role="status">{post.status}</p>}
+                {post.status === 'REJECTED' && post.rejectionReason && <p>{post.rejectionReason}</p>}
+                <div className="flex flex-wrap gap-2">
+                    {tagsId.flatMap(tag => populated(tag) ?? []).map((tag) => (
+                        <Tag
+                            key={tag._id}
+                            tagName={`#${tag.name}`}
+                            PostStyle={true}
+                            className="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded"
+                        />
+                    ))}
+                </div>
+                <div
+                    className="main-container ck-content article-content mt-4 min-w-0 w-full overflow-x-auto"
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style'], ADD_TAGS: ['oembed'], ADD_ATTR: ['url'] }) }}
+                />
+                <div className="flex flex-col mt-6">
+                    <ControlCard
+                        vote={upvotesCount}
+                        comment={comments?.length ?? totalCommentsCount}
+                        PostStyle={true}
+                        postId={id}
+                        canShare={post.status === 'APPROVED'}
+                    />
+                </div>
+                <h2 id="comments" tabIndex={-1} className="scroll-mt-20 text-xl font-semibold">Comments</h2>
+                <RequestFeedback error={Boolean(commentsError) && 'Could not load comments.'} onRetry={retryComments}
+                    loading={!comments && 'Loading comments…'} empty={comments?.length === 0 && 'No comments yet.'} />
+                {post.status === 'APPROVED' && comments && <UserComment key={id} postId={id} addComment={addComment} />}
+                {comments && <ListComment comments={comments} onUpdate={updateComment} onDelete={removeComment} />}
+            </article>
+        </div>
+    );
+};
+
+export default Post;
