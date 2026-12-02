@@ -17,7 +17,11 @@ const BookmarkButton = ({ text, size = '', gap = '[0px]', postId }) => {
   }, [postId]);
   
   const handleBookmark = async () => {
-    const userId = getSessionUser()._id; // Assuming user ID is stored in local storage
+    const userId = getSessionUser()?._id;
+    if (!userId) {
+      window.location.assign('/login');
+      return;
+    } // Assuming user ID is stored in local storage
     try {
       const response = await apiFetch(API_ENDPOINTS.BOOKMARK.replace(':id', postId), {
         method: 'PATCH',
@@ -43,7 +47,7 @@ const BookmarkButton = ({ text, size = '', gap = '[0px]', postId }) => {
 
   return (
     <div className={`group flex flex-row items-center justify-center gap-${gap}`}>
-      <button
+      <button type="button" aria-label="Bookmark"
         className={`flex ${size} rounded-[12px] items-center justify-center transition ease-in-out ${
           isBookmarked ? 'bg-orange-700 text-orange-200' : 'group-hover:bg-orange-700 group-hover:opacity-90 group-hover:text-orange-200'
         }`}

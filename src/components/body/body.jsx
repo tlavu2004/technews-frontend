@@ -1,42 +1,43 @@
 import { getSessionUser } from '../api/session';
-import React, { useEffect, useState } from "react";
 import ListContentCard from './listcontentcard.jsx';
-import NavigantionBar from '../navigation/navigation_bar.jsx';
+import NavigationBar from '../navigation/navigation_bar.jsx';
 import Header from '../header/header.jsx';
-import { faFire, faMessage, faTag, faGlobe, faUsers, faLink, faHistory, faFile, faCommentDots, faComments, faTachometerAlt, faClipboardCheck, faFolderOpen, faUserShield } from '@fortawesome/free-solid-svg-icons';
+import { faFire, faTag, faUsers, faTachometerAlt, faClipboardCheck, faFolderOpen, faUserShield } from '@fortawesome/free-solid-svg-icons';
 import { faBookmark } from '@fortawesome/free-regular-svg-icons';
-//Notification when user comment on post
-const Body = ({content = <ListContentCard/>}) => {
-    const [user, setUser] = useState(null);
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-    useEffect(() => {
-        const userData = getSessionUser();
-        setUser(userData);
-    }, []);
-    const navItems = [
+export default function Body({ content = <ListContentCard /> }) {
+    const user = getSessionUser();
+    const staff = ['ADMIN', 'MANAGER'].includes(user?.role);
+    const items = [
         { tag: 'My Feed', icon: faFire, to: '/' },
-            ...(user && (user.role === 'ADMIN' || user.role === 'MANAGER') ? [
-            ...(user.role === 'ADMIN' ? [{ tag: 'Dashboard', icon: faTachometerAlt, to: '/admin/statistics' }] : []),
+        { tag: 'Tags', icon: faTag, to: '/tags' },
+        { tag: 'Categories', icon: faFolderOpen, to: '/categories' },
+        ...(user ? [
+            { tag: 'My Posts', icon: faUsers, to: '/mypost' },
+            { tag: 'Bookmarks', icon: faBookmark, to: '/bookmarks' },
+        ] : []),
+        ...(staff ? [
             { tag: 'Review Posts', icon: faClipboardCheck, to: '/admin/review-posts' },
             { tag: 'Manage Categories', icon: faFolderOpen, to: '/admin/manage-categories' },
-            ...(user.role === 'ADMIN' ? [{ tag: 'Manage Accounts', icon: faUserShield, to: '/admin/manage-accounts' }] : [])
         ] : []),
-        { tag: 'My Post', icon: faUsers, to: '/mypost' },
-        { tag: 'Tag', icon: faTag, to: '/tag' },
-        { tag: 'Category', icon: faFolderOpen, to: '/category' },
-        { tag: 'Bookmarks', icon: faBookmark, to: '/bookmarks' },
+        ...(user?.role === 'ADMIN' ? [
+            { tag: 'Statistics', icon: faTachometerAlt, to: '/admin/statistics' },
+            { tag: 'Manage Accounts', icon: faUserShield, to: '/admin/manage-accounts' },
+        ] : []),
     ];
+
     return (
         <>
-            <Header navItems={navItems} />
-            <main className='flex justify-end flex-row w-[100%]'> 
-                <NavigantionBar />
-                {content}
-            </main>
+            <a href='#main-content' className='sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:bg-white focus:p-3 focus:text-black'>Skip to content</a>
+            <Header navItems={items} />
+            <div className='md:grid md:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]'>
+                <aside className='hidden border-r border-gray-300 dark:border-gray-700 md:block'>
+                    <NavigationBar items={items} label='Main navigation' className='sticky top-16 max-h-[calc(100dvh-4rem)] overflow-auto p-3' />
+                </aside>
+                <main id='main-content' tabIndex={-1} className='min-w-0'>
+                    {content}
+                </main>
+            </div>
         </>
-
     );
 }
-
-export default Body;

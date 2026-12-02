@@ -25,11 +25,11 @@ const Signup = () => {
     };
 
     return (
-        <div className='h-[100vh] text-[#a8b3cf] dark:text-[#d1d5db]'>
+        <div className='min-h-screen text-[#a8b3cf] dark:text-[#d1d5db]'>
             <div className='px-[40px] py-[32px]'>
                 <a href="./"><img src={Logo} alt="error logo" className='h-[30px]' /></a>
             </div>
-            <div className='flex flex-col items-center w-[31.6%] mx-auto p-[60px] gap-[40px] '>
+            <div className='flex flex-col items-center w-full max-w-lg mx-auto px-5 py-8 sm:p-12 gap-8 '>
                 <p className='text-[40px] text-black dark:text-white font-bold'>Sign up</p>
                 <form onSubmit={handleSignup} className='flex flex-col w-full gap-[25px]'>
                     <InputSign Icon={faUser} Text='Username' Type='text' value={username} onChange={(e) => setUsername(e.target.value)} />
@@ -42,7 +42,7 @@ const Signup = () => {
                 </div>
             </div>
 
-            <footer className='flex flex-row text-[12px] justify-center gap-[10px]'>
+            <footer className='flex flex-wrap justify-center text-[12px] justify-center gap-[10px]'>
                 <a href="./" className='text-black dark:text-white'>@ 2024 DevsNoob</a>
                 <a href="./" className='text-black dark:text-white'>Guidelines</a>
                 <a href="./" className='text-black dark:text-white'>Tags</a>

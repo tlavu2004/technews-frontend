@@ -11,6 +11,48 @@
 @tailwind components;
 @tailwind utilities;
 
+body.dark {
+    background: #0e1217;
+    color-scheme: dark;
+}
+
+:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+}
+
+.dark :focus-visible {
+    outline-color: #93c5fd;
+}
+
+.article-content.ck-content {
+    min-height: 0;
+}
+
+.article-content pre {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.article-content a {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+.dark .article-content a {
+    color: #93c5fd;
+}
+
+.dark .article-content pre:not(.fancy-code) {
+    background: #1f2937;
+    color: #f3f4f6;
+}
+
+.ck-editor__editable {
+    color: #111827;
+    color-scheme: light;
+}
+
 .main-container {
 	font-family: 'Lato';
 	width: fit-content;

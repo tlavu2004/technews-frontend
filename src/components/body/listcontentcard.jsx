@@ -2,11 +2,12 @@ import React from 'react';
 import ContentCard from '../card/contentcard.jsx';
 import Filter from '../form/Filter.jsx';
 import useFetchPosts from '../hook/useFetchPosts';
+import RequestFeedback from './RequestFeedback';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 
-const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0 }) => {
-  const { data, loading, hasMore, loadingMore, loadMore, applyFilters, refresh } = useFetchPosts(1, {
+const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0 }) => {
+  const { data, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry } = useFetchPosts(1, {
     sortField: 'createdAt',
     sortType: 'desc',
     startDate: '',
@@ -17,9 +18,9 @@ const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPost
   }, authorId, status, isBookmarked, reviewMode, reloadVersion);
 
   return (
-    <div className={`flex flex-col px-[40px] py-[20px] gap-[40px] w-full ${width}`}>
+    <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 p-4 sm:px-6 ${width}`}>
       <Filter onApplyFilters={applyFilters} />
-      <div className='flex flex-row flex-wrap justify-center items-center gap-[30px] w-[100%]'>
+      <div className='grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3' aria-busy={loading || loadingMore}>
         {data.map((da) => (
           <ContentCard
             ID={da._id}
@@ -50,11 +51,11 @@ const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPost
           />
         ))}
       </div>
-      {loading && <p role="status">Loading posts…</p>}
-      {!loading && data.length === 0 && <p>No posts found.</p>}
-      {hasMore && !loading && (
+      <RequestFeedback error={error && 'Could not load posts.'} onRetry={retry}
+        loading={loading && 'Loading posts…'} empty={!loading && !loadingMore && data.length === 0 && 'No posts found.'} />
+      {hasMore && !loading && !error && (
         <button
-          className='bg-blue-500 text-white px-4 py-2 rounded mt-4 self-center flex items-center'
+          className='bg-blue-700 text-white px-4 py-2 rounded mt-4 self-center flex items-center'
           onClick={loadMore}
           disabled={loadingMore}
         >

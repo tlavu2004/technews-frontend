@@ -1,17 +1,29 @@
-import React from 'react';
+import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faLink} from '@fortawesome/free-solid-svg-icons';
-const ShareButton = ({ text, handle, size = '', gap = '[0px]', pr ='[0px]'}) => {
-return (
-    <div className={`group flex flex-row items-center justify-center gap-${gap} pr-${pr}`}>
-        <button className={`flex ${size} rounded-[12px] items-center justify-center group-hover:bg-purple-700 group-hover:opacity-90 group-hover:text-purple-200 transition ease-in-out`} onClick={handle}>
-            <FontAwesomeIcon icon={faLink}/>
-        </button>
-        <p className='text-[15px] font-bold group-hover:text-purple-400'>{text}</p>
-    </div>
+import { faLink } from '@fortawesome/free-solid-svg-icons';
+import { showShareLink } from '../../utils/alert';
+
+export default function ShareButton({ postId, size = '' }) {
+    const [copied, setCopied] = useState(false);
+    if (!postId) return null;
+
+    const share = async () => {
+        const url = new URL(`/post/${encodeURIComponent(postId)}`, window.location.origin).href;
+        try {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+        } catch {
+            showShareLink(url);
+        }
+    };
+
+    return (
+        <div className='flex items-center gap-1'>
+            <button type='button' aria-label='Share public post' title='Copy public link'
+                className={`flex ${size} items-center justify-center rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900`} onClick={share}>
+                <FontAwesomeIcon icon={faLink} aria-hidden='true' />
+            </button>
+            <span role='status' className='text-xs'>{copied ? 'Link copied' : ''}</span>
+        </div>
     );
-
-    
 }
-
-export default ShareButton;

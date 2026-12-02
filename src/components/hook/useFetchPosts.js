@@ -10,6 +10,7 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [filters, setFilters] = useState(initialFilters);
+  const [error, setError] = useState(false);
 
   const [revision, setRevision] = useState(0);
   const queryKey = JSON.stringify([status, reloadVersion]);
@@ -20,6 +21,7 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
     setPage(initialPage);
     setData([]);
     setLoading(true);
+    setError(false);
   }
 
   const fetchPosts = async (page, filters, authorId, status, isBookmarked, signal) => {
@@ -74,11 +76,9 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
           setData(prevData => [...prevData, ...result.data]);
         }
         setHasMore(page < result.totalItems);
-      } else {
-        console.error('Error fetching posts:', result.message);
-      }
+      } else setError(true);
     } catch (error) {
-      if (!signal.aborted) console.error('Error fetching posts:', error);
+      if (!signal.aborted) setError(true);
     } finally {
       if (!signal.aborted) {
         setLoading(false);
@@ -101,6 +101,7 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
   const applyFilters = (newFilters) => {
     setPage(1);
     setLoading(true);
+    setError(false);
     setData([]); // Reset data when applying new filters
     setFilters(newFilters);
   };
@@ -116,10 +117,18 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
     }
     setPage(1);
     setLoading(true);
+    setError(false);
     setRevision(value => value + 1);
   };
 
-  return { data, loading, hasMore, loadingMore, loadMore, applyFilters, refresh };
+  const retry = () => {
+    setError(false);
+    if (page === 1) setLoading(true);
+    else setLoadingMore(true);
+    setRevision(value => value + 1);
+  };
+
+  return { data, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry };
 };
 
 export default useFetchPosts;

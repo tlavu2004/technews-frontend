@@ -1,30 +1,19 @@
-import { API_BASE_URL } from '../../config';
-import React, { useState, useEffect } from 'react';
-import { api } from '../api/client';
+import { API_ENDPOINTS } from '../../config';
+import { useApiResource } from '../hook/useResource';
+import RequestFeedback from '../body/RequestFeedback';
 import Tag from '../card/tag.jsx';
 
 const TagPage = () => {
-  const [tags, setTags] = useState([]);
-
-  useEffect(() => {
-    const fetchTags = async () => {
-      try {
-        const response = await api.get(`${API_BASE_URL}/tags`);
-        setTags(response.data.data);
-      } catch (error) {
-        console.error('Error fetching tags:', error);
-      }
-    };
-
-    fetchTags();
-  }, []);
+  const { data: tags, error, retry } = useApiResource(API_ENDPOINTS.TAGS);
 
   return (
-    <div className="container w-full md:w-[84.2%] border m-4 p-4 rounded-lg">
+    <div className="mx-auto w-full max-w-5xl p-4">
       <h1 className="text-3xl font-bold mb-4">Tags</h1>
+      <RequestFeedback error={error && 'Could not load tags.'} onRetry={retry}
+        loading={!tags && 'Loading tags…'} empty={tags?.length === 0 && 'No tags available.'} />
       <div className="flex flex-row flex-wrap gap-4">
-        {tags.map(tag => (
-          <Tag key={tag._id} tagName={tag.name} Link={`/tag/${tag._id}`} />
+        {tags?.map(tag => (
+          <Tag key={tag._id} tagName={tag.name} />
         ))}
       </div>
     </div>

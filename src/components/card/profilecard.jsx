@@ -4,7 +4,7 @@ import AvatarImage from './AvatarImage.jsx';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ProfileBtnCard from '../button/button_profilecard.jsx';
-import { faUser, faUserFriends, faRightFromBracket, faPen } from '@fortawesome/free-solid-svg-icons';
+import { faUser, faRightFromBracket, faPen } from '@fortawesome/free-solid-svg-icons';
 
 const ProfileCard = () => {
     const [user, setUser] = useState(null);
@@ -49,7 +49,6 @@ const ProfileCard = () => {
             <ul className='flex flex-col py-[8px]'>
                 <ProfileBtnCard Tag='Profile' Icon={faUser} Handle={handleProfileClick}/>
                 <ProfileBtnCard Tag='Account detail' Icon={faPen} Handle={handleAccountDetailClick}/>
-                <ProfileBtnCard Tag='Invite' Icon={faUserFriends} />
 
                 <ProfileBtnCard Tag='Log out' Icon={faRightFromBracket} Handle={handleLogoutClick} />
             </ul>

@@ -1,3 +1,4 @@
+import Modal from '../body/Modal';
 import AvatarImage from '../card/AvatarImage.jsx';
 import { getSessionUser, requireSignIn, updateSessionUser } from '../api/session';
 import { apiFetch } from '../api/client';
@@ -13,6 +14,8 @@ const EditProfile = () => {
     avatar: ''
   });
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
   const [avatarFile, setAvatarFile] = useState(null);
   const [isChangePasswordModalVisible, setChangePasswordModalVisible] = useState(false);
@@ -76,7 +79,8 @@ const EditProfile = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (saving) return;
+    setSaving(true);
     setProfileMessage('');
 
     let avatarUrl = user.avatar;
@@ -98,7 +102,7 @@ const EditProfile = () => {
         avatarUrl = uploadResult.url;
       } catch (error) {
         setProfileMessage(error.message);
-        setLoading(false);
+        setSaving(false);
         return;
       }
     }
@@ -134,12 +138,13 @@ const EditProfile = () => {
     } catch (error) {
       setProfileMessage('Could not save profile. Please try again.');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
+    if (passwordBusy) return;
     setPasswordError('');
     if (newPassword !== confirmNewPassword) {
       setPasswordError('New passwords do not match.');
@@ -151,6 +156,7 @@ const EditProfile = () => {
       return;
     }
 
+    setPasswordBusy(true);
     try {
       const response = await apiFetch(`${API_BASE_URL}/users/change-password`, {
         method: 'POST',
@@ -171,6 +177,8 @@ const EditProfile = () => {
       }
     } catch {
       setPasswordError('Unable to change your password. Please try again.');
+    } finally {
+      setPasswordBusy(false);
     }
   };
 
@@ -179,10 +187,11 @@ const EditProfile = () => {
       {loading ? (
         <p className='flex justify-center w-[100%] text-[26px]'>Loading...</p>
       ) : (
-        <div className="mx-auto flex flex-col content-center items-stretch pt-0 h-[100vh] ">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 p-4">
           <h1 className="text-2xl font-bold mt-4">Edit Profile</h1>
           {profileMessage && <p role="status">{profileMessage}</p>}
-          <form id="editProfileForm" onSubmit={handleSubmit}>
+          <form id="editProfileForm" onSubmit={handleSubmit} aria-busy={saving}>
+            <fieldset disabled={saving}>
             <div className="flex flex-col gap-4 self-start">
               <label htmlFor="avatar" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Profile Picture</label>
               <input type="file" id="avatarInput" name="avatar" className="hidden" onChange={handleAvatarChange} />
@@ -209,22 +218,22 @@ const EditProfile = () => {
               <textarea name="bio" id="bio" value={user.bio} onChange={handleInputChange} className="mt-1 block w-full h-[100px] border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"></textarea>
             </div>
             <div className="flex flex-row gap-[10px]">
-              <button type="submit" className="px-4 py-2 bg-blue-500 dark:bg-blue-700 text-white rounded-md hover:bg-blue-600 dark:hover:bg-blue-800 transition ease-in-out duration-150">Save Changes</button>
+              <button type="submit" className="px-4 py-2 bg-blue-500 dark:bg-blue-700 text-white rounded-md hover:bg-blue-600 dark:hover:bg-blue-800 transition ease-in-out duration-150">{saving ? 'Saving profile…' : 'Save Changes'}</button>
               <button type="button" className="px-4 py-2 bg-red-500 dark:bg-red-700 text-white rounded-md hover:bg-red-600 dark:hover:bg-red-800 transition ease-in-out duration-150" onClick={() => setChangePasswordModalVisible(true)}>Change Password</button>
             </div>
+            </fieldset>
           </form>
         </div>
       )}
 
       {isChangePasswordModalVisible && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-          <div className="bg-white p-6 rounded-lg">
-            <h3 className="text-xl font-semibold mb-4">Change Password</h3>
+        <Modal titleId="change-password-title" onDismiss={() => { if (!passwordBusy) setChangePasswordModalVisible(false); }}>
+            <h3 id="change-password-title" className="mb-4 text-xl font-semibold">Change Password</h3>
             <form onSubmit={handleChangePassword}>
               {passwordError && <p role="alert">{passwordError}</p>}
               <div className="mb-4">
                 <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Current Password</label>
-                <input type="password" name="currentPassword" id="currentPassword" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
+                <input type="password" name="currentPassword" id="currentPassword" autoFocus value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
               </div>
               <div className="mb-4">
                 <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300">New Password</label>
@@ -235,12 +244,11 @@ const EditProfile = () => {
                 <input type="password" name="confirmNewPassword" id="confirmNewPassword" value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
               </div>
               <div className="flex justify-end gap-3">
-                <button type="button" onClick={() => setChangePasswordModalVisible(false)} className="px-4 py-2 text-gray-600 bg-gray-100 rounded-lg">Cancel</button>
-                <button type="submit" className="px-4 py-2 bg-blue-500 text-white rounded-lg">Change Password</button>
+                <button type="button" disabled={passwordBusy} onClick={() => setChangePasswordModalVisible(false)} className="px-4 py-2 text-gray-600 bg-gray-100 rounded-lg">Cancel</button>
+                <button type="submit" disabled={passwordBusy} className="px-4 py-2 bg-blue-700 text-white rounded-lg">{passwordBusy ? 'Changing password…' : 'Change Password'}</button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </>
   );

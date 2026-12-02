@@ -5,7 +5,7 @@ import ListContentCard from '../body/listcontentcard.jsx';
 // #a8b3cf
 const User = ({Image = TestUser ,Name ='Xuân Quý', Handle, Type}) => {
     return (
-        <main className='flex flex-col px-[40px] py-[20px] gap-[40px] w-[84.2%]'> 
+        <main className='flex flex-col px-[40px] py-[20px] gap-[40px] w-full'>
             <UserDetailCard />
             <div className='flex flex-col gap-[20px]'>
                 <span className=' text-[18px] dark:text-white text-black font-bold'>All post</span>

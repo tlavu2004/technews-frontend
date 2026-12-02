@@ -1,9 +1,9 @@
 import { fetchNotifications } from '../api/notifications';
 import { getSessionUser } from '../api/session';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Techlogo from '../../assets/logo.svg';
 import { Link, useLocation } from 'react-router-dom';
-import SquareButton from '../button/squarebutton.jsx';
+import NavigationBar from '../navigation/navigation_bar.jsx';
 import ProfileButton from '../button/profilebutton.jsx';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBell, faPlus, faBars, faTimes, faMoon } from '@fortawesome/free-solid-svg-icons';
@@ -46,77 +46,61 @@ const Header = ({ navItems }) => {
         };
     }, [isLoggedIn, pathname]);
 
-    const toggleMenu = () => {
-        setIsOpen(!isOpen);
+    const menuButton = useRef(null);
+    const mobileMenu = useRef(null);
+    const closeMenu = () => {
+        setIsOpen(false);
+        menuButton.current?.focus();
     };
 
+    useEffect(() => {
+        if (isOpen) mobileMenu.current?.querySelector('a')?.focus();
+    }, [isOpen]);
+
     return (
-        <header className='flex flex-row items-center justify-between sticky top-0 z-50 px-[16px] py-[12px] border-b-[1px] bg-white text-[#333] dark:bg-[#0e1217] dark:text-[#fff] border-gray-700'>
-            <a href='/'><img src={Techlogo} alt="Tech logo" className='h-[30px] w-auto' /></a>
-            <div className='flex flex-row gap-2 sm:gap-[12px]'>
-                <button
-                    type='button'
-                    aria-label='Dark mode'
-                    aria-pressed={isDarkMode}
-                    title='Dark mode'
-                    onClick={toggleDarkMode}
-                    className='flex items-center justify-center rounded-xl bg-gray-200 px-3 text-gray-700 hover:bg-gray-300 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'
-                >
+        <header className='sticky top-0 z-50 flex items-center justify-between gap-2 border-b border-gray-300 bg-white px-3 py-2 dark:border-gray-700 dark:bg-[#0e1217]'>
+            <Link to='/' aria-label='TechNews feed'><img src={Techlogo} alt='' className='h-7 w-auto' /></Link>
+            <div className='flex items-center gap-2'>
+                <button type='button' aria-label='Dark mode' aria-pressed={isDarkMode} onClick={toggleDarkMode}
+                    className='grid size-10 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800'>
                     <FontAwesomeIcon icon={faMoon} />
                 </button>
-                <SquareButton content={
-                    <Link to="/create">
-                        <FontAwesomeIcon icon={faPlus} className='icon-border' />
-                    </Link>
-                } />
-                <SquareButton content={
-                    <Link to="/notifications" aria-label={`Notifications (${unreadCount} unread)`}>
-                        <FontAwesomeIcon icon={faBell} className='icon-border' />
-                        {unreadCount > 0 && <span aria-hidden='true' className='ml-1 text-xs'>{unreadCount}</span>}
-                    </Link>
-                } />
                 {isLoggedIn ? (
-                    <ProfileButton />
+                    <>
+                        <Link to='/create' aria-label='Create post' className='grid size-10 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800'>
+                            <FontAwesomeIcon icon={faPlus} />
+                        </Link>
+                        <Link to='/notifications' aria-label={`Notifications (${unreadCount} unread)`} className='flex size-10 items-center justify-center gap-1 rounded-xl bg-gray-100 dark:bg-gray-800'>
+                            <FontAwesomeIcon icon={faBell} />
+                            {unreadCount > 0 && <span aria-hidden='true' className='text-xs'>{unreadCount}</span>}
+                        </Link>
+                        <ProfileButton />
+                    </>
                 ) : (
-                    <div className='flex flex-row gap-2 sm:gap-[12px]'>
-                        <Link to='/welcome' className='self-center underline'>About TechNews</Link>
-                <button
-                    type='button'
-                    aria-label='Dark mode'
-                    aria-pressed={isDarkMode}
-                    title='Dark mode'
-                    onClick={toggleDarkMode}
-                    className='flex items-center justify-center rounded-xl bg-gray-200 px-3 text-gray-700 hover:bg-gray-300 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'
-                >
-                    <FontAwesomeIcon icon={faMoon} />
-                </button>
-                        <Link to="/login">
-                            <button className='bg-blue-500 text-white px-4 py-2 rounded'>Sign In</button>
-                        </Link>
-                        <Link to="/signup">
-                            <button className='bg-green-500 text-white px-4 py-2 rounded'>Sign Up</button>
-                        </Link>
+                    <div className='hidden items-center gap-3 md:flex'>
+                        <Link to='/welcome' className='underline'>About TechNews</Link>
+                        <Link to='/login' className='rounded bg-blue-700 px-3 py-2 text-white'>Sign In</Link>
+                        <Link to='/signup' className='rounded bg-green-700 px-3 py-2 text-white'>Sign Up</Link>
                     </div>
                 )}
-                <div className='md:hidden'>
-                    <button onClick={toggleMenu} className="p-2 text-gray-600 dark:text-white">
+                <div className='md:hidden' ref={mobileMenu} onKeyDown={event => {
+                    if (event.key === 'Escape' && isOpen) {
+                        event.stopPropagation();
+                        closeMenu();
+                    }
+                }}>
+                    <button type='button' ref={menuButton} aria-label='Navigation menu' aria-expanded={isOpen}
+                        aria-controls={isOpen ? 'mobile-navigation' : undefined}
+                        className='grid size-10 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800'
+                        onClick={() => isOpen ? closeMenu() : setIsOpen(true)}>
                         <FontAwesomeIcon icon={isOpen ? faTimes : faBars} />
                     </button>
+                    {isOpen && (
+                        <NavigationBar id='mobile-navigation' label='Mobile navigation' onNavigate={closeMenu}
+                            className='absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-auto border-b bg-white p-3 shadow dark:border-gray-700 dark:bg-gray-900'
+                            items={isLoggedIn ? navItems : [...navItems, {tag:'About TechNews',to:'/welcome'}, {tag:'Sign In',to:'/login'}, {tag:'Sign Up',to:'/signup'}]} />
+                    )}
                 </div>
-                {isOpen && (
-                    <div className="absolute top-full left-0 w-full bg-white dark:bg-gray-800 shadow-lg z-50 md:hidden">
-                        <ul className="flex flex-col p-4">
-                            {navItems.map((item) => (
-                                <li key={item.tag} className="py-2 px-3">
-                                    <Link to={item.to} className="text-gray-900 dark:text-gray-400 dark:hover:text-white">
-                                        <FontAwesomeIcon icon={item.icon} className="mr-2" />
-                                        {item.tag}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
             </div>
         </header>
     );
