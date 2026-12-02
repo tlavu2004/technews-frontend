@@ -23,10 +23,15 @@ These decisions guide the backend and frontend moderation workflows.
 ## Local testing notes
 
 - The user confirmed that editing and resubmitting a post worked and that their profile avatar appeared.
-- The frontend code provides post deletion under **My Posts**. Select **Enter Selection Mode**, select one or more posts, then select **Delete Selected**. The button appears after at least one post is selected. The deletion itself was not tested.
+- CKEditor image upload to Cloudinary worked. The image remained visible after saving and reopening the post.
+- The Gmail reset code arrived in the test inbox. The user reset their password and signed in with the new password.
+- Deleting a test post through **My Posts** → **Enter Selection Mode** → **Delete Selected** worked.
 
 ## Follow-up topics
 
 - Improve the post review and tag selection experience.
+- Make post deletion easier to find and clarify which posts the action will remove.
+- Improve checkbox dropdowns and filters.
 - Add an emergency hide or removal action for moderators and administrators.
 - Show a default avatar when the profile avatar cannot be resolved.
+- Add a landing page.
