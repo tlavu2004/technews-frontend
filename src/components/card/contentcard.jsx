@@ -1,5 +1,5 @@
 import AvatarImage from './AvatarImage.jsx';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Tag from './tag';
 import DatePost from './datepost.jsx';
@@ -15,6 +15,7 @@ const ContentCard = ({
   Tags = ['Tag1', 'Tag2', 'Tag3'],
   Date,
   Image = Testimage,
+  lazyImage = false,
   Comments = 12,
   Upvote = 0,
   Author,
@@ -40,6 +41,8 @@ const ContentCard = ({
   const [showReadCard, setShowReadCard] = useState(false);
   const status = initialStatus;
   const [savingStatus, setSavingStatus] = useState(false);
+  const [rejectionDraft, setRejectionDraft] = useState('');
+  const reviewLock = useRef(false);
 
   const handleNavigate = () => {
     if (!selectionMode) {
@@ -58,18 +61,21 @@ const ContentCard = ({
   };
 
   const handleStatusChange = async (newStatus) => {
-    if (savingStatus) return;
-    setSavingStatus(true);
+    if (reviewLock.current) return;
+    reviewLock.current = true;
 
     try {
       let reason;
       if (newStatus === 'REJECTED') {
-        const dialog = await askForRejectionReason(Title);
+        const dialog = await askForRejectionReason(Title, rejectionDraft);
         if (!dialog.isConfirmed) return;
         reason = dialog.value.trim();
+        setRejectionDraft(reason);
       }
+      setSavingStatus(true);
       const result = await updatePostStatus(ID, newStatus, reason);
       if (result.success) {
+        setRejectionDraft('');
         onStatusChange(result.data);
         showSuccessAlert('Success', 'Status updated successfully');
       } else {
@@ -80,6 +86,7 @@ const ContentCard = ({
       console.error('Error updating status:', error);
       showDeniedAlert('Error', 'An unexpected error occurred');
     } finally {
+      reviewLock.current = false;
       setSavingStatus(false);
     }
   };
@@ -90,7 +97,7 @@ const ContentCard = ({
   return (
     <>
       <div
-        className={`relative flex flex-col p-4 rounded-2xl w-full md:w-1/3 min-w-[262px] min-h-[386px] md:max-w-[318.4px] border bg-slate-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-white dark:border-gray-700 hover:border-gray-600 ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
+        className={`relative flex flex-col p-4 rounded-2xl w-full min-w-0 min-h-[320px] border bg-slate-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-white dark:border-gray-700 hover:border-gray-600 ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
         onClick={handleSelect}
       >
         <div className='flex flex-col px-2 justify-between items-start flex-1'>
@@ -109,7 +116,11 @@ const ContentCard = ({
                   onChange={handleSelect} onClick={event => event.stopPropagation()} />
               )}
             </div>
-            <span className='text-2xl font-bold text-left w-full max-h-[64px] truncate cursor-pointer' onClick={handleNavigate}>{Title}</span>
+            {selectionMode ? (
+              <p className='break-words text-xl font-bold'>{Title}</p>
+            ) : (
+              <Link to={isEditable ? `/edit/${ID}` : `/post/${ID}`} className='break-words text-xl font-bold hover:underline'>{Title}</Link>
+            )}
             {!selectionMode && (reviewMode || onDelete) && (
               <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm'>
                 <Link className='underline' to={`/post/${ID}`}>{reviewMode ? 'Preview post' : 'View post'}</Link>
@@ -129,7 +140,7 @@ const ContentCard = ({
             {showStatus && status === 'REJECTED' && rejectionReason && <p className='truncate text-sm' title={rejectionReason}>{rejectionReason}</p>}
           </div>
           <div className='flex flex-col items-start w-full'>
-            <div className='flex flex-row gap-2 py-2'>
+            <div className='flex flex-wrap gap-2 py-2'>
               {tagsArray.slice(0, 3).map((tag) => (
                 <Tag key={tag._id ?? tag.id ?? tag.name} tagName={`#${tag.name}`} />
               ))}
@@ -143,9 +154,10 @@ const ContentCard = ({
           </div>
         </div>
         <div className='w-full cursor-pointer' onClick={handleNavigate}>
-          <img src={Image} alt="" className='rounded-xl object-cover w-full max-h-[160px]' />
+          <img src={Image} alt="" loading={lazyImage ? 'lazy' : 'eager'} decoding="async" className='rounded-xl object-cover w-full max-h-[160px]' />
         </div>
-        <ControlCard vote={ReactionsCount} comment={CommentsCount} postId={ID} />
+        {savingStatus && <p role="status">Updating review status…</p>}
+        <ControlCard canShare={status === 'APPROVED'} vote={ReactionsCount} comment={CommentsCount} postId={ID} />
       </div>
       {showReadCard && <ReadCard />}
     </>

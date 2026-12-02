@@ -10,8 +10,8 @@ const ReviewPosts = () => {
   };
 
   return (
-    <div className='flex flex-col w-[84.2%] p-4'>
-      <header className='flex justify-between items-center mb-4'>
+    <div className='flex flex-col w-full p-4'>
+      <header className='flex flex-wrap items-center justify-between gap-3 mb-4'>
         <h1 className='text-2xl font-bold'>Review Posts</h1>
         <StatusFilter value={statusFilter} onChange={handleStatusFilterChange} />
       </header>

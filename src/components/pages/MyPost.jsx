@@ -76,16 +76,16 @@ const MyPost = () => {
   }
 
   return (
-    <div className='flex flex-col w-[84.2%] p-4'>
-      <header className='flex justify-between items-center mb-4'>
+    <div className='flex flex-col w-full p-4'>
+      <header className='flex flex-wrap items-center justify-between gap-3 mb-4'>
         <h1 className='text-2xl font-bold'>My Posts</h1>
-        <div className='flex items-center gap-4'>
+        <div className='flex flex-wrap items-center gap-2'>
           <StatusFilter value={statusFilter} onChange={handleStatusFilterChange} />
           {selectionMode && selectedPosts.length > 0 && (
             <button
               onClick={() => deletePosts(selectedPosts)}
               disabled={deleting}
-              className='bg-red-500 text-white px-4 py-2 rounded mr-4'
+              className='bg-red-700 text-white px-4 py-2 rounded mr-4'
             >
               Delete Selected ({selectedPosts.length})
             </button>
@@ -93,7 +93,7 @@ const MyPost = () => {
           <button
             onClick={toggleSelectionMode}
             disabled={deleting}
-            className='bg-blue-500 text-white px-4 py-2 rounded'
+            className='bg-blue-700 text-white px-4 py-2 rounded'
           >
             {selectionMode ? 'Exit Selection Mode' : 'Enter Selection Mode'}
           </button>

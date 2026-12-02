@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react';
 import AppRouter from './components/router/AppRouter.jsx';
-//Notification when user follow up post
 function App() {
   useEffect(() => {
     const darkMode = localStorage.getItem('darkMode');
@@ -9,19 +8,13 @@ function App() {
     } else {
         document.body.classList.remove('dark');
     }
-  });
+  }, []);
   return (
-    <div className='max-w-[1580px] m-auto bg-white text-[#333] dark:bg-[#0e1217] dark:text-[#fff]'>
-      <AppRouter></AppRouter>
+    <div className='mx-auto min-h-screen max-w-[1580px] bg-white text-[#333] dark:bg-[#0e1217] dark:text-white'>
+      <AppRouter />
     </div>
   ) 
 
-//   return (
-//     <div>
-//         <AppRouter />
-//     </div>
-// );
-  
 }
 
 export default App

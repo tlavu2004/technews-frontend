@@ -1,28 +1,17 @@
-import { API_BASE_URL } from '../../config';
-import React, { useState, useEffect } from 'react';
-import { api } from '../api/client';
+import { API_ENDPOINTS } from '../../config';
+import { useApiResource } from '../hook/useResource';
+import RequestFeedback from '../body/RequestFeedback';
 
 const CategoryPage = () => {
-  const [categories, setCategories] = useState([]);
-
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const response = await api.get(`${API_BASE_URL}/categories`);
-        setCategories(response.data.data);
-      } catch (error) {
-        console.error('Error fetching categories:', error);
-      }
-    };
-
-    fetchCategories();
-  }, []);
+  const { data: categories, error, retry } = useApiResource(API_ENDPOINTS.CATEGORIES);
 
   return (
-    <div className="container p-4 w-full md:w-[84.2%] md:m-0 m-auto">
+    <div className="mx-auto w-full max-w-5xl p-4">
       <h1 className="text-3xl font-bold mb-4">Categories</h1>
+      <RequestFeedback error={error && 'Could not load categories.'} onRetry={retry}
+        loading={!categories && 'Loading categories…'} empty={categories?.length === 0 && 'No categories available.'} />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {categories.map(category => (
+        {categories?.map(category => (
           <div key={category._id} className="p-4 border rounded-lg">
             <h2 className="text-xl font-semibold">{category.name}</h2>
           </div>

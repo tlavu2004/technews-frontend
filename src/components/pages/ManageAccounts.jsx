@@ -175,14 +175,14 @@ const ManageAccounts = () => {
 
   if (loading) {
     return (
-      <div className="ml-[15.8%] min-h-screen w-[84.2%] bg-white dark:bg-[#1E293B] flex items-center justify-center">
+      <div className="min-h-screen w-full bg-white dark:bg-[#1E293B] flex items-center justify-center">
         <div className="text-gray-600 dark:text-gray-400">Đang tải...</div>
       </div>
     );
   }
 
   return (
-    <div className="ml-[15.8%] min-h-screen w-[84.2%]">
+    <div className="min-h-screen w-full">
       <div className="p-6 h-full">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold text-gray-800 dark:text-white">Account Management</h2>

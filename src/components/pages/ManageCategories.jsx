@@ -79,9 +79,9 @@ const ManageCategories = () => {
   };
 
   return (
-    <div className="ml-[15.8%] min-h-screen w-[84.2%] bg-white dark:bg-inherit">
+    <div className="min-h-screen w-full bg-white dark:bg-inherit">
       <h2 className="text-3xl font-bold text-center my-8">Manage Categories & Tags</h2>
-      <div className="mb-8 border rounded-lg p-4 w-[60%] mx-auto">    
+      <div className="mb-8 border rounded-lg p-4 w-full max-w-2xl mx-auto">
         <div className="flex flex-row justify-between items-center" onClick={() => setIsCategoriesVisible(!isCategoriesVisible)}>
           <h3 className="text-2xl font-semibold items-center">Categories
           <FontAwesomeIcon className="mx-4" icon={isCategoriesVisible ? faChevronUp : faChevronDown} />
@@ -100,7 +100,7 @@ const ManageCategories = () => {
           </ul>
         )}
       </div>
-      <div className="mb-8 border rounded-lg p-4 w-[60%] mx-auto">
+      <div className="mb-8 border rounded-lg p-4 w-full max-w-2xl mx-auto">
         <div className="flex flex-row justify-between items-center" onClick={() => setIsTagsVisible(!isTagsVisible)}>
           <h3 className="text-2xl font-semibold">Tags
           <FontAwesomeIcon className="mx-4" icon={isTagsVisible ? faChevronUp : faChevronDown} />

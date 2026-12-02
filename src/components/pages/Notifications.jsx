@@ -1,41 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import { useResource } from '../hook/useResource';
+import RequestFeedback from '../body/RequestFeedback';
 import { fetchNotifications } from '../api/notifications';
 import { formatDistanceToNow } from 'date-fns';
 import { Link } from 'react-router-dom';
 
 const Notifications = () => {
-  const [notifications, setNotifications] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchNotifications(controller.signal)
-      .then(items => { if (!controller.signal.aborted) setNotifications(items); })
-      .catch(() => { if (!controller.signal.aborted) setError('Could not load notifications.'); });
-    return () => controller.abort();
-  }, []);
-
-  if (error) return <p role="alert">{error}</p>;
-  if (!notifications) return <p role="status">Loading notifications…</p>;
+  const { data: notifications, error, retry } = useResource(fetchNotifications);
 
   return (
-    <div className="ml-[15.8%] min-h-screen w-[84.2%] bg-white dark:bg-inherit">
+    <div className="mx-auto w-full max-w-4xl px-4 sm:px-8">
       <h2 className="text-3xl font-bold text-center my-8">Notifications</h2>
       <div className="mb-8">
-        {notifications.length === 0 ? (
-          <div className="text-center text-gray-500">No notifications available.</div>
-        ) : (
-          notifications.map(notification => (
-            <div key={notification._id} className="flex justify-between items-center border-b py-2">
-              <Link to={notification.url} className="text-blue-500 hover:underline">
+        <RequestFeedback error={error && 'Could not load notifications.'} onRetry={retry}
+          loading={!notifications && 'Loading notifications…'} empty={notifications?.length === 0 && 'No notifications available.'} />
+        {notifications?.map(notification => (
+            <div key={notification._id} className="flex flex-wrap items-baseline justify-between gap-2 border-b py-3 dark:border-gray-700">
+              <Link to={notification.url} className="min-w-0 break-words text-blue-700 underline dark:text-blue-300">
                 {notification.message}
               </Link>
-              <span className="text-gray-500 text-sm">
+              <span className="text-sm text-gray-600 dark:text-gray-400">
                 {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
               </span>
             </div>
-          ))
-        )}
+          ))}
       </div>
     </div>
   );

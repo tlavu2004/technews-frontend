@@ -66,11 +66,12 @@ const Comment = ({ id, Name, Image, Date, Content, onUpdate, onDelete }) => {
                 <form className='flex flex-col gap-2' onSubmit={event => { event.preventDefault(); save('PUT'); }}>
                     <textarea aria-label='Edit comment' className='rounded border bg-transparent p-2' value={draft} onChange={event => setDraft(event.target.value)} disabled={busy} />
                     <div className='flex gap-3'>
-                        <button type='submit' disabled={busy}>Save comment</button>
+                        <button type='submit' disabled={busy}>{busy ? 'Saving…' : 'Save comment'}</button>
                         <button type='button' disabled={busy} onClick={() => { setDraft(null); setError(''); }}>Cancel</button>
                     </div>
                 </form>
             )}
+            {busy && <p role='status'>Updating comment…</p>}
             {error && <p role='alert'>{error}</p>}
         </div>
     );

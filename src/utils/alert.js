@@ -41,13 +41,29 @@ export const showDangerAlert = (title, text) => {
   });
 };
 
-export const askForRejectionReason = (postTitle) => Swal.fire({
+export const askForRejectionReason = (postTitle, reason = '') => Swal.fire({
   ...baseSwalOptions,
   title: 'Reject post',
   text: postTitle,
   input: 'textarea',
   inputLabel: 'Reason for the author',
+  inputValue: reason,
   inputValidator: value => !value.trim() && 'Enter a rejection reason.',
   showCancelButton: true,
   confirmButtonText: 'Reject post',
+});
+
+export const showShareLink = (url) => Swal.fire({
+  ...baseSwalOptions,
+  title: 'Share this post',
+  input: 'url',
+  inputLabel: 'Public link',
+  inputValue: url,
+  inputAttributes: { readonly: true },
+  confirmButtonText: 'Close',
+  didOpen: () => {
+    const input = Swal.getInput();
+    input?.focus();
+    input?.select();
+  },
 });

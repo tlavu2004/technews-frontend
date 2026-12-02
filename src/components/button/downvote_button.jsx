@@ -19,7 +19,11 @@ const DownVoteButton = ({ size, gap, px, py, text, postId }) => {
   }, [postId]);
 
   const handleDownvote = async () => {
-    const userId = getSessionUser()._id; // Assuming user ID is stored in local storage
+    const userId = getSessionUser()?._id;
+    if (!userId) {
+      window.location.assign('/login');
+      return;
+    } // Assuming user ID is stored in local storage
     try {
       const response = await apiFetch(API_ENDPOINTS.DOWNVOTE.replace(':id', postId), {
         method: 'PATCH',
@@ -50,7 +54,7 @@ const DownVoteButton = ({ size, gap, px, py, text, postId }) => {
   };
 
   return (
-    <button
+    <button type="button" aria-label="Downvote"
       className={`flex flex-row items-center justify-center ${size} gap-${gap} px-${px} py-${py} rounded-[12px] transition ease-in-out ${
         isDownvoted ? 'bg-red-700 text-red-200' : 'hover:bg-red-700 hover:opacity-90 hover:text-red-200'
       }`}

@@ -1,7 +1,7 @@
+import { useApiResource } from '../hook/useResource';
+import RequestFeedback from '../body/RequestFeedback';
 import DOMPurify from 'dompurify';
-import { apiFetch } from '../api/client';
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import UserCard from '../card/usercard.jsx';
 import DatePost from '../card/datepost.jsx';
 import Tag from '../card/tag.jsx';
@@ -16,49 +16,9 @@ const Post = () => {
 };
 
 const PostDetail = ({ id }) => {
-    const [unavailable, setUnavailable] = useState(false);
-    const [post, setPost] = useState(null);
-    const [comments, setComments] = useState(null);
-
-    useEffect(() => {
-        const controller = new AbortController();
-        const options = { session: true, signal: controller.signal };
-        setPost(null);
-        setComments(null);
-        setUnavailable(false);
-
-        // Fetch post data
-        apiFetch(`${API_ENDPOINTS.POSTS}/${id}`, options)
-            .then((response) => response.json())
-            .then((data) => {
-                if (controller.signal.aborted) return;
-                if (data.success) {
-                    setPost(data.data);
-                } else {
-                    setUnavailable(true);
-                }
-            })
-            .catch(() => {
-                if (!controller.signal.aborted) setUnavailable(true);
-            });
-
-        // Fetch comments
-        apiFetch(`${API_ENDPOINTS.POSTS}/${id}/comments`, options)
-            .then((response) => response.json())
-            .then((data) => {
-                if (controller.signal.aborted) return;
-                if (data.success) {
-                    setComments(data.data);
-                } else {
-                    console.error('Error fetching comments:', data.message);
-                }
-            })
-            .catch((error) => {
-                if (!controller.signal.aborted) console.error('Error fetching comments:', error);
-            });
-
-        return () => controller.abort();
-    }, [id]);
+    const { data: post, error, retry } = useApiResource(`${API_ENDPOINTS.POSTS}/${id}`, true);
+    const { data: comments, setData: setComments, error: commentsError, retry: retryComments } =
+        useApiResource(`${API_ENDPOINTS.POSTS}/${id}/comments`, true);
 
     const addComment = (newComment) => {
         setComments(previous => [...previous, newComment]);
@@ -73,10 +33,15 @@ const PostDetail = ({ id }) => {
         setComments(previous => previous.filter(comment => comment._id !== commentId));
     };
 
-    if (unavailable) return <p>This post is unavailable.</p>;
-
-    if (!post || post._id !== id) {
-        return <div>Loading...</div>;
+    if (!post) {
+        const unavailable = [401, 403, 404].includes(error?.status);
+        return (
+            <div className='mx-auto max-w-4xl p-4'>
+                <RequestFeedback error={error && (unavailable ? 'This post is unavailable.' : 'Could not load this post.')}
+                    loading='Loading post…' onRetry={unavailable ? undefined : retry} />
+                {unavailable && <Link className='underline' to='/'>Back to feed</Link>}
+            </div>
+        );
     }
 
     const {
@@ -92,10 +57,10 @@ const PostDetail = ({ id }) => {
     } = post;
 
     return (
-        <div className="flex flex-row md:w-4/5 w-full px-10 text-black dark:text-white text-lg">
-            <main className="flex flex-col pt-8 px-8 border-x border-gray-300 dark:border-gray-700 w-full gap-4">
+        <div className="mx-auto w-full max-w-4xl text-black dark:text-white">
+            <article className="flex min-w-0 flex-col gap-4 px-4 py-5 sm:px-8">
                 <div className="relative rounded-xl overflow-hidden">
-                    <img src={thumbnail} alt="Post Thumbnail" className="w-full h-72 object-cover" />
+                    <img src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
                 </div>
                 <UserCard
                     Image={authorId.profile.avatar}
@@ -107,7 +72,7 @@ const PostDetail = ({ id }) => {
                 <div className="text-gray-600 dark:text-gray-400">
                     <DatePost Data={createdAt} PostStyle={true} />
                 </div>
-                <h1 className="text-3xl font-bold mt-6">{title}</h1>
+                <h1 className="break-words text-3xl font-bold">{title}</h1>
                 {post.status !== 'APPROVED' && <p role="status">{post.status}</p>}
                 {post.status === 'REJECTED' && post.rejectionReason && <p>{post.rejectionReason}</p>}
                 <div className="flex flex-wrap gap-2">
@@ -121,7 +86,7 @@ const PostDetail = ({ id }) => {
                     ))}
                 </div>
                 <div
-                    className="main-container ck-content w-full mt-4"
+                    className="main-container ck-content article-content mt-4 min-w-0 w-full overflow-x-auto"
                     dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style'], ADD_TAGS: ['oembed'], ADD_ATTR: ['url'] }) }}
                 />
                 <div className="flex flex-col mt-6">
@@ -130,11 +95,15 @@ const PostDetail = ({ id }) => {
                         comment={comments?.length ?? totalCommentsCount}
                         PostStyle={true}
                         postId={id}
+                        canShare={post.status === 'APPROVED'}
                     />
                 </div>
+                <h2 id="comments" tabIndex={-1} className="scroll-mt-20 text-xl font-semibold">Comments</h2>
+                <RequestFeedback error={commentsError && 'Could not load comments.'} onRetry={retryComments}
+                    loading={!comments && 'Loading comments…'} empty={comments?.length === 0 && 'No comments yet.'} />
                 {post.status === 'APPROVED' && comments && <UserComment key={id} postId={id} addComment={addComment} />}
                 {comments && <ListComment comments={comments} onUpdate={updateComment} onDelete={removeComment} />}
-            </main>
+            </article>
         </div>
     );
 };

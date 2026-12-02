@@ -1,51 +1,30 @@
 import { getSessionUser } from '../api/session';
-import { apiFetch } from '../api/client';
-import React, { useState, useEffect } from 'react';
+import { useApiResource } from '../hook/useResource';
+import RequestFeedback from '../body/RequestFeedback';
 import { useParams, useNavigate } from 'react-router-dom';
 import PostForm from './PostForm.jsx';
 import { API_ENDPOINTS } from '../../config';
 
 const EditPost = () => {
     const { id } = useParams();
+    return <EditPostForm key={id} id={id} />;
+};
+
+const EditPostForm = ({ id }) => {
     const navigate = useNavigate();
-    const [unavailable, setUnavailable] = useState(false);
-    const [initialData, setInitialData] = useState(null);
+    const { data: initialData, error, retry } = useApiResource(`${API_ENDPOINTS.POSTS}/${id}`, true);
+    const author = initialData?.authorId;
+    const user = getSessionUser();
+    const canEdit = user && (['ADMIN', 'MANAGER'].includes(user.role) || (author?._id ?? author) === user._id);
+    const unavailable = [401, 403, 404].includes(error?.status) || (initialData && !canEdit);
 
-    useEffect(() => {
-        const controller = new AbortController();
-        setUnavailable(false);
-        setInitialData(null);
-        const fetchPost = async () => {
-            try {
-                const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${id}`, { session: true, signal: controller.signal });
-                const result = await response.json();
-                if (controller.signal.aborted) return;
-                const user = getSessionUser();
-                const author = result.data?.authorId;
-                const canEdit = user && (['ADMIN', 'MANAGER'].includes(user.role) || (author?._id ?? author) === user._id);
-                if (result.success && canEdit) {
-                    setInitialData(result.data);
-                } else {
-                    setUnavailable(true);
-                }
-            } catch (error) {
-                if (!controller.signal.aborted) setUnavailable(true);
-            }
-        };
-
-        fetchPost();
-        return () => controller.abort();
-    }, [id]);
-
-    const handlePostSubmit = () => {
-        navigate('/mypost');
-    };
-
-    if (unavailable) return <p>This post is unavailable for editing.</p>;
-
-    if (!initialData || initialData._id !== id) {
-        return <div>Loading...</div>;
+    if (!initialData || unavailable) {
+        return <div className='p-4'><RequestFeedback
+            error={unavailable ? 'This post is unavailable for editing.' : error && 'Could not load the post for editing.'}
+            loading='Loading post…' onRetry={unavailable ? undefined : retry} /></div>;
     }
+
+    const handlePostSubmit = () => navigate('/mypost');
 
     return (
         <PostForm key={id} postId={id} initialData={initialData} onSubmit={handlePostSubmit} />

@@ -19,7 +19,11 @@ const UpVoteButton = ({ size, gap, pl, pr, h, upvote, postId }) => {
   }, [postId]);
   
   const handleUpvote = async () => {
-    const userId = getSessionUser()._id; // Assuming user ID is stored in local storage
+    const userId = getSessionUser()?._id;
+    if (!userId) {
+      window.location.assign('/login');
+      return;
+    } // Assuming user ID is stored in local storage
     try {
       const response = await apiFetch(API_ENDPOINTS.UPVOTE.replace(':id', postId), {
         method: 'PATCH',
@@ -50,7 +54,7 @@ const UpVoteButton = ({ size, gap, pl, pr, h, upvote, postId }) => {
   };
 
   return (
-    <button
+    <button type="button" aria-label="Upvote"
       className={`flex flex-row items-center justify-center ${size} gap-${gap} ${pl} ${pr} ${h} rounded-[12px] transition ease-in-out ${
         isUpvoted ? 'bg-green-700 text-green-200' : 'hover:bg-green-700 hover:opacity-90 hover:text-green-200'
       }`}

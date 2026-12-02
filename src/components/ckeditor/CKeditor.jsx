@@ -3,24 +3,29 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { CKEditor as CKEditorComponent, useCKEditorCloud } from '@ckeditor/ckeditor5-react';
 import { API_ENDPOINTS } from '../../config';
 
-function configureImageUpload(editor) {
+function configureImageUpload(editor, onUploadChange) {
     editor.plugins.get('FileRepository').createUploadAdapter = (loader) => {
         const controller = new AbortController();
         return {
             async upload() {
-                const image = new FormData();
-                image.append('upload', await loader.file);
-                const response = await apiFetch(API_ENDPOINTS.UPLOAD_IMAGE, {
-                    method: 'POST',
-                    session: true,
-                    body: image,
-                    signal: controller.signal
-                });
-                const result = await response.json();
-                if (!response.ok || !result.url) {
-                    throw new Error(result.message || 'Image upload failed.');
+                onUploadChange(1);
+                try {
+                    const image = new FormData();
+                    image.append('upload', await loader.file);
+                    const response = await apiFetch(API_ENDPOINTS.UPLOAD_IMAGE, {
+                        method: 'POST',
+                        session: true,
+                        body: image,
+                        signal: controller.signal
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !result.url) {
+                        throw new Error(result.message || 'Image upload failed.');
+                    }
+                    return { default: result.url };
+                } finally {
+                    onUploadChange(-1);
                 }
-                return { default: result.url };
             },
             abort() {
                 controller.abort();
@@ -33,11 +38,14 @@ import '../../index.css';
 const LICENSE_KEY =
     'eyJhbGciOiJFUzI1NiJ9.eyJleHAiOjE3Njc5MTY3OTksImp0aSI6IjFhMDIzZDA5LTUwZmYtNDQ4Zi04ZDA0LTViZDdiODZlZDA1YyIsInVzYWdlRW5kcG9pbnQiOiJodHRwczovL3Byb3h5LWV2ZW50LmNrZWRpdG9yLmNvbSIsImRpc3RyaWJ1dGlvbkNoYW5uZWwiOlsiY2xvdWQiLCJkcnVwYWwiXSwiZmVhdHVyZXMiOlsiRFJVUCJdLCJ2YyI6IjdhZjQ3NTliIn0.ecMukZfOzw76OzGxJLavvJ4fKSY0pEoT_k1JKQxKdITkoyjDFgjDaF4jj_lFcl7tu7FqHIfR3Cf7oulF4WZSeQ';
 
-const CKEditor = ({ onChange, initialData }) => {
+const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }) => {
     const editorContainerRef = useRef(null);
     const editorRef = useRef(null);
     const [isLayoutReady, setIsLayoutReady] = useState(false);
     const cloud = useCKEditorCloud({ version: '44.1.0' });
+    useEffect(() => {
+        if (cloud.status === 'error') onError();
+    }, [cloud.status, onError]);
 
     useEffect(() => {
         setIsLayoutReady(true);
@@ -218,7 +226,9 @@ const CKEditor = ({ onChange, initialData }) => {
                     TodoList,
                     Underline
                 ],
-                extraPlugins: [configureImageUpload],
+                extraPlugins: [function ImageUploadAdapter(editor) {
+                    configureImageUpload(editor, onUploadChange);
+                }],
                 balloonToolbar: ['bold', 'italic', '|', 'link', 'insertImage', '|', 'bulletedList', 'numberedList'],
                 blockToolbar: [
                     'fontSize',
@@ -391,10 +401,11 @@ const CKEditor = ({ onChange, initialData }) => {
                 }
             }
         };
-    }, [cloud, isLayoutReady]);
+    }, [cloud, isLayoutReady, onUploadChange]);
 
     return (
-        <div className="main-container w-full">
+        <div className="min-w-0 w-full">
+            {!ClassicEditor && cloud.status !== 'error' && <p role="status">Loading editor…</p>}
             <div
                 className="editor-container editor-container_classic-editor editor-container_include-style w-full"
                 ref={editorContainerRef}
@@ -406,6 +417,8 @@ const CKEditor = ({ onChange, initialData }) => {
                                 editor={ClassicEditor}
                                 config={editorConfig}
                                 data={initialData}
+                                disabled={disabled}
+                                onReady={editor => editor.ui.getEditableElement()?.setAttribute('aria-label', 'Post content')}
                                 onChange={(event, editor) => {
                                     const data = editor.getData();
                                     onChange(data);

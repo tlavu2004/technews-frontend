@@ -54,7 +54,8 @@ const UserComment = ({ postId, addComment }) => {
         <AvatarImage className='rounded-full' src={user.profile?.avatar} alt='User Avatar' />
       </div>
       <input
-        className='w-full bg-gray-200 dark:bg-[#181c21] text-wrap break-words focus:outline-none'
+        className='min-w-0 flex-1 bg-gray-200 dark:bg-[#181c21] text-wrap break-words focus:outline-none'
+        aria-label='Comment'
         placeholder='Share your thoughts'
         type='text'
         value={content}
@@ -62,7 +63,7 @@ const UserComment = ({ postId, addComment }) => {
         required
       />
       <button type='submit' disabled={busy || !content.trim()} className='mr-[12px] px-[20px] bg-white dark:bg-slate-800 border-[1px] border-gray-700 rounded-[16px] h-[40px]'>
-        <span className='font-bold'>Post</span>
+        <span className='font-bold'>{busy ? 'Posting…' : 'Post'}</span>
       </button>
     </form>
     {error && <p role="alert">{error}</p>}

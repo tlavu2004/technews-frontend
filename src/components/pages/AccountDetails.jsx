@@ -36,14 +36,14 @@ const AccountDetails = () => {
 
   if (loading) {
     return (
-      <div className="ml-[15.8%] w-[84.2%] h-full flex items-center justify-center">
+      <div className="w-full h-full flex items-center justify-center">
         <div className="text-gray-600 dark:text-gray-400">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className="ml-[15.8%] w-[84.2%] h-full bg-white dark:bg-[#1E293B]">
+    <div className="w-full h-full bg-white dark:bg-[#1E293B]">
       <div className="p-6">
         {/* Header */}
         <div className="flex justify-between items-center mb-6">
