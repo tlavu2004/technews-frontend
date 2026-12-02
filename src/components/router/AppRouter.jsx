@@ -31,17 +31,8 @@ import Notifications from '../pages/Notifications.jsx';
 const AppRouter = () => {
     const ProtectedRoute = ({ children, roles }) => {
         const user = getSessionUser();
-        if (!user || !roles.includes(user.role)) {
-            return <Navigate to="/" />;
-        }
-        return children;
-    };
-
-    const AdminProtectedRoute = ({ children }) => {
-        const user = getSessionUser();
-        if (!user || user.role !== 'ADMIN') {
-            return <Navigate to="/" />;
-        }
+        if (!user) return <Navigate to="/login" replace />;
+        if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
         return children;
     };
 
@@ -49,9 +40,9 @@ const AppRouter = () => {
         <Router>
             <Routes>
                 <Route path="/" element={<Body content={<ListContentCard />} />} />
-                <Route path="/create" element={<Body content={<CreatePost />} />} />
+                <Route path="/create" element={<ProtectedRoute><Body content={<CreatePost />} /></ProtectedRoute>} />
                 <Route path="/customfeed" element={<Body content={<div>Custom Feed Content</div>} />} />
-                <Route path="/mypost" element={<Body content={<MyPost />} />} />
+                <Route path="/mypost" element={<ProtectedRoute><Body content={<MyPost />} /></ProtectedRoute>} />
                 <Route path="/publicpost" element={<Body content={<div>Public Post Content</div>} />} />
                 <Route path="/explore" element={<Body content={<div>Explore Content</div>} />} />
                 <Route path="/discussion" element={<Body content={<div>Discussion Content</div>} />} />
@@ -68,17 +59,17 @@ const AppRouter = () => {
                 <Route path="/signup" element={<Signup />} />
                 <Route path="/user" element={<Body content={<User />} />} />
                 <Route path="/profile" element={<Body content={<Profile />} />} />
-                <Route path="/edit-profile" element={<Body content={<EditProfile />} />} />
+                <Route path="/edit-profile" element={<ProtectedRoute><Body content={<EditProfile />} /></ProtectedRoute>} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/admin/dashboard" element={<ProtectedRoute roles={['ADMIN', 'MANAGER']}><Body content={<Dashboard />} /></ProtectedRoute>} />
                 <Route path="/admin/review-posts" element={<ProtectedRoute roles={['ADMIN', 'MANAGER']}><Body content={<ReviewPosts />} /></ProtectedRoute>} />
                 <Route path="/admin/manage-categories" element={<ProtectedRoute roles={['ADMIN', 'MANAGER']}><Body content={<ManageCategories />} /></ProtectedRoute>} />
-                <Route path="/admin/manage-accounts" element={<AdminProtectedRoute><Body content={<ManageAccounts />} /></AdminProtectedRoute>} />
-                <Route path="/admin/statistics" element={<AdminProtectedRoute><Body content={<Statistics />} /></AdminProtectedRoute>} />
-                <Route path="/admin/accounts/:userId" element={<AdminProtectedRoute><Body content={<AccountDetails />} /></AdminProtectedRoute>} />
-                <Route path="/edit/:id" element={<Body content={<EditPost />} />} /> {/* Add route for editing posts */}
+                <Route path="/admin/manage-accounts" element={<ProtectedRoute roles={['ADMIN']}><Body content={<ManageAccounts />} /></ProtectedRoute>} />
+                <Route path="/admin/statistics" element={<ProtectedRoute roles={['ADMIN']}><Body content={<Statistics />} /></ProtectedRoute>} />
+                <Route path="/admin/accounts/:userId" element={<ProtectedRoute roles={['ADMIN']}><Body content={<AccountDetails />} /></ProtectedRoute>} />
+                <Route path="/edit/:id" element={<ProtectedRoute><Body content={<EditPost />} /></ProtectedRoute>} /> {/* Add route for editing posts */}
                 <Route path="/user/:id" element={<User />} />
-                <Route path="/notifications" element={<Body content={<Notifications />} />}/>
+                <Route path="/notifications" element={<ProtectedRoute><Body content={<Notifications />} /></ProtectedRoute>}/>
             </Routes>
         </Router>
     );

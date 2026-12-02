@@ -11,7 +11,9 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
   const [loadingMore, setLoadingMore] = useState(false);
   const [filters, setFilters] = useState(initialFilters);
 
-  const fetchPosts = async (page, filters, authorId, status, isBookmarked) => {
+  const [revision, setRevision] = useState(0);
+
+  const fetchPosts = async (page, filters, authorId, status, isBookmarked, signal) => {
     const { sortField, sortType, startDate, endDate, selectedTags, selectedCategories, searchQuery } = filters;
 
     const requestBody = {
@@ -42,6 +44,7 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
     try {
       const response = await apiFetch(`${API_ENDPOINTS.SEARCH_POSTS}?size=9&page=${page}&sortField=${sortField}&sortType=${sortType}`, {
         method: 'POST',
+        signal,
         session: Boolean(authorId || isBookmarked || reviewMode),
         headers: {
           'Content-Type': 'application/json'
@@ -54,27 +57,32 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
       }
 
       const result = await response.json();
+      if (signal.aborted) return;
       if (result.success) {
         if (page === 1) {
           setData(result.data); // Reset data when fetching the first page
         } else {
           setData(prevData => [...prevData, ...result.data]);
         }
-        setHasMore(result.data.length > 0);
+        setHasMore(page < result.totalItems);
       } else {
         console.error('Error fetching posts:', result.message);
       }
     } catch (error) {
-      console.error('Error fetching posts:', error);
+      if (!signal.aborted) console.error('Error fetching posts:', error);
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (!signal.aborted) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
     }
   };
 
   useEffect(() => {
-    fetchPosts(page, filters, authorId, status, isBookmarked);
-  }, [page, filters, authorId, status, isBookmarked, reviewMode]);
+    const controller = new AbortController();
+    fetchPosts(page, filters, authorId, status, isBookmarked, controller.signal);
+    return () => controller.abort();
+  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision]);
 
   const loadMore = () => {
     setLoadingMore(true);
@@ -87,7 +95,21 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
     setFilters(newFilters);
   };
 
-  return { data, loading, hasMore, loadingMore, loadMore, applyFilters };
+  const refresh = (updatedPost) => {
+    if (updatedPost) {
+      const statuses = status === null ? null : [status].flat();
+      setData(previous => previous.flatMap(post => {
+        if (post._id !== updatedPost._id) return [post];
+        if (statuses && !statuses.includes(updatedPost.status)) return [];
+        return [{ ...post, status: updatedPost.status, rejectionReason: updatedPost.rejectionReason }];
+      }));
+    }
+    setPage(1);
+    setLoading(true);
+    setRevision(value => value + 1);
+  };
+
+  return { data, loading, hasMore, loadingMore, loadMore, applyFilters, refresh };
 };
 
 export default useFetchPosts;

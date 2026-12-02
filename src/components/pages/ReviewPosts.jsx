@@ -16,11 +16,11 @@ const ReviewPosts = () => {
         <StatusFilter value={statusFilter} onChange={handleStatusFilterChange} />
       </header>
       <ListContentCard
+        key={statusFilter.join(',')}
         width='w-full'
         status={statusFilter.includes('ALL') ? null : statusFilter} // Lọc theo status
         showStatus={true} // Hiển thị status của bài viết
         reviewMode={true}
-        isEditable={true}
       />
     </div>
   );

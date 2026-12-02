@@ -12,16 +12,19 @@ import { API_ENDPOINTS } from '../../config';
 
 const Post = () => {
     const { id } = useParams();
+    return <PostDetail key={id} id={id} />;
+};
+
+const PostDetail = ({ id }) => {
     const [unavailable, setUnavailable] = useState(false);
     const [post, setPost] = useState(null);
-    const [comments, setComments] = useState([]);
-    const [newCommentId, setNewCommentId] = useState(null); // Theo dõi comment mới
+    const [comments, setComments] = useState(null);
 
     useEffect(() => {
         const controller = new AbortController();
         const options = { session: true, signal: controller.signal };
         setPost(null);
-        setComments([]);
+        setComments(null);
         setUnavailable(false);
 
         // Fetch post data
@@ -58,9 +61,16 @@ const Post = () => {
     }, [id]);
 
     const addComment = (newComment) => {
-        setComments((prevComments) => [...prevComments, newComment]);
-        setNewCommentId(newComment._id); // Gắn ID của comment mới
-        setTimeout(() => setNewCommentId(null), 2000); // Reset hiệu ứng sau 2 giây
+        setComments(previous => [...previous, newComment]);
+    };
+
+    const updateComment = (updated) => {
+        setComments(previous => previous.map(comment =>
+            comment._id === updated._id ? { ...comment, content: updated.content } : comment));
+    };
+
+    const removeComment = (commentId) => {
+        setComments(previous => previous.filter(comment => comment._id !== commentId));
     };
 
     if (unavailable) return <p>This post is unavailable.</p>;
@@ -91,13 +101,15 @@ const Post = () => {
                     Image={authorId.profile.avatar}
                     Name={authorId.profile.name}
                     Username={authorId.username}
-                    Organization={categoryId.name}
+                    Organization={categoryId?.name}
                     userId={authorId._id}
                 />
                 <div className="text-gray-600 dark:text-gray-400">
                     <DatePost Data={createdAt} PostStyle={true} />
                 </div>
                 <h1 className="text-3xl font-bold mt-6">{title}</h1>
+                {post.status !== 'APPROVED' && <p role="status">{post.status}</p>}
+                {post.status === 'REJECTED' && post.rejectionReason && <p>{post.rejectionReason}</p>}
                 <div className="flex flex-wrap gap-2">
                     {tagsId.map((tag) => (
                         <Tag
@@ -115,16 +127,13 @@ const Post = () => {
                 <div className="flex flex-col mt-6">
                     <ControlCard
                         vote={upvotesCount}
-                        comment={totalCommentsCount}
+                        comment={comments?.length ?? totalCommentsCount}
                         PostStyle={true}
                         postId={id}
                     />
                 </div>
-                <UserComment postId={id} addComment={addComment} />
-                <ListComment
-                    comments={comments}
-                    newCommentId={newCommentId} // Truyền ID comment mới để kích hoạt hiệu ứng
-                />
+                {post.status === 'APPROVED' && comments && <UserComment key={id} postId={id} addComment={addComment} />}
+                {comments && <ListComment comments={comments} onUpdate={updateComment} onDelete={removeComment} />}
             </main>
         </div>
     );

@@ -12,6 +12,7 @@ const EditProfile = () => {
     avatar: ''
   });
   const [loading, setLoading] = useState(true);
+  const [profileMessage, setProfileMessage] = useState('');
   const [avatarFile, setAvatarFile] = useState(null);
   const [isChangePasswordModalVisible, setChangePasswordModalVisible] = useState(false);
   const [passwordError, setPasswordError] = useState('');
@@ -75,27 +76,29 @@ const EditProfile = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setProfileMessage('');
 
     let avatarUrl = user.avatar;
 
     if (avatarFile) {
       const formData = new FormData();
-      formData.append('image', avatarFile);
+      formData.append('upload', avatarFile);
 
       try {
-        const uploadResponse = await apiFetch(`${API_BASE_URL}/posts/uploads`, {
+        const uploadResponse = await apiFetch(`${API_BASE_URL}/users/upload`, {
           method: 'POST',
           session: true,
           body: formData
         });
         const uploadResult = await uploadResponse.json();
-        if (uploadResult.success) {
-          avatarUrl = uploadResult.data.url;
-        } else {
-          console.error('Error uploading avatar:', uploadResult.message);
+        if (!uploadResponse.ok || !uploadResult.url) {
+          throw new Error(uploadResult.message || 'Could not upload avatar.');
         }
+        avatarUrl = uploadResult.url;
       } catch (error) {
-        console.error('Error uploading avatar:', error);
+        setProfileMessage(error.message);
+        setLoading(false);
+        return;
       }
     }
 
@@ -120,13 +123,15 @@ const EditProfile = () => {
       });
       const result = await response.json();
       if (result.success) {
-        console.log('Profile updated successfully');
+        setUser(previous => ({ ...previous, avatar: avatarUrl }));
+        setAvatarFile(null);
+        setProfileMessage('Profile saved.');
         updateSessionUser(result.data);
       } else {
-        console.error('Error updating profile:', result.message);
+        setProfileMessage(result.message || 'Could not save profile.');
       }
     } catch (error) {
-      console.error('Error updating profile:', error);
+      setProfileMessage('Could not save profile. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -175,6 +180,7 @@ const EditProfile = () => {
       ) : (
         <div className="mx-auto flex flex-col content-center items-stretch pt-0 h-[100vh] ">
           <h1 className="text-2xl font-bold mt-4">Edit Profile</h1>
+          {profileMessage && <p role="status">{profileMessage}</p>}
           <form id="editProfileForm" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-4 self-start">
               <label htmlFor="avatar" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Profile Picture</label>

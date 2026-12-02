@@ -1,6 +1,6 @@
 import AvatarImage from './AvatarImage.jsx';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Tag from './tag';
 import DatePost from './datepost.jsx';
 import ControlCard from './controlcard.jsx';
@@ -32,13 +32,15 @@ const ContentCard = ({
   isSelected = false,
   isEditable = false,
   Status: initialStatus,
+  rejectionReason,
   showStatus = false,
   reviewMode = false,
   onStatusChange
 }) => {
   const navigate = useNavigate();
   const [showReadCard, setShowReadCard] = useState(false);
-  const [status, setStatus] = useState(initialStatus);
+  const status = initialStatus;
+  const [savingStatus, setSavingStatus] = useState(false);
 
   const handleNavigate = () => {
     if (!selectionMode) {
@@ -57,22 +59,28 @@ const ContentCard = ({
   };
 
   const handleStatusChange = async (newStatus) => {
+    if (savingStatus) return;
     const reason = newStatus === 'REJECTED' ? window.prompt('Enter a reason for rejecting this post')?.trim() : undefined;
-    if (newStatus === 'REJECTED' && !reason) return;
+    if (newStatus === 'REJECTED' && !reason) {
+      if (reason === '') showDeniedAlert('Reason required', 'Enter a rejection reason.');
+      return;
+    }
+    setSavingStatus(true);
 
     try {
       const result = await updatePostStatus(ID, newStatus, reason);
       if (result.success) {
-        setStatus(newStatus);
-        onStatusChange(ID, newStatus);
+        onStatusChange(result.data);
         showSuccessAlert('Success', 'Status updated successfully');
       } else {
         console.error('Failed to update status:', result.message);
-        showDeniedAlert('Error', 'Failed to update status');
+        showDeniedAlert('Error', result.message || 'Failed to update status');
       }
     } catch (error) {
       console.error('Error updating status:', error);
       showDeniedAlert('Error', 'An unexpected error occurred');
+    } finally {
+      setSavingStatus(false);
     }
   };
 
@@ -100,7 +108,8 @@ const ContentCard = ({
                 <form className="max-w-sm mx-auto">
                   
                   <select
-                    id="status"
+                    aria-label={`Review status for ${Title}`}
+                    disabled={savingStatus}
                     className={`text-sm ${statusColor} text-white font-bold py-1 px-2 rounded`}
                     value={status}
                     onChange={(e) => handleStatusChange(e.target.value)}
@@ -113,6 +122,8 @@ const ContentCard = ({
               )}
             </div>
             <span className='text-2xl font-bold text-left w-full max-h-[64px] truncate cursor-pointer' onClick={handleNavigate}>{Title}</span>
+            {reviewMode && <Link className='text-sm underline' to={`/edit/${ID}`}>Edit post</Link>}
+            {showStatus && status === 'REJECTED' && rejectionReason && <p className='truncate text-sm' title={rejectionReason}>{rejectionReason}</p>}
           </div>
           <div className='flex flex-col items-start w-full'>
             <div className='flex flex-row gap-2 py-2'>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import ContentCard from '../card/contentcard.jsx';
 import Filter from '../form/Filter.jsx';
 import useFetchPosts from '../hook/useFetchPosts';
@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 
 const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPostSelect, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false }) => {
-  const { data, loading, hasMore, loadingMore, loadMore, applyFilters } = useFetchPosts(1, {
+  const { data, loading, hasMore, loadingMore, loadMore, applyFilters, refresh } = useFetchPosts(1, {
     sortField: 'createdAt',
     sortType: 'desc',
     startDate: '',
@@ -16,23 +16,14 @@ const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPost
     searchQuery: '',
   }, authorId, status, isBookmarked, reviewMode);
 
-  const [posts, setPosts] = useState(data);
-
-  const handleStatusChange = (postId, newStatus) => {
-    setPosts((prevData) =>
-      prevData.map((post) =>
-        post._id === postId ? { ...post, status: newStatus } : post
-      )
-    );
-  };
   return (
     <div className={`flex flex-col px-[40px] py-[20px] gap-[40px] w-full ${width}`}>
       <Filter onApplyFilters={applyFilters} />
       <div className='flex flex-row flex-wrap justify-center items-center gap-[30px] w-[100%]'>
-        {data.map((da, index) => (
+        {data.map((da) => (
           <ContentCard
             ID={da._id}
-            key={index}
+            key={da._id}
             Title={da.title}
             Image={da.thumbnail}
             Author={da.authorId.profile.name}
@@ -51,13 +42,16 @@ const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPost
             isSelected={selectedPosts.includes(da._id)}
             isEditable={isEditable}
             Status={da.status} // Pass the status of the post
+            rejectionReason={da.rejectionReason}
             showStatus={showStatus} // Pass the showStatus prop
             reviewMode={reviewMode}
-            onStatusChange={handleStatusChange} // Truyền callback để cập nhật trạng thái
+            onStatusChange={refresh} // Truyền callback để cập nhật trạng thái
           />
         ))}
       </div>
-      {hasMore && (
+      {loading && <p role="status">Loading posts…</p>}
+      {!loading && data.length === 0 && <p>No posts found.</p>}
+      {hasMore && !loading && (
         <button
           className='bg-blue-500 text-white px-4 py-2 rounded mt-4 self-center flex items-center'
           onClick={loadMore}

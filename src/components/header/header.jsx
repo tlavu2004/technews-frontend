@@ -1,7 +1,8 @@
+import { fetchNotifications } from '../api/notifications';
 import { getSessionUser } from '../api/session';
 import React, { useState, useEffect } from 'react';
 import Techlogo from '../../assets/logo.svg';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import SquareButton from '../button/squarebutton.jsx';
 import ProfileButton from '../button/profilebutton.jsx';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -9,7 +10,9 @@ import { faBell, faPlus, faBars, faTimes, faMoon } from '@fortawesome/free-solid
 
 
 const Header = ({ navItems }) => {
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const isLoggedIn = Boolean(getSessionUser());
+    const { pathname } = useLocation();
+    const [unreadCount, setUnreadCount] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
     const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('darkMode') === 'enabled');
 
@@ -21,9 +24,27 @@ const Header = ({ navItems }) => {
     };
 
     useEffect(() => {
-        const loggedInStatus = Boolean(getSessionUser());
-        setIsLoggedIn(loggedInStatus);
-    }, []);
+        if (!isLoggedIn) return;
+        let controller;
+        const refresh = () => {
+            controller?.abort();
+            const request = new AbortController();
+            controller = request;
+            fetchNotifications(request.signal)
+                .then(items => {
+                    if (!request.signal.aborted) setUnreadCount(items.filter(item => !item.isRead).length);
+                })
+                .catch(() => {});
+        };
+        refresh();
+        window.addEventListener('focus', refresh);
+        window.addEventListener('notifications-changed', refresh);
+        return () => {
+            controller?.abort();
+            window.removeEventListener('focus', refresh);
+            window.removeEventListener('notifications-changed', refresh);
+        };
+    }, [isLoggedIn, pathname]);
 
     const toggleMenu = () => {
         setIsOpen(!isOpen);
@@ -49,8 +70,9 @@ const Header = ({ navItems }) => {
                     </Link>
                 } />
                 <SquareButton content={
-                    <Link to="/notifications">
+                    <Link to="/notifications" aria-label={`Notifications (${unreadCount} unread)`}>
                         <FontAwesomeIcon icon={faBell} className='icon-border' />
+                        {unreadCount > 0 && <span aria-hidden='true' className='ml-1 text-xs'>{unreadCount}</span>}
                     </Link>
                 } />
                 {isLoggedIn ? (

@@ -6,9 +6,7 @@ const CreatePost = () => {
     const navigate = useNavigate();
 
     const handlePostSubmit = () => {
-        // Logic after post creation
-        console.log('Post created successfully');
-        navigate('/');
+        navigate('/mypost');
     };
 
     return (

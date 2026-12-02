@@ -10,6 +10,7 @@ const MyPost = () => {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPosts, setSelectedPosts] = useState([]);
   const [user, setUser] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0); // Thêm state để trigger re-fetch
   const [statusFilter, setStatusFilter] = useState(['ALL']); // Thêm state để lưu trữ bộ lọc trạng thái
 
@@ -32,6 +33,9 @@ const MyPost = () => {
   };
 
   const handleDeleteSelectedPosts = async () => {
+    if (deleting || selectedPosts.length === 0) return;
+    if (!window.confirm(`Delete ${selectedPosts.length} selected post(s)?`)) return;
+    setDeleting(true);
     try {
       const response = await apiFetch(`${API_ENDPOINTS.POSTS}`, {
         method: 'DELETE',
@@ -51,11 +55,13 @@ const MyPost = () => {
         setRefreshKey(prevKey => prevKey + 1); // Trigger re-fetch
       } else {
         console.error('Error deleting posts:', result.message);
-        showDeniedAlert('Error', 'Error deleting posts');
+        showDeniedAlert('Error', result.message || 'Error deleting posts');
       }
     } catch (error) {
       console.error('Error deleting posts:', error);
       showDeniedAlert('Error', error.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -77,6 +83,7 @@ const MyPost = () => {
           {selectionMode && selectedPosts.length > 0 && (
             <button
               onClick={handleDeleteSelectedPosts}
+              disabled={deleting}
               className='bg-red-500 text-white px-4 py-2 rounded mr-4'
             >
               Delete Selected
@@ -84,6 +91,7 @@ const MyPost = () => {
           )}
           <button
             onClick={toggleSelectionMode}
+            disabled={deleting}
             className='bg-blue-500 text-white px-4 py-2 rounded'
           >
             {selectionMode ? 'Exit Selection Mode' : 'Enter Selection Mode'}
