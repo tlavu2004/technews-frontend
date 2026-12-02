@@ -14,7 +14,7 @@ const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPost
     selectedTags: [],
     selectedCategories: [],
     searchQuery: '',
-  }, authorId, status, isBookmarked);
+  }, authorId, status, isBookmarked, reviewMode);
 
   const [posts, setPosts] = useState(data);
 

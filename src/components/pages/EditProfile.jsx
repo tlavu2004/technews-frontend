@@ -1,3 +1,5 @@
+import { getSessionUser, requireSignIn, updateSessionUser } from '../api/session';
+import { apiFetch } from '../api/client';
 import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 
@@ -11,16 +13,16 @@ const EditProfile = () => {
   });
   const [loading, setLoading] = useState(true);
   const [avatarFile, setAvatarFile] = useState(null);
-  const [isResetPasswordModalVisible, setResetPasswordModalVisible] = useState(false);
+  const [isChangePasswordModalVisible, setChangePasswordModalVisible] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
-  const currentUser = JSON.parse(localStorage.getItem('user'));
-  const token = localStorage.getItem('token');
+  const currentUser = getSessionUser();
 
   const fetchUserData = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/users/${currentUser._id}`);
+      const response = await apiFetch(`${API_BASE_URL}/users/${currentUser._id}`);
       const result = await response.json();
       if (result.success) {
         const userData = result.data;
@@ -81,11 +83,9 @@ const EditProfile = () => {
       formData.append('image', avatarFile);
 
       try {
-        const uploadResponse = await fetch(`${API_BASE_URL}/posts/uploads`, {
+        const uploadResponse = await apiFetch(`${API_BASE_URL}/posts/uploads`, {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          },
+          session: true,
           body: formData
         });
         const uploadResult = await uploadResponse.json();
@@ -110,18 +110,18 @@ const EditProfile = () => {
     };
 
     try {
-      const response = await fetch(`${API_BASE_URL}/users/${currentUser._id}`, {
+      const response = await apiFetch(`${API_BASE_URL}/users/${currentUser._id}`, {
         method: 'PUT',
+        session: true,
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify(updatedUser)
       });
       const result = await response.json();
       if (result.success) {
         console.log('Profile updated successfully');
-        localStorage.setItem('user', JSON.stringify(result.data));
+        updateSessionUser(result.data);
       } else {
         console.error('Error updating profile:', result.message);
       }
@@ -132,19 +132,25 @@ const EditProfile = () => {
     }
   };
 
-  const handleResetPassword = async (e) => {
+  const handleChangePassword = async (e) => {
     e.preventDefault();
+    setPasswordError('');
     if (newPassword !== confirmNewPassword) {
-      console.error('New passwords do not match');
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+
+    if ([...newPassword].length < 8 || new TextEncoder().encode(newPassword).length > 72) {
+      setPasswordError('Use at least 8 characters and at most 72 UTF-8 bytes.');
       return;
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/users/reset-password`, {
+      const response = await apiFetch(`${API_BASE_URL}/users/change-password`, {
         method: 'POST',
+        session: true,
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           currentPassword,
@@ -153,13 +159,12 @@ const EditProfile = () => {
       });
       const result = await response.json();
       if (result.success) {
-        console.log('Password reset successfully');
-        setResetPasswordModalVisible(false);
+        requireSignIn('password');
       } else {
-        console.error('Error resetting password:', result.message);
+        setPasswordError(result.message);
       }
-    } catch (error) {
-      console.error('Error resetting password:', error);
+    } catch {
+      setPasswordError('Unable to change your password. Please try again.');
     }
   };
 
@@ -198,17 +203,18 @@ const EditProfile = () => {
             </div>
             <div className="flex flex-row gap-[10px]">
               <button type="submit" className="px-4 py-2 bg-blue-500 dark:bg-blue-700 text-white rounded-md hover:bg-blue-600 dark:hover:bg-blue-800 transition ease-in-out duration-150">Save Changes</button>
-              <button type="button" className="px-4 py-2 bg-red-500 dark:bg-red-700 text-white rounded-md hover:bg-red-600 dark:hover:bg-red-800 transition ease-in-out duration-150" onClick={() => setResetPasswordModalVisible(true)}>Reset Password</button>
+              <button type="button" className="px-4 py-2 bg-red-500 dark:bg-red-700 text-white rounded-md hover:bg-red-600 dark:hover:bg-red-800 transition ease-in-out duration-150" onClick={() => setChangePasswordModalVisible(true)}>Change Password</button>
             </div>
           </form>
         </div>
       )}
 
-      {isResetPasswordModalVisible && (
+      {isChangePasswordModalVisible && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
           <div className="bg-white p-6 rounded-lg">
-            <h3 className="text-xl font-semibold mb-4">Reset Password</h3>
-            <form onSubmit={handleResetPassword}>
+            <h3 className="text-xl font-semibold mb-4">Change Password</h3>
+            <form onSubmit={handleChangePassword}>
+              {passwordError && <p role="alert">{passwordError}</p>}
               <div className="mb-4">
                 <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Current Password</label>
                 <input type="password" name="currentPassword" id="currentPassword" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
@@ -222,8 +228,8 @@ const EditProfile = () => {
                 <input type="password" name="confirmNewPassword" id="confirmNewPassword" value={confirmNewPassword} onChange={(e) => setConfirmNewPassword(e.target.value)} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100" />
               </div>
               <div className="flex justify-end gap-3">
-                <button type="button" onClick={() => setResetPasswordModalVisible(false)} className="px-4 py-2 text-gray-600 bg-gray-100 rounded-lg">Cancel</button>
-                <button type="submit" className="px-4 py-2 bg-blue-500 text-white rounded-lg">Reset Password</button>
+                <button type="button" onClick={() => setChangePasswordModalVisible(false)} className="px-4 py-2 text-gray-600 bg-gray-100 rounded-lg">Cancel</button>
+                <button type="submit" className="px-4 py-2 bg-blue-500 text-white rounded-lg">Change Password</button>
               </div>
             </form>
           </div>

@@ -1,6 +1,33 @@
+import { apiFetch } from '../api/client';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { CKEditor as CKEditorComponent, useCKEditorCloud } from '@ckeditor/ckeditor5-react';
 import { API_ENDPOINTS } from '../../config';
+
+function configureImageUpload(editor) {
+    editor.plugins.get('FileRepository').createUploadAdapter = (loader) => {
+        const controller = new AbortController();
+        return {
+            async upload() {
+                const image = new FormData();
+                image.append('upload', await loader.file);
+                const response = await apiFetch(API_ENDPOINTS.UPLOAD_IMAGE, {
+                    method: 'POST',
+                    session: true,
+                    body: image,
+                    signal: controller.signal
+                });
+                const result = await response.json();
+                if (!response.ok || !result.url) {
+                    throw new Error(result.message || 'Image upload failed.');
+                }
+                return { default: result.url };
+            },
+            abort() {
+                controller.abort();
+            }
+        };
+    };
+}
 import '../../index.css';
 
 const LICENSE_KEY =
@@ -78,7 +105,6 @@ const CKEditor = ({ onChange, initialData }) => {
             MediaEmbed,
             Paragraph,
             RemoveFormat,
-            SimpleUploadAdapter,
             SourceEditing,
             SpecialCharacters,
             Strikethrough,
@@ -176,7 +202,6 @@ const CKEditor = ({ onChange, initialData }) => {
                     MediaEmbed,
                     Paragraph,
                     RemoveFormat,
-                    SimpleUploadAdapter,
                     SourceEditing,
                     SpecialCharacters,
                     Strikethrough,
@@ -193,12 +218,7 @@ const CKEditor = ({ onChange, initialData }) => {
                     TodoList,
                     Underline
                 ],
-                simpleUpload: {
-                    uploadUrl: API_ENDPOINTS.UPLOAD_IMAGE,
-                    headers: {
-                        Authorization: `Bearer ${localStorage.getItem('token')}`
-                    },
-                  },
+                extraPlugins: [configureImageUpload],
                 balloonToolbar: ['bold', 'italic', '|', 'link', 'insertImage', '|', 'bulletedList', 'numberedList'],
                 blockToolbar: [
                     'fontSize',

@@ -57,8 +57,11 @@ const ContentCard = ({
   };
 
   const handleStatusChange = async (newStatus) => {
+    const reason = newStatus === 'REJECTED' ? window.prompt('Enter a reason for rejecting this post')?.trim() : undefined;
+    if (newStatus === 'REJECTED' && !reason) return;
+
     try {
-      const result = await updatePostStatus(ID, newStatus);
+      const result = await updatePostStatus(ID, newStatus, reason);
       if (result.success) {
         setStatus(newStatus);
         onStatusChange(ID, newStatus);

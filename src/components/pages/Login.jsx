@@ -1,5 +1,6 @@
+import { saveSession } from '../api/session';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Logo from '../../assets/logo.svg';
 import InputSign from '../button/inputsign';
 import CustomButton from '../button/custombutton.jsx';
@@ -12,15 +13,14 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const reason = params.get('reason');
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    console.log('Form values:', { email, password }); // Kiểm tra giá trị của form trước khi gửi
     const result = await signin(email, password);
     if (result.success) {
-      localStorage.setItem('isLoggedIn', 'true');
-      localStorage.setItem('user', JSON.stringify(result.user));
-      localStorage.setItem('token', result.token); // Lưu thông tin người dùng
+      saveSession(result);
       showSuccessAlert('Login Successful', 'You have successfully logged in.');
       navigate('/');
     } else {
@@ -40,6 +40,8 @@ const Login = () => {
         </div>
         <div className='flex flex-col items-center w-[31.6%] mx-auto p-[60px] gap-[40px]'>
             <p className='text-[40px] text-black dark:text-white font-bold'>Log in</p>
+            {reason === 'expired' && <p role="status">Your session expired. Please sign in again.</p>}
+            {reason === 'password' && <p role="status">Password updated. Please sign in again.</p>}
             <form onSubmit={handleLogin} className='flex flex-col w-full gap-[25px]'>
                 <InputSign Icon={faEnvelope} Text='Email' Type='email' value={email} onChange={(e) => setEmail(e.target.value)} />
                 <InputSign Icon={faLock} Text='Password' Type='password' value={password} onChange={(e) => setPassword(e.target.value)} />

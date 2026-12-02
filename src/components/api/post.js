@@ -1,16 +1,16 @@
+import { apiFetch } from './client';
 import { API_ENDPOINTS } from '../../config';
 
-export const updatePostStatus = async (postId, newStatus) => {
-  const token = localStorage.getItem('token'); // Lấy token từ localStorage
+export const updatePostStatus = async (postId, newStatus, reason) => {
 
   try {
-    const response = await fetch(`${API_ENDPOINTS.POSTS}/${postId}/status`, {
+    const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${postId}/status`, {
       method: 'PATCH',
+      session: true,
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}` // Thêm token vào header
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ status: newStatus })
+      body: JSON.stringify({ status: newStatus, reason })
     });
 
     if (!response.ok) {

@@ -1,3 +1,5 @@
+import DOMPurify from 'dompurify';
+import { apiFetch } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import UserCard from '../card/usercard.jsx';
@@ -10,34 +12,49 @@ import { API_ENDPOINTS } from '../../config';
 
 const Post = () => {
     const { id } = useParams();
+    const [unavailable, setUnavailable] = useState(false);
     const [post, setPost] = useState(null);
     const [comments, setComments] = useState([]);
     const [newCommentId, setNewCommentId] = useState(null); // Theo dõi comment mới
 
     useEffect(() => {
+        const controller = new AbortController();
+        const options = { session: true, signal: controller.signal };
+        setPost(null);
+        setComments([]);
+        setUnavailable(false);
+
         // Fetch post data
-        fetch(`${API_ENDPOINTS.POSTS}/${id}`)
+        apiFetch(`${API_ENDPOINTS.POSTS}/${id}`, options)
             .then((response) => response.json())
             .then((data) => {
+                if (controller.signal.aborted) return;
                 if (data.success) {
                     setPost(data.data);
                 } else {
-                    console.error('Error fetching post:', data.message);
+                    setUnavailable(true);
                 }
             })
-            .catch((error) => console.error('Error fetching post:', error));
+            .catch(() => {
+                if (!controller.signal.aborted) setUnavailable(true);
+            });
 
         // Fetch comments
-        fetch(`${API_ENDPOINTS.POSTS}/${id}/comments`)
+        apiFetch(`${API_ENDPOINTS.POSTS}/${id}/comments`, options)
             .then((response) => response.json())
             .then((data) => {
+                if (controller.signal.aborted) return;
                 if (data.success) {
                     setComments(data.data);
                 } else {
                     console.error('Error fetching comments:', data.message);
                 }
             })
-            .catch((error) => console.error('Error fetching comments:', error));
+            .catch((error) => {
+                if (!controller.signal.aborted) console.error('Error fetching comments:', error);
+            });
+
+        return () => controller.abort();
     }, [id]);
 
     const addComment = (newComment) => {
@@ -46,7 +63,9 @@ const Post = () => {
         setTimeout(() => setNewCommentId(null), 2000); // Reset hiệu ứng sau 2 giây
     };
 
-    if (!post) {
+    if (unavailable) return <p>This post is unavailable.</p>;
+
+    if (!post || post._id !== id) {
         return <div>Loading...</div>;
     }
 
@@ -91,7 +110,7 @@ const Post = () => {
                 </div>
                 <div
                     className="main-container ck-content w-full mt-4"
-                    dangerouslySetInnerHTML={{ __html: content }}
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style'], ADD_TAGS: ['oembed'], ADD_ATTR: ['url'] }) }}
                 />
                 <div className="flex flex-col mt-6">
                     <ControlCard

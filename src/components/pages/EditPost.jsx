@@ -1,3 +1,4 @@
+import { apiFetch } from '../api/client';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import PostForm from './PostForm.jsx';
@@ -11,7 +12,7 @@ const EditPost = () => {
     useEffect(() => {
         const fetchPost = async () => {
             try {
-                const response = await fetch(`${API_ENDPOINTS.POSTS}/${id}`);
+                const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${id}`, { session: true });
                 const result = await response.json();
                 if (result.success) {
                     setInitialData(result.data);

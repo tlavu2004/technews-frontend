@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { getSessionUser } from '../api/session';
+import React from 'react';
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import Home from '../pages/Home.jsx';
 import Profile from '../pages/Profile.jsx';
@@ -28,14 +29,8 @@ import Notifications from '../pages/Notifications.jsx';
 
 
 const AppRouter = () => {
-    const [user, setUser] = useState(null);
-
-    useEffect(() => {
-        const userData = JSON.parse(localStorage.getItem('user'));
-        setUser(userData);
-    }, []);
-
     const ProtectedRoute = ({ children, roles }) => {
+        const user = getSessionUser();
         if (!user || !roles.includes(user.role)) {
             return <Navigate to="/" />;
         }
@@ -43,6 +38,7 @@ const AppRouter = () => {
     };
 
     const AdminProtectedRoute = ({ children }) => {
+        const user = getSessionUser();
         if (!user || user.role !== 'ADMIN') {
             return <Navigate to="/" />;
         }

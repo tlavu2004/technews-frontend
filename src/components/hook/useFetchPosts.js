@@ -1,7 +1,9 @@
+import { getSessionUser } from '../api/session';
+import { apiFetch } from '../api/client';
 import { useState, useEffect } from 'react';
 import { API_ENDPOINTS } from '../../config';
 
-const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'APPROVED', isBookmarked = false) => {
+const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'APPROVED', isBookmarked = false, reviewMode = false) => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(initialPage);
@@ -27,15 +29,20 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
     }
 
     if (isBookmarked) {
-      const user = JSON.parse(localStorage.getItem('user'));
-      if (user && user._id) {
-        requestBody.bookmarkedByUserId = user._id; // Include bookmarkedByUserId in the request body
+      const user = getSessionUser();
+      if (!user) {
+        setData([]);
+        setHasMore(false);
+        setLoading(false);
+        return;
       }
+      requestBody.bookmarkedByUserId = user._id;
     }
 
     try {
-      const response = await fetch(`${API_ENDPOINTS.SEARCH_POSTS}?size=9&page=${page}&sortField=${sortField}&sortType=${sortType}`, {
+      const response = await apiFetch(`${API_ENDPOINTS.SEARCH_POSTS}?size=9&page=${page}&sortField=${sortField}&sortType=${sortType}`, {
         method: 'POST',
+        session: Boolean(authorId || isBookmarked || reviewMode),
         headers: {
           'Content-Type': 'application/json'
         },
@@ -67,7 +74,7 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
 
   useEffect(() => {
     fetchPosts(page, filters, authorId, status, isBookmarked);
-  }, [page, filters, authorId, status, isBookmarked]);
+  }, [page, filters, authorId, status, isBookmarked, reviewMode]);
 
   const loadMore = () => {
     setLoadingMore(true);

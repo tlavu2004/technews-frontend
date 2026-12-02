@@ -1,6 +1,7 @@
+import { getSessionUser } from '../api/session';
 import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import { api } from '../api/client';
 import { formatDistanceToNow } from 'date-fns';
 import { Link } from 'react-router-dom';
 
@@ -10,12 +11,9 @@ const Notifications = () => {
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
-        const token = localStorage.getItem('token');
-        const currentUser = JSON.parse(localStorage.getItem('user'));
-        const response = await axios.get(`${API_BASE_URL}/notifications/${currentUser._id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+        const currentUser = getSessionUser();
+        const response = await api.get(`${API_BASE_URL}/notifications/${currentUser._id}`, {
+          session: true
         });
         setNotifications(response.data.data);
       } catch (error) {
