@@ -1,18 +1,16 @@
 import AvatarImage from './AvatarImage.jsx';
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Tag from './tag';
 import DatePost from './datepost.jsx';
 import ControlCard from './controlcard.jsx';
 import ReadCard from './readcard.jsx';
-import Techlogo from '../../assets/react.svg';
 import Testimage from '../../assets/Testing.jpg';
 import { updatePostStatus } from '../api/post';
-import { showSuccessAlert, showDeniedAlert } from '../../utils/alert';
+import { askForRejectionReason, showSuccessAlert, showDeniedAlert } from '../../utils/alert';
 
 const ContentCard = ({
   ID,
-  User = Techlogo,
   Title = 'This is Title',
   Tags = ['Tag1', 'Tag2', 'Tag3'],
   Date,
@@ -32,13 +30,16 @@ const ContentCard = ({
   isSelected = false,
   isEditable = false,
   Status: initialStatus,
+  rejectionReason,
   showStatus = false,
   reviewMode = false,
+  onDelete,
   onStatusChange
 }) => {
   const navigate = useNavigate();
   const [showReadCard, setShowReadCard] = useState(false);
-  const [status, setStatus] = useState(initialStatus);
+  const status = initialStatus;
+  const [savingStatus, setSavingStatus] = useState(false);
 
   const handleNavigate = () => {
     if (!selectionMode) {
@@ -57,22 +58,29 @@ const ContentCard = ({
   };
 
   const handleStatusChange = async (newStatus) => {
-    const reason = newStatus === 'REJECTED' ? window.prompt('Enter a reason for rejecting this post')?.trim() : undefined;
-    if (newStatus === 'REJECTED' && !reason) return;
+    if (savingStatus) return;
+    setSavingStatus(true);
 
     try {
+      let reason;
+      if (newStatus === 'REJECTED') {
+        const dialog = await askForRejectionReason(Title);
+        if (!dialog.isConfirmed) return;
+        reason = dialog.value.trim();
+      }
       const result = await updatePostStatus(ID, newStatus, reason);
       if (result.success) {
-        setStatus(newStatus);
-        onStatusChange(ID, newStatus);
+        onStatusChange(result.data);
         showSuccessAlert('Success', 'Status updated successfully');
       } else {
         console.error('Failed to update status:', result.message);
-        showDeniedAlert('Error', 'Failed to update status');
+        showDeniedAlert('Error', result.message || 'Failed to update status');
       }
     } catch (error) {
       console.error('Error updating status:', error);
       showDeniedAlert('Error', 'An unexpected error occurred');
+    } finally {
+      setSavingStatus(false);
     }
   };
 
@@ -82,42 +90,48 @@ const ContentCard = ({
   return (
     <>
       <div
-        className={`relative flex flex-col p-4 rounded-2xl w-full md:w-1/3 min-w-[262px] h-[386px] md:max-w-[318.4px] border bg-slate-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-white dark:border-gray-700 hover:border-gray-600 ${isSelected ? 'border-blue-500' : ''}`}
+        className={`relative flex flex-col p-4 rounded-2xl w-full md:w-1/3 min-w-[262px] min-h-[386px] md:max-w-[318.4px] border bg-slate-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-white dark:border-gray-700 hover:border-gray-600 ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
         onClick={handleSelect}
       >
         <div className='flex flex-col px-2 justify-between items-start flex-1'>
           <div className='flex flex-col w-full'>
             <div className='flex flex-row items-center gap-4'>
               <div className='flex justify-center items-center size-8'>
-                <AvatarImage className='rounded-full w-full h-full' src={UserProfileImage || User} alt="" />
+                <AvatarImage className='rounded-full w-full h-full' src={UserProfileImage} alt="" />
               </div>
-              {showStatus && !reviewMode && (
+              {showStatus && (
                 <div className={`text-sm ${statusColor} text-white font-bold py-1 px-2 rounded`}>
                   {status}
                 </div>
               )}
-              {reviewMode && (
-                <form className="max-w-sm mx-auto">
-                  
-                  <select
-                    id="status"
-                    className={`text-sm ${statusColor} text-white font-bold py-1 px-2 rounded`}
-                    value={status}
-                    onChange={(e) => handleStatusChange(e.target.value)}
-                  >
-                    <option className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500" value="APPROVED">Approved</option>
-                    <option className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"value="PENDING">Pending</option>
-                    <option className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"value="REJECTED">Rejected</option>
-                  </select>
-                </form>
+              {selectionMode && (
+                <input type="checkbox" aria-label={`Select ${Title}`} checked={isSelected}
+                  onChange={handleSelect} onClick={event => event.stopPropagation()} />
               )}
             </div>
             <span className='text-2xl font-bold text-left w-full max-h-[64px] truncate cursor-pointer' onClick={handleNavigate}>{Title}</span>
+            {!selectionMode && (reviewMode || onDelete) && (
+              <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm'>
+                <Link className='underline' to={`/post/${ID}`}>{reviewMode ? 'Preview post' : 'View post'}</Link>
+                <Link className='underline' to={`/edit/${ID}`}>Edit post</Link>
+                {onDelete && <button type='button' className='text-red-700 underline dark:text-red-300' onClick={() => onDelete(ID, Title)}>Delete post</button>}
+                {reviewMode && status !== 'APPROVED' && (
+                  <button type='button' className='rounded bg-green-700 px-2 py-1 text-white disabled:opacity-50' disabled={savingStatus} onClick={() => handleStatusChange('APPROVED')}>Approve</button>
+                )}
+                {reviewMode && status !== 'REJECTED' && (
+                  <button type='button' className='rounded border border-red-700 px-2 py-1 text-red-700 disabled:opacity-50 dark:text-red-300' disabled={savingStatus} onClick={() => handleStatusChange('REJECTED')}>Reject</button>
+                )}
+                {reviewMode && status !== 'PENDING' && (
+                  <button type='button' className='underline' disabled={savingStatus} onClick={() => handleStatusChange('PENDING')}>Return to review</button>
+                )}
+              </div>
+            )}
+            {showStatus && status === 'REJECTED' && rejectionReason && <p className='truncate text-sm' title={rejectionReason}>{rejectionReason}</p>}
           </div>
           <div className='flex flex-col items-start w-full'>
             <div className='flex flex-row gap-2 py-2'>
               {tagsArray.slice(0, 3).map((tag) => (
-                <Tag key={tag.id} tagName={`#${tag.name}`} />
+                <Tag key={tag._id ?? tag.id ?? tag.name} tagName={`#${tag.name}`} />
               ))}
               {tagsArray.length > 3 && (
                 <Tag key="more-tags" tagName={`+${tagsArray.length - 3} more`} />

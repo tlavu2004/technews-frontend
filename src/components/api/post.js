@@ -13,10 +13,6 @@ export const updatePostStatus = async (postId, newStatus, reason) => {
       body: JSON.stringify({ status: newStatus, reason })
     });
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
     const result = await response.json();
     return result;
   } catch (error) {

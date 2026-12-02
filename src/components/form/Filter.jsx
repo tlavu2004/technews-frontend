@@ -8,7 +8,7 @@ import { API_ENDPOINTS } from '../../config';
 const Filter = ({ onApplyFilters }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [sortField, setSortField] = useState('createdAt');
-  const [sortType, setSortType] = useState('desc');
+  const [activeFilters, setActiveFilters] = useState([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
@@ -52,15 +52,36 @@ const Filter = ({ onApplyFilters }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const search = searchQuery.trim();
     onApplyFilters({
-      sortField,
-      sortType,
+      sortField: sortField === 'oldest' ? 'createdAt' : sortField,
+      sortType: sortField === 'oldest' ? 'asc' : 'desc',
       startDate,
       endDate,
       selectedTags,
       selectedCategories,
-      searchQuery,
+      searchQuery: search,
     });
+    setActiveFilters([
+      ...(search ? [search] : []),
+      ...selectedTags.map(tag => tag.label),
+      ...selectedCategories.map(category => category.label),
+      ...([startDate, endDate].filter(Boolean)),
+      ...(sortField === 'views' ? ['Most viewed'] : sortField === 'oldest' ? ['Oldest first'] : []),
+    ]);
+    setIsDropdownOpen(false);
+  };
+
+  const clearFilters = () => {
+    setSortField('createdAt');
+    setStartDate('');
+    setEndDate('');
+    setSelectedTags([]);
+    setSelectedCategories([]);
+    setSearchQuery('');
+    setActiveFilters([]);
+    onApplyFilters({ sortField: 'createdAt', sortType: 'desc', startDate: '', endDate: '',
+      selectedTags: [], selectedCategories: [], searchQuery: '' });
   };
 
   const customStyles = {
@@ -121,6 +142,9 @@ const Filter = ({ onApplyFilters }) => {
   return (
     <div className='relative'>
       <button
+        type="button"
+        aria-expanded={isDropdownOpen}
+        aria-controls="post-filters"
         onClick={() => setIsDropdownOpen(!isDropdownOpen)}
         className='bg-blue-500 text-white px-4 py-2 rounded flex items-center'
       >
@@ -128,24 +152,31 @@ const Filter = ({ onApplyFilters }) => {
         Filter
         <FontAwesomeIcon icon={isDropdownOpen ? faChevronUp : faChevronDown} className='ml-2' />
       </button>
+      {activeFilters.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <span>Applied filters: {activeFilters.join(", ")}</span>
+          <button type="button" className="underline" onClick={clearFilters}>Clear filters</button>
+        </div>
+      )}
       {isDropdownOpen && (
-        <div className='post-filter absolute bg-white dark:bg-gray-800 dark:text-white shadow-lg rounded p-4 mt-2 w-full z-50 max-w-[300px]'>
+        <div id='post-filters' className='post-filter absolute bg-white dark:bg-gray-800 dark:text-white shadow-lg rounded p-4 mt-2 w-full z-50 max-w-[300px]'>
           <form onSubmit={handleSubmit} className='flex flex-col gap-[20px]'>
             <div className='flex flex-col gap-[10px]'>
-              <select onChange={(e) => setSortField(e.target.value)} value={sortField} className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600'>
+              <select aria-label="Sort posts" onChange={(e) => setSortField(e.target.value)} value={sortField} className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600'>
                 <option value="createdAt">Most Recent</option>
                 <option value="views">Most Viewed</option>
                 <option value="oldest">Oldest</option>
               </select>
               <div className='flex flex-col gap-[10px]'>
                 <label className='text-gray-700 dark:text-gray-300'>Start Date</label>
-                <input type="date" onChange={(e) => setStartDate(e.target.value)} value={startDate} className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600' />
+                <input type="date" onChange={(e) => setStartDate(e.target.value)} value={startDate} max={endDate || undefined} aria-label="Start date" className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600' />
                 <label className='text-gray-700 dark:text-gray-300'>End Date</label>
-                <input type="date" onChange={(e) => setEndDate(e.target.value)} value={endDate} className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600' />
+                <input type="date" onChange={(e) => setEndDate(e.target.value)} value={endDate} min={startDate || undefined} aria-label="End date" className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600' />
               </div>
               <input type="text" placeholder="Search" onChange={(e) => setSearchQuery(e.target.value)} value={searchQuery} className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600' />
               <Select
                 isMulti
+                aria-label="Filter by tags"
                 options={tagOptions}
                 onChange={setSelectedTags}
                 value={selectedTags}
@@ -155,6 +186,7 @@ const Filter = ({ onApplyFilters }) => {
               />
               <Select
                 isMulti
+                aria-label="Filter by categories"
                 options={categoryOptions}
                 onChange={setSelectedCategories}
                 value={selectedCategories}

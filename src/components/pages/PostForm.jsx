@@ -7,8 +7,11 @@ import { showSuccessAlert, showDeniedAlert } from '../../utils/alert';
 const PostForm = ({ postId, initialData, onSubmit }) => {
     const [title, setTitle] = useState(initialData?.title || '');
     const [content, setContent] = useState(initialData?.content || '');
-    const [thumbnail, setThumbnail] = useState(initialData?.thumbnail || null);
+    const [thumbnail, setThumbnail] = useState(null);
+    const [preview, setPreview] = useState(initialData?.thumbnail);
+    const [saving, setSaving] = useState(false);
     const [tags, setTags] = useState(initialData?.tagsId || []);
+    const [tagOptions, setTagOptions] = useState([]);
     const [newTag, setNewTag] = useState('');
     const [categories, setCategories] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState(initialData?.categoryId?._id || '');
@@ -30,11 +33,24 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
         };
 
         fetchCategories();
+        apiFetch(API_ENDPOINTS.TAGS)
+            .then(response => response.json())
+            .then(result => { if (result.success) setTagOptions(result.data); })
+            .catch(error => console.error('Error fetching tags:', error));
     }, []);
 
+    useEffect(() => {
+        if (!thumbnail) return;
+        const url = URL.createObjectURL(thumbnail);
+        setPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [thumbnail]);
+
     const handleAddTag = () => {
-        if (newTag && !tags.some(tag => tag.name === newTag)) {
-            setTags([...tags, { name: newTag }]);
+        const input = newTag.trim();
+        const name = tagOptions.find(tag => tag.name.toLowerCase() === input.toLowerCase())?.name ?? input;
+        if (name && !tags.some(tag => tag.name.toLowerCase() === name.toLowerCase())) {
+            setTags([...tags, { name }]);
             setNewTag('');
         }
     };
@@ -52,6 +68,12 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
     
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (saving) return;
+        if (!postId && !thumbnail) {
+            showDeniedAlert('Thumbnail required', 'Choose an image for your post.');
+            return;
+        }
+        setSaving(true);
     
         // Tạo FormData
         const formData = new FormData();
@@ -71,35 +93,32 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
             });
             const result = await response.json();
             if (result.success) {
-                showSuccessAlert('Success', postId ? 'Post updated successfully' : 'Post created successfully')
+                showSuccessAlert('Success', result.data.status === 'PENDING' ? 'Post saved and pending review.' : `Post saved. Status: ${result.data.status}.`)
                     .then(() => {
-                        onSubmit();
+                        onSubmit(result.data);
                     });
             } else {
                 console.error('Error saving post:', result.message);
-                showDeniedAlert('Error', 'Error saving post');
+                showDeniedAlert('Error', result.message || 'Error saving post');
             }
         } catch (error) {
             console.error('Error saving post:', error);
             showDeniedAlert('Error', 'Error saving post');
+        } finally {
+            setSaving(false);
         }
     };
 
     return (
         <div className='flex flex-col justify-center w-[84.2%] p-4'>
-            <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>Create Post</h1>
+            <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>{postId ? 'Edit Post' : 'Create Post'}</h1>
             <div className='px-5 mt-6 w-full '>
                 <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
                     <div className='relative '>
                         <label className='group w-[240px] h-[160px] relative flex items-center justify-center overflow-hidden border border-gray-300 rounded-xl bg-gray-100 text-gray-500 cursor-pointer'>
-                        <input type='file' name='thumbnail' accept='image/png,image/jpeg' className='hidden' onChange={handleThumbnailChange} />
-                        <input type='file' name='thumbnail' accept='image/png,image/jpeg' className='hidden' onChange={handleThumbnailChange} />
-                            {thumbnail ? (
-                                typeof thumbnail === 'string' ? (
-                                    <img src={thumbnail} alt='Thumbnail' className='w-full h-full object-cover' />
-                                ) : (
-                                    <img src={URL.createObjectURL(thumbnail)} alt='Thumbnail' className='w-full h-full object-cover' />
-                                )
+                            <input type='file' name='thumbnail' aria-label='Thumbnail' accept='image/png,image/jpeg' className='hidden' onChange={handleThumbnailChange} />
+                            {preview ? (
+                                <img src={preview} alt='Thumbnail' className='w-full h-full object-cover' />
                             ) : (
                                 <>
                                     <svg width='1em' height='1em' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' className='w-5 h-5 pointer-events-none'>
@@ -135,34 +154,49 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
                         />
                     </div>
                     <div className='relative flex flex-col mt-4'>
-                        <label htmlFor='tags' className='font-bold text-gray-700 dark:text-gray-300'>Tags</label>
+                        <label htmlFor='newTag' className='font-bold text-gray-700 dark:text-gray-300'>Tags</label>
                         <div className='tags-input flex flex-row items-center'>
                             <input
                                 type='text'
                                 id='newTag'
+                                list='available-post-tags'
+                                placeholder='Find or add a tag'
+                                onKeyDown={event => {
+                                    if (event.key === 'Enter') {
+                                        event.preventDefault();
+                                        handleAddTag();
+                                    }
+                                }}
                                 value={newTag}
                                 onChange={(e) => setNewTag(e.target.value)}
                                 className='flex-1 p-2 border border-gray-300 dark:border-gray-600 rounded-l bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100'
                             />
-                            <button type='button' onClick={handleAddTag} className='p-2 bg-blue-500 text-white rounded-r hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800'>
+                            <datalist id='available-post-tags'>
+                                {tagOptions.filter(option => !tags.some(tag => tag.name === option.name)).map(tag => (
+                                    <option key={tag._id} value={tag.name} />
+                                ))}
+                            </datalist>
+                            <button type='button' disabled={!newTag.trim()} onClick={handleAddTag} className='p-2 bg-blue-500 text-white rounded-r hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800'>
                                 Add Tag
                             </button>
                         </div>
                         <div className='tags-list flex flex-wrap gap-2 mt-2'>
-                            {tags.map((tag, index) => (
-                                <div key={index} className='tag-item flex gap-3 items-center pl-[12px] bg-gray-200 dark:bg-gray-700 rounded text-gray-900 dark:text-gray-100'>
+                            {tags.map(tag => (
+                                <div key={tag.name} className='tag-item flex gap-3 items-center pl-[12px] bg-gray-200 dark:bg-gray-700 rounded text-gray-900 dark:text-gray-100'>
                                     {tag.name}
-                                    <button type='button' onClick={() => handleRemoveTag(tag)} className='py-[2px] px-[4px] h-full rounded font-bold dark:bg-white bg-gray-700 text-[#FC538d] dark:text-red-400 hover:text-red-600 dark:hover:text-red-500'>
+                                    <button type='button' aria-label={`Remove tag ${tag.name}`} onClick={() => handleRemoveTag(tag)} className='py-[2px] px-[4px] h-full rounded font-bold dark:bg-white bg-gray-700 text-[#FC538d] dark:text-red-400 hover:text-red-600 dark:hover:text-red-500'>
                                         x
                                     </button>
                                 </div>
                             ))}
+                            {tags.length > 0 && <button type='button' className='text-sm underline' onClick={() => setTags([])}>Clear tags</button>}
                         </div>
                     </div>
                     <div className='relative flex flex-col mt-4'>
                         <label htmlFor='category' className='font-bold text-gray-700 dark:text-gray-300'>Category</label>
                         <select
                             id='category'
+                            required
                             value={selectedCategory}
                             onChange={(e) => setSelectedCategory(e.target.value)}
                             className='p-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100'
@@ -176,7 +210,7 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
                         </select>
                     </div>
                     <div className='relative flex flex-col items-center tablet:flex-row mt-5'>
-                        <button type='submit' aria-busy='false' className='btn focus:outline-none inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-500 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex'>
+                        <button type='submit' aria-busy={saving} disabled={saving} className='btn focus:outline-none inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-500 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex'>
                             {postId ? 'Update Post' : 'Create Post'}
                         </button>
                     </div>

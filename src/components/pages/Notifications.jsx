@@ -1,32 +1,22 @@
-import { getSessionUser } from '../api/session';
-import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
-import { api } from '../api/client';
+import { fetchNotifications } from '../api/notifications';
 import { formatDistanceToNow } from 'date-fns';
 import { Link } from 'react-router-dom';
 
 const Notifications = () => {
-  const [notifications, setNotifications] = useState([]);
+  const [notifications, setNotifications] = useState(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        const currentUser = getSessionUser();
-        const response = await api.get(`${API_BASE_URL}/notifications/${currentUser._id}`, {
-          session: true
-        });
-        setNotifications(response.data.data);
-      } catch (error) {
-        console.error('Error fetching notifications:', error);
-      }
-    };
-
-    fetchNotifications();
+    const controller = new AbortController();
+    fetchNotifications(controller.signal)
+      .then(items => { if (!controller.signal.aborted) setNotifications(items); })
+      .catch(() => { if (!controller.signal.aborted) setError('Could not load notifications.'); });
+    return () => controller.abort();
   }, []);
 
-  if (!notifications) {
-    return <div>Loading...</div>;
-  }
+  if (error) return <p role="alert">{error}</p>;
+  if (!notifications) return <p role="status">Loading notifications…</p>;
 
   return (
     <div className="ml-[15.8%] min-h-screen w-[84.2%] bg-white dark:bg-inherit">

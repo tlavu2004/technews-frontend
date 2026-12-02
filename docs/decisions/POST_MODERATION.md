@@ -15,23 +15,31 @@ These decisions guide the backend and frontend moderation workflows.
 - Moderators and administrators can hide a post from public view immediately and must record a reason. Any pending revision follows its own review workflow.
 - The moderation history records the post version, action, actor, timestamp, and reason when applicable. It covers approvals, rejections, self-approvals, and emergency removals.
 
-## Implementation order
+## Delivery checklist
 
-1. Add resubmission and moderation history.
-2. Add pending revisions so the approved version stays public during review.
+Check an item after its acceptance behavior has been verified. [PR #3 verification results](../verification/ROLE_BASED_WORKFLOW_VERIFICATION.md) cover the current backend contract.
 
-## Local testing notes
+### Verified
 
-- The user confirmed that editing and resubmitting a post worked and that their profile avatar appeared.
-- CKEditor image upload to Cloudinary worked. The image remained visible after saving and reopening the post.
-- The Gmail reset code arrived in the test inbox. The user reset their password and signed in with the new password.
-- Deleting a test post through **My Posts** → **Enter Selection Mode** → **Delete Selected** worked.
+- [x] Authors can create, edit, and delete their own posts. My Posts shows the status returned by the backend. Today, editing an approved post as a regular user returns the whole post to `PENDING` and temporarily removes it from public view.
+- [x] Editing and sending a post back for review worked in the local manual test. A dedicated rejected-post resubmission flow still needs separate verification.
+- [x] Managers and administrators can use the review queue and approve or reject posts. Rejection requires a non-blank reason that the author can see.
+- [x] Account management is restricted to administrators. Categories and tags are publicly readable, with management writes restricted to managers and administrators.
+- [x] Comment authors can edit their own comments. Comment authors, managers, and administrators can delete comments within their permissions. Successful changes update comment counts and related recipient notifications.
+- [x] Thumbnail creation, retention, and replacement, profile avatar persistence, and CKEditor image uploads were verified with Cloudinary. Password reset was verified through a real Gmail inbox.
 
-## Follow-up topics
+### Next moderation changes
 
-- Improve the post review and tag selection experience.
-- Make post deletion easier to find and clarify which posts the action will remove.
-- Improve checkbox dropdowns and filters.
-- Add an emergency hide or removal action for moderators and administrators.
-- Show a default avatar when the profile avatar cannot be resolved.
-- Add a landing page.
+- [ ] Give rejected posts a clear path back to review. Show the rejection reason beside **Edit post**, allow the author to save their changes, and offer **Resubmit for review** when ready.
+- [ ] Record and display moderation history with the reviewed revision, reviewer, timestamp, outcome, and reason where applicable.
+- [ ] Keep the last approved revision public while a new revision is in review. Approving the revision replaces the public version at the same URL. Rejecting it leaves the public version available and tells the author what to fix.
+- [ ] Require a different reviewer for new posts and revisions when two or more reviewers are regularly active. Allow a single-reviewer exception with a mandatory reason and a history entry.
+- [ ] Give managers and administrators **Hide from public view** with a required reason. Confirm the scope before hiding and keep restoration available to reviewers. Hiding should preserve the post and its review history.
+
+### Frontend follow-ups
+
+- [x] Open the post preview from the review queue and make **Approve** and **Reject** explicit actions.
+- [x] Add a visible **Delete post** action to My Posts with confirmation showing the post title. Retain bulk deletion with a selected-post count.
+- [x] Improve tag selection, checkbox dropdowns, and filters. Show active selections and provide an obvious way to clear them.
+- [x] Show the default avatar when a profile avatar is missing or fails to load.
+- [x] Add a guest-discoverable landing page at `/welcome`.

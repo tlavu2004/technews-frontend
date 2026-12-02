@@ -14,7 +14,7 @@ const ControlCard = ({ vote, comment = 0, PostStyle = false, postId }) => {
             <UpVoteButton upvote={vote} size='size-10' postId={postId} />
             <DownVoteButton size='size-10' postId={postId} />
           </div>
-          <CommentButton comment='Comment' size='size-10' gap='[2px]' />
+          <CommentButton comment={comment} size='size-10' gap='[2px]' />
           <BookmarkButton text='Bookmark' size='size-10' gap='[2px]' postId={postId}/>
           <ShareButton text='Share' size='size-10' gap='[2px]' pr='[16px]' />
         </div>

@@ -1,3 +1,4 @@
+import AvatarImage from './AvatarImage.jsx';
 import React from 'react';
 import TestUser from '../../assets/react.svg';
 import CustomButton from '../button/custombutton.jsx';
@@ -10,7 +11,7 @@ const UserDetailCard = ({Image = TestUser ,Name ='Xuân Quý'}) => {
         <div className='flex flex-col gap-[20px] p-[16px] text-[16px] border-[1px] rounded-[12px] text-[#333] border-gray-400 dark:text-[#fff] dark:border-gray-800'>
             <div className='flex flex-row items-center gap-[10px]'>
                 <div className='size-10 rounded-[50%] flex justify-center items-center'>
-                        <img src={Image} alt='error' />
+                        <AvatarImage src={Image} alt='error' />
                 </div>
                     <span className='text-[24px] font-bold dark:text-white text-[#333]'>{Name}</span>
             </div>

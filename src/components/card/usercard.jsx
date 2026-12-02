@@ -1,3 +1,4 @@
+import AvatarImage from './AvatarImage.jsx';
 import { getSessionUser } from '../api/session';
 import { apiFetch } from '../api/client';
 import { API_BASE_URL } from '../../config';
@@ -51,7 +52,7 @@ const UserCard = ({ Image, Name, Username, Organization, userId }) => {
             <div className='flex flex-row justify-center items-center gap-[10px]'
                 onClick={handleNavigate}>
                 <button className='w-[50px] h-[50px] md:w-[40px] md:h-[40px] rounded-full flex justify-center items-center'>
-                    <img className='rounded-full w-full h-full object-cover' src={Image || 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'} alt='User Avatar' />
+                    <AvatarImage className='rounded-full w-full h-full object-cover' src={Image} alt='User Avatar' />
                 </button>
                 <div className='flex flex-col items-center md:items-start'>
                     <span className='text-black dark:text-white font-bold'>{Name}</span>

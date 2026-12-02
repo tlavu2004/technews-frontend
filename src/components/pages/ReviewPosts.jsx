@@ -17,10 +17,9 @@ const ReviewPosts = () => {
       </header>
       <ListContentCard
         width='w-full'
-        status={statusFilter.includes('ALL') ? null : statusFilter} // Lọc theo status
+        status={statusFilter.length === 0 ? null : statusFilter} // Lọc theo status
         showStatus={true} // Hiển thị status của bài viết
         reviewMode={true}
-        isEditable={true}
       />
     </div>
   );

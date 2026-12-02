@@ -1,3 +1,4 @@
+import AvatarImage from '../card/AvatarImage.jsx';
 import { getSessionUser } from '../api/session';
 import { apiFetch } from '../api/client';
 import React, { useState, useEffect } from 'react';
@@ -5,6 +6,8 @@ import { API_ENDPOINTS } from '../../config';
 
 const UserComment = ({ postId, addComment }) => {
   const [user, setUser] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const [content, setContent] = useState('');
 
   useEffect(() => {
@@ -14,6 +17,9 @@ const UserComment = ({ postId, addComment }) => {
 
   const handleCommentSubmit = async (e) => {
     e.preventDefault();
+    if (busy || !content.trim()) return;
+    setBusy(true);
+    setError('');
     try {
       const response = await apiFetch(API_ENDPOINTS.COMMENT, {
         method: 'POST',
@@ -21,18 +27,19 @@ const UserComment = ({ postId, addComment }) => {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ content, postId })
+        body: JSON.stringify({ content: content.trim(), postId })
       });
       const result = await response.json();
       if (result.success) {
-        console.log('Comment posted successfully:', result.data);
         setContent(''); // Clear the input field after successful submission
         addComment(result.data); // Add the new comment to the list
       } else {
-        console.error('Error posting comment:', result.message);
+        setError(result.message || 'Could not post comment.');
       }
     } catch (error) {
-      console.error('Error posting comment:', error);
+      setError('Could not post comment. Please try again.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -41,9 +48,10 @@ const UserComment = ({ postId, addComment }) => {
   }
 
   return (
+    <>
     <form onSubmit={handleCommentSubmit} className='flex group flex-row justify-center items-center text-[16px] border placeholder:text-black dark:placeholder:text-slate-400 bg-gray-200 dark:bg-[#181c21] border-gray-400 dark:border-gray-700 rounded-[16px] shadow-sm focus-within:outline-none hover:border-sky-500 focus-within:border-sky-500 focus-within:ring-sky-500 focus:ring-1 cursor-text'>
       <div className='size-10 flex justify-center items-center m-[12px]'>
-        <img className='rounded-full' src={user.profile.avatar || "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"} alt='User Avatar' />
+        <AvatarImage className='rounded-full' src={user.profile?.avatar} alt='User Avatar' />
       </div>
       <input
         className='w-full bg-gray-200 dark:bg-[#181c21] text-wrap break-words focus:outline-none'
@@ -53,10 +61,12 @@ const UserComment = ({ postId, addComment }) => {
         onChange={(e) => setContent(e.target.value)}
         required
       />
-      <button type='submit' className='mr-[12px] px-[20px] bg-white dark:bg-slate-800 border-[1px] border-gray-700 rounded-[16px] h-[40px]'>
+      <button type='submit' disabled={busy || !content.trim()} className='mr-[12px] px-[20px] bg-white dark:bg-slate-800 border-[1px] border-gray-700 rounded-[16px] h-[40px]'>
         <span className='font-bold'>Post</span>
       </button>
     </form>
+    {error && <p role="alert">{error}</p>}
+    </>
   );
 };
 

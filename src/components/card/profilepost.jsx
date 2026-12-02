@@ -1,3 +1,4 @@
+import AvatarImage from './AvatarImage.jsx';
 import React from "react";
 import ControlCard from './controlcard.jsx';
 
@@ -9,7 +10,7 @@ const ProfilePost = ({ title, content, author, createdAt, authorAvatar, postUrl 
             <div className="flex flex-col">
                 <div className="flex flex-row items-center mb-2">
                     <a className="z-1 ml-2 flex min-w-0 shrink items-center no-underline" href={postUrl}>
-                        <img className="object-cover w-10 h-10 rounded-full" loading="lazy" type="avatar" fetchpriority="auto" alt={`${author}'s profile`} src={authorAvatar} />
+                        <AvatarImage className="object-cover w-10 h-10 rounded-full" loading="lazy" type="avatar" fetchpriority="auto" alt={`${author}'s profile`} src={authorAvatar} />
                     </a>
                     <div className="grid items-center mr-2 flex-1 ml-4">
                         <div className="items-center truncate text-text-tertiary typo-footnote">

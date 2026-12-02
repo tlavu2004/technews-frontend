@@ -10,8 +10,9 @@ const MyPost = () => {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedPosts, setSelectedPosts] = useState([]);
   const [user, setUser] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0); // Thêm state để trigger re-fetch
-  const [statusFilter, setStatusFilter] = useState(['ALL']); // Thêm state để lưu trữ bộ lọc trạng thái
+  const [statusFilter, setStatusFilter] = useState([]); // Thêm state để lưu trữ bộ lọc trạng thái
 
   useEffect(() => {
     const userData = getSessionUser();
@@ -31,7 +32,11 @@ const MyPost = () => {
     );
   };
 
-  const handleDeleteSelectedPosts = async () => {
+  const deletePosts = async (postIds, title) => {
+    if (deleting || postIds.length === 0) return;
+    const message = title ? `Delete “${title}”?` : `Delete ${postIds.length} selected post(s)?`;
+    if (!window.confirm(message)) return;
+    setDeleting(true);
     try {
       const response = await apiFetch(`${API_ENDPOINTS.POSTS}`, {
         method: 'DELETE',
@@ -39,7 +44,7 @@ const MyPost = () => {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ postIds: selectedPosts })
+        body: JSON.stringify({ postIds })
       });
 
       const result = await response.json();
@@ -51,17 +56,19 @@ const MyPost = () => {
         setRefreshKey(prevKey => prevKey + 1); // Trigger re-fetch
       } else {
         console.error('Error deleting posts:', result.message);
-        showDeniedAlert('Error', 'Error deleting posts');
+        showDeniedAlert('Error', result.message || 'Error deleting posts');
       }
     } catch (error) {
       console.error('Error deleting posts:', error);
       showDeniedAlert('Error', error.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
   const handleStatusFilterChange = (newStatusFilter) => {
     setStatusFilter(newStatusFilter);
-    setRefreshKey(prevKey => prevKey + 1); // Trigger re-fetch
+    setSelectedPosts([]);
   };
 
   if (!user) {
@@ -76,14 +83,16 @@ const MyPost = () => {
           <StatusFilter value={statusFilter} onChange={handleStatusFilterChange} />
           {selectionMode && selectedPosts.length > 0 && (
             <button
-              onClick={handleDeleteSelectedPosts}
+              onClick={() => deletePosts(selectedPosts)}
+              disabled={deleting}
               className='bg-red-500 text-white px-4 py-2 rounded mr-4'
             >
-              Delete Selected
+              Delete Selected ({selectedPosts.length})
             </button>
           )}
           <button
             onClick={toggleSelectionMode}
+            disabled={deleting}
             className='bg-blue-500 text-white px-4 py-2 rounded'
           >
             {selectionMode ? 'Exit Selection Mode' : 'Enter Selection Mode'}
@@ -91,14 +100,15 @@ const MyPost = () => {
         </div>
       </header>
       <ListContentCard
-        key={refreshKey} // Thêm key để re-render component khi refreshKey thay đổi
+        reloadVersion={refreshKey}
         width='w-full'
         selectionMode={selectionMode}
         onPostSelect={handlePostSelect}
+        onDelete={(id, title) => deletePosts([id], title)}
         selectedPosts={selectedPosts}
         authorId={user._id} // Truyền authorId của người dùng đang đăng nhập
         isEditable={true} // Thêm prop để xác định có thể chỉnh sửa bài viết
-        status={statusFilter.includes('ALL') ? null : statusFilter} // Lọc theo status
+        status={statusFilter.length === 0 ? null : statusFilter} // Lọc theo status
         showStatus={true} // Hiển thị status của bài viết
       />
     </div>
