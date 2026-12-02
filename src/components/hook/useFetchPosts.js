@@ -3,7 +3,7 @@ import { apiFetch } from '../api/client';
 import { useState, useEffect } from 'react';
 import { API_ENDPOINTS } from '../../config';
 
-const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'APPROVED', isBookmarked = false, reviewMode = false) => {
+const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0) => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(initialPage);
@@ -12,6 +12,15 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
   const [filters, setFilters] = useState(initialFilters);
 
   const [revision, setRevision] = useState(0);
+  const queryKey = JSON.stringify([status, reloadVersion]);
+  const [previousQueryKey, setPreviousQueryKey] = useState(queryKey);
+
+  if (previousQueryKey !== queryKey) {
+    setPreviousQueryKey(queryKey);
+    setPage(initialPage);
+    setData([]);
+    setLoading(true);
+  }
 
   const fetchPosts = async (page, filters, authorId, status, isBookmarked, signal) => {
     const { sortField, sortType, startDate, endDate, selectedTags, selectedCategories, searchQuery } = filters;
@@ -82,7 +91,7 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
     const controller = new AbortController();
     fetchPosts(page, filters, authorId, status, isBookmarked, controller.signal);
     return () => controller.abort();
-  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision]);
+  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion]);
 
   const loadMore = () => {
     setLoadingMore(true);
@@ -91,6 +100,7 @@ const useFetchPosts = (initialPage, initialFilters, authorId = null, status = 'A
 
   const applyFilters = (newFilters) => {
     setPage(1);
+    setLoading(true);
     setData([]); // Reset data when applying new filters
     setFilters(newFilters);
   };

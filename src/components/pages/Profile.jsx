@@ -1,4 +1,5 @@
 import { getSessionUser } from '../api/session';
+import AvatarImage from '../card/AvatarImage.jsx';
 import { apiFetch } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -132,7 +133,7 @@ const Profile = () => {
                         </header>
                         <div class="relative flex h-24 mx-4">
                             <div class="absolute left-0 top-0 -z-1 size-full rounded-26 bg-background-subtle"></div>
-                            <img class="object-cover w-24 h-24 rounded-26 border-4 border-background-default" loading="eager" type="avatar" fetchpriority="auto" alt="mxq's profile" src={user.profile.avatar} />
+                            <AvatarImage className="object-cover w-24 h-24 rounded-full border-4 border-background-default" alt="Profile avatar" src={user.profile?.avatar} />
                         </div>
                         <div class="relative flex flex-col gap-6 px-4">
                             <div class="flex flex-col text-text-quaternary typo-caption2 gap-3">

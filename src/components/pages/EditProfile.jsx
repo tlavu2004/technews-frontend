@@ -1,3 +1,4 @@
+import AvatarImage from '../card/AvatarImage.jsx';
 import { getSessionUser, requireSignIn, updateSessionUser } from '../api/session';
 import { apiFetch } from '../api/client';
 import { API_BASE_URL } from '../../config';
@@ -187,7 +188,7 @@ const EditProfile = () => {
               <input type="file" id="avatarInput" name="avatar" className="hidden" onChange={handleAvatarChange} />
               <button type="button" className="rounded dark:border-bg-white dark:border-bg-dark max-w-[250px] flex flex-row justify-center items-center mx-auto text-dark-700 dark:text-white hover:text-primary hover:border-primary transition" onClick={() => document.getElementById('avatarInput').click()}>
                 <div className="w-40 h-40 rounded-full overflow-hidden shadow-lg">
-                  <img id="imagePreview" src={user.avatar} alt="User Avatar" className="w-full h-full object-cover object-center" />
+                  <AvatarImage id="imagePreview" src={user.avatar} alt="User Avatar" className="w-full h-full object-cover object-center" />
                 </div>
               </button>
             </div>

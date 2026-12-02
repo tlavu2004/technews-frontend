@@ -79,6 +79,7 @@ const Header = ({ navItems }) => {
                     <ProfileButton />
                 ) : (
                     <div className='flex flex-row gap-2 sm:gap-[12px]'>
+                        <Link to='/welcome' className='self-center underline'>About TechNews</Link>
                 <button
                     type='button'
                     aria-label='Dark mode'

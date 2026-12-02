@@ -2,7 +2,7 @@ import { API_BASE_URL } from '../../config';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
-import defaultAvatar from '../../assets/avatar-default.svg';
+import AvatarImage from '../card/AvatarImage.jsx';
 
 const AccountDetails = () => {
   const { userId } = useParams();
@@ -72,8 +72,8 @@ const AccountDetails = () => {
                   <div className="space-y-1">
                     <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Avatar</label>
                     <div className="p-2">
-                      <img 
-                        src={user.profile?.avatar || defaultAvatar} 
+                      <AvatarImage
+                        src={user.profile?.avatar}
                         alt="User avatar"
                         className="w-20 h-20 rounded-full object-cover"
                         onError={(e) => {

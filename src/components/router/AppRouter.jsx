@@ -26,6 +26,7 @@ import Statistics from '../pages/Statistics.jsx';
 import TagPage from '../pages/TagPage';
 import CategoryPage from '../pages/CategoryPage';
 import Notifications from '../pages/Notifications.jsx';
+import Welcome from '../pages/Welcome.jsx';
 
 
 const AppRouter = () => {
@@ -40,6 +41,7 @@ const AppRouter = () => {
         <Router>
             <Routes>
                 <Route path="/" element={<Body content={<ListContentCard />} />} />
+                <Route path="/welcome" element={<Welcome />} />
                 <Route path="/create" element={<ProtectedRoute><Body content={<CreatePost />} /></ProtectedRoute>} />
                 <Route path="/customfeed" element={<Body content={<div>Custom Feed Content</div>} />} />
                 <Route path="/mypost" element={<ProtectedRoute><Body content={<MyPost />} /></ProtectedRoute>} />

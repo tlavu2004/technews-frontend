@@ -40,3 +40,14 @@ export const showDangerAlert = (title, text) => {
     confirmButtonText: 'OK',
   });
 };
+
+export const askForRejectionReason = (postTitle) => Swal.fire({
+  ...baseSwalOptions,
+  title: 'Reject post',
+  text: postTitle,
+  input: 'textarea',
+  inputLabel: 'Reason for the author',
+  inputValidator: value => !value.trim() && 'Enter a rejection reason.',
+  showCancelButton: true,
+  confirmButtonText: 'Reject post',
+});

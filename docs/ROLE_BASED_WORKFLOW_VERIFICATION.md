@@ -16,3 +16,13 @@ Verified with Microsoft Edge, Playwright, the NestJS backend at `db043b5`, an is
 | User permission denials | The review and taxonomy management screens redirected to the feed. Pending queue, moderation, account listing, and category and tag creation requests returned 403. A second User could neither edit nor delete the author's post. |
 | Comments and notifications | A second User created and edited a comment. The post count rose on creation and stayed the same on edit. The recipient saw the server-created notification and unread count. The comment author, Manager, and Administrator each deleted comments through the UI. Counts decreased and the deleted comment's notification disappeared when the recipient reloaded the page. A cross-recipient notification request returned 403, while non-author comment editing and deletion by an unrelated User returned 404. |
 | Taxonomy and profile images | Public category and tag reads succeeded. A Manager added and removed a category, and an Administrator added and removed a tag. Uploading an avatar through Edit Profile persisted the Cloudinary URL after reload. |
+
+## Frontend UX follow-up
+
+The build and Edge E2E passed again against the same backend, Docker MongoDB, and Cloudinary development setup.
+
+- The review queue opened the post preview. **Approve** updated the pending queue, and **Reject** required a non-blank reason and stored the trimmed value.
+- **Delete post** showed the post title. Canceling kept the post, and confirming deleted it. Bulk selection showed the selected count and deleted the confirmed post.
+- The editor suggested an existing tag, matched it case-insensitively, and supported adding and clearing tags. The review queue retained its applied search when a status checkbox changed. Both filters could be cleared, and **Oldest** sent ascending creation-date order.
+- Edit Profile used the default avatar for an empty URL and a broken URL. Uploading a real avatar still persisted it after reload.
+- A guest could open `/welcome` from the feed, see the sign-up link, and return to the feed.

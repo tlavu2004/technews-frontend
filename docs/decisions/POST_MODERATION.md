@@ -38,8 +38,8 @@ Check an item after its acceptance behavior has been verified. [PR #3 verificati
 
 ### Frontend follow-ups
 
-- [ ] Open the post preview from the review queue and make **Approve** and **Reject** explicit actions.
-- [ ] Add a visible **Delete post** action to My Posts with confirmation showing the post title. Retain bulk deletion with a selected-post count.
-- [ ] Improve tag selection, checkbox dropdowns, and filters. Show active selections and provide an obvious way to clear them.
-- [ ] Show the default avatar when a profile avatar is missing or fails to load.
-- [ ] Add a landing page.
+- [x] Open the post preview from the review queue and make **Approve** and **Reject** explicit actions.
+- [x] Add a visible **Delete post** action to My Posts with confirmation showing the post title. Retain bulk deletion with a selected-post count.
+- [x] Improve tag selection, checkbox dropdowns, and filters. Show active selections and provide an obvious way to clear them.
+- [x] Show the default avatar when a profile avatar is missing or fails to load.
+- [x] Add a guest-discoverable landing page at `/welcome`.

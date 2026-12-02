@@ -5,7 +5,7 @@ import useFetchPosts from '../hook/useFetchPosts';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 
-const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPostSelect, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false }) => {
+const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0 }) => {
   const { data, loading, hasMore, loadingMore, loadMore, applyFilters, refresh } = useFetchPosts(1, {
     sortField: 'createdAt',
     sortType: 'desc',
@@ -14,7 +14,7 @@ const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPost
     selectedTags: [],
     selectedCategories: [],
     searchQuery: '',
-  }, authorId, status, isBookmarked, reviewMode);
+  }, authorId, status, isBookmarked, reviewMode, reloadVersion);
 
   return (
     <div className={`flex flex-col px-[40px] py-[20px] gap-[40px] w-full ${width}`}>
@@ -39,6 +39,7 @@ const ListContentCard = ({ width = 'md:w-[84.2%]', selectionMode = false, onPost
             Organization={da.organization ? da.organization.name : null}
             selectionMode={selectionMode}
             onPostSelect={onPostSelect}
+            onDelete={onDelete}
             isSelected={selectedPosts.includes(da._id)}
             isEditable={isEditable}
             Status={da.status} // Pass the status of the post

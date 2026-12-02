@@ -11,6 +11,7 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
     const [preview, setPreview] = useState(initialData?.thumbnail);
     const [saving, setSaving] = useState(false);
     const [tags, setTags] = useState(initialData?.tagsId || []);
+    const [tagOptions, setTagOptions] = useState([]);
     const [newTag, setNewTag] = useState('');
     const [categories, setCategories] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState(initialData?.categoryId?._id || '');
@@ -32,6 +33,10 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
         };
 
         fetchCategories();
+        apiFetch(API_ENDPOINTS.TAGS)
+            .then(response => response.json())
+            .then(result => { if (result.success) setTagOptions(result.data); })
+            .catch(error => console.error('Error fetching tags:', error));
     }, []);
 
     useEffect(() => {
@@ -42,8 +47,9 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
     }, [thumbnail]);
 
     const handleAddTag = () => {
-        const name = newTag.trim();
-        if (name && !tags.some(tag => tag.name === name)) {
+        const input = newTag.trim();
+        const name = tagOptions.find(tag => tag.name.toLowerCase() === input.toLowerCase())?.name ?? input;
+        if (name && !tags.some(tag => tag.name.toLowerCase() === name.toLowerCase())) {
             setTags([...tags, { name }]);
             setNewTag('');
         }
@@ -148,28 +154,42 @@ const PostForm = ({ postId, initialData, onSubmit }) => {
                         />
                     </div>
                     <div className='relative flex flex-col mt-4'>
-                        <label htmlFor='tags' className='font-bold text-gray-700 dark:text-gray-300'>Tags</label>
+                        <label htmlFor='newTag' className='font-bold text-gray-700 dark:text-gray-300'>Tags</label>
                         <div className='tags-input flex flex-row items-center'>
                             <input
                                 type='text'
                                 id='newTag'
+                                list='available-post-tags'
+                                placeholder='Find or add a tag'
+                                onKeyDown={event => {
+                                    if (event.key === 'Enter') {
+                                        event.preventDefault();
+                                        handleAddTag();
+                                    }
+                                }}
                                 value={newTag}
                                 onChange={(e) => setNewTag(e.target.value)}
                                 className='flex-1 p-2 border border-gray-300 dark:border-gray-600 rounded-l bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100'
                             />
-                            <button type='button' onClick={handleAddTag} className='p-2 bg-blue-500 text-white rounded-r hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800'>
+                            <datalist id='available-post-tags'>
+                                {tagOptions.filter(option => !tags.some(tag => tag.name === option.name)).map(tag => (
+                                    <option key={tag._id} value={tag.name} />
+                                ))}
+                            </datalist>
+                            <button type='button' disabled={!newTag.trim()} onClick={handleAddTag} className='p-2 bg-blue-500 text-white rounded-r hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800'>
                                 Add Tag
                             </button>
                         </div>
                         <div className='tags-list flex flex-wrap gap-2 mt-2'>
-                            {tags.map((tag, index) => (
-                                <div key={index} className='tag-item flex gap-3 items-center pl-[12px] bg-gray-200 dark:bg-gray-700 rounded text-gray-900 dark:text-gray-100'>
+                            {tags.map(tag => (
+                                <div key={tag.name} className='tag-item flex gap-3 items-center pl-[12px] bg-gray-200 dark:bg-gray-700 rounded text-gray-900 dark:text-gray-100'>
                                     {tag.name}
-                                    <button type='button' onClick={() => handleRemoveTag(tag)} className='py-[2px] px-[4px] h-full rounded font-bold dark:bg-white bg-gray-700 text-[#FC538d] dark:text-red-400 hover:text-red-600 dark:hover:text-red-500'>
+                                    <button type='button' aria-label={`Remove tag ${tag.name}`} onClick={() => handleRemoveTag(tag)} className='py-[2px] px-[4px] h-full rounded font-bold dark:bg-white bg-gray-700 text-[#FC538d] dark:text-red-400 hover:text-red-600 dark:hover:text-red-500'>
                                         x
                                     </button>
                                 </div>
                             ))}
+                            {tags.length > 0 && <button type='button' className='text-sm underline' onClick={() => setTags([])}>Clear tags</button>}
                         </div>
                     </div>
                     <div className='relative flex flex-col mt-4'>
