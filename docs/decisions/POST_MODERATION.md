@@ -17,7 +17,7 @@ These decisions guide the backend and frontend moderation workflows.
 
 ## Delivery checklist
 
-Check an item after its acceptance behavior has been verified. [PR #3 verification results](../ROLE_BASED_WORKFLOW_VERIFICATION.md) cover the current backend contract.
+Check an item after its acceptance behavior has been verified. [PR #3 verification results](../verification/ROLE_BASED_WORKFLOW_VERIFICATION.md) cover the current backend contract.
 
 ### Verified
 
