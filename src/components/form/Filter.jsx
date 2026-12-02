@@ -1,11 +1,13 @@
 import { apiFetch } from '../api/client';
-import React, { useState, useEffect } from 'react';
-import Select from 'react-select';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFilter, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 import { API_ENDPOINTS } from '../../config';
 
+const Select = lazy(() => import('react-select'));
+
 const Filter = ({ onApplyFilters }) => {
+  const [optionsRequested, setOptionsRequested] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [sortField, setSortField] = useState('createdAt');
   const [activeFilters, setActiveFilters] = useState([]);
@@ -21,6 +23,7 @@ const Filter = ({ onApplyFilters }) => {
   const [categoryOptions, setCategoryOptions] = useState([]);
 
   useEffect(() => {
+    if (!optionsRequested) return;
     const controller = new AbortController();
     setOptionLoading(true);
     setOptionError(false);
@@ -39,7 +42,7 @@ const Filter = ({ onApplyFilters }) => {
       if (!controller.signal.aborted) setOptionLoading(false);
     });
     return () => controller.abort();
-  }, [optionRevision]);
+  }, [optionRevision, optionsRequested]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -137,17 +140,20 @@ const Filter = ({ onApplyFilters }) => {
         <input id='post-search' type='search' value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
           placeholder='Search posts' className='min-w-0 flex-1 rounded border px-3 py-2 dark:border-gray-600 dark:bg-gray-800' />
         <button type='submit' className='rounded bg-blue-700 px-3 py-2 font-medium text-white'>Search</button>
-      <button
-        type="button"
-        aria-expanded={isDropdownOpen}
-        aria-controls="post-filters"
-        onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-        className='bg-blue-700 text-white px-4 py-2 rounded flex items-center'
-      >
-        <FontAwesomeIcon icon={faFilter} className='mr-2' />
-        Filter
-        <FontAwesomeIcon icon={isDropdownOpen ? faChevronUp : faChevronDown} className='ml-2' />
-      </button>
+        <button
+          type="button"
+          aria-expanded={isDropdownOpen}
+          aria-controls={isDropdownOpen ? 'post-filters' : undefined}
+          onClick={() => {
+            setOptionsRequested(true);
+            setIsDropdownOpen(!isDropdownOpen);
+          }}
+          className='bg-blue-700 text-white px-4 py-2 rounded flex items-center'
+        >
+          <FontAwesomeIcon icon={faFilter} className='mr-2' />
+          Filter
+          <FontAwesomeIcon icon={isDropdownOpen ? faChevronUp : faChevronDown} className='ml-2' />
+        </button>
       </div>
       {activeFilters.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
@@ -170,26 +176,28 @@ const Filter = ({ onApplyFilters }) => {
                 <label className='text-gray-700 dark:text-gray-300'>End Date</label>
                 <input type="date" onChange={(e) => setEndDate(e.target.value)} value={endDate} min={startDate || undefined} aria-label="End date" className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600' />
               </div>
-              <Select
-                isMulti
-                aria-label="Filter by tags"
-                options={tagOptions}
-                onChange={setSelectedTags}
-                value={selectedTags}
-                placeholder="Select Tags"
-                styles={customStyles}
-                className='w-full'
-              />
-              <Select
-                isMulti
-                aria-label="Filter by categories"
-                options={categoryOptions}
-                onChange={setSelectedCategories}
-                value={selectedCategories}
-                placeholder="Select Categories"
-                styles={customStyles}
-                className='w-full'
-              />
+              <Suspense fallback={<p role="status">Loading tag and category filters…</p>}>
+                <Select
+                  isMulti
+                  aria-label="Filter by tags"
+                  options={tagOptions}
+                  onChange={setSelectedTags}
+                  value={selectedTags}
+                  placeholder="Select Tags"
+                  styles={customStyles}
+                  className='w-full'
+                />
+                <Select
+                  isMulti
+                  aria-label="Filter by categories"
+                  options={categoryOptions}
+                  onChange={setSelectedCategories}
+                  value={selectedCategories}
+                  placeholder="Select Categories"
+                  styles={customStyles}
+                  className='w-full'
+                />
+              </Suspense>
             </div>
             {optionLoading && <p role='status'>Loading filters…</p>}
             {optionError && <div><p role='alert'>Could not load tags and categories.</p>

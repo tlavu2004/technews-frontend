@@ -24,3 +24,9 @@ Microsoft Edge with Playwright at desktop 1440 × 900 and mobile 390 × 844. Suc
 | Comments, notifications, and moderation | Mobile comment retry kept the draft and created one comment. Notifications recovered after retry. Rejection validation rejected blank input, showed progress and disabled the action while pending, and preserved the reason after a failed request. |
 | Create and edit | Desktop create and mobile edit showed progress and disabled repeat submissions. Errors preserved the draft, selected category, and thumbnail. Successful create uploaded a real thumbnail, and successful edit retained it. Both forms fit their tested viewports. |
 | CKEditor inline upload | A delayed Cloudinary upload showed image progress and disabled form submission. The resulting image was included in the saved post. |
+
+## Demo loading performance
+
+- The production feed's initial JavaScript decreased from 775.86 kB to 381.18 kB and from 253.25 kB to 122.39 kB gzip. These are build artifact sizes.
+- The feed loads one initial script. Post detail, publishing, authentication, and admin statistics load on demand. Secondary thumbnails use native lazy loading. Tag and category filter assets and API requests wait until the filter is opened.
+- An Edge production-preview smoke test at both viewports used API fixtures to verify the initial request set, filter selection, a slowed detail chunk with the navigation still visible, direct sign-in, and the guest redirect from the protected editor.

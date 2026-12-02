@@ -15,6 +15,7 @@ const ContentCard = ({
   Tags = ['Tag1', 'Tag2', 'Tag3'],
   Date,
   Image = Testimage,
+  lazyImage = false,
   Comments = 12,
   Upvote = 0,
   Author,
@@ -153,7 +154,7 @@ const ContentCard = ({
           </div>
         </div>
         <div className='w-full cursor-pointer' onClick={handleNavigate}>
-          <img src={Image} alt="" className='rounded-xl object-cover w-full max-h-[160px]' />
+          <img src={Image} alt="" loading={lazyImage ? 'lazy' : 'eager'} decoding="async" className='rounded-xl object-cover w-full max-h-[160px]' />
         </div>
         {savingStatus && <p role="status">Updating review status…</p>}
         <ControlCard canShare={status === 'APPROVED'} vote={ReactionsCount} comment={CommentsCount} postId={ID} />

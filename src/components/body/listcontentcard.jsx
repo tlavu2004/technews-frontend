@@ -21,12 +21,13 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
     <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 p-4 sm:px-6 ${width}`}>
       <Filter onApplyFilters={applyFilters} />
       <div className='grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3' aria-busy={loading || loadingMore}>
-        {data.map((da) => (
+        {data.map((da, index) => (
           <ContentCard
             ID={da._id}
             key={da._id}
             Title={da.title}
             Image={da.thumbnail}
+            lazyImage={index >= 3}
             Author={da.authorId.profile.name}
             Date={da.createdAt}
             Description={da.content}

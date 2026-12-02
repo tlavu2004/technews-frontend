@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import RequestFeedback from './RequestFeedback';
 import { getSessionUser } from '../api/session';
 import ListContentCard from './listcontentcard.jsx';
 import NavigationBar from '../navigation/navigation_bar.jsx';
@@ -35,7 +37,9 @@ export default function Body({ content = <ListContentCard /> }) {
                     <NavigationBar items={items} label='Main navigation' className='sticky top-16 max-h-[calc(100dvh-4rem)] overflow-auto p-3' />
                 </aside>
                 <main id='main-content' tabIndex={-1} className='min-w-0'>
-                    {content}
+                    <Suspense fallback={<div className="p-4"><RequestFeedback loading="Loading page…" /></div>}>
+                        {content}
+                    </Suspense>
                 </main>
             </div>
         </>
