@@ -1,0 +1,24 @@
+import { decodePostState, type PostStatus } from '../../domain';
+import { dataPayload, errorMessage, readApi } from './response';
+import { apiFetch } from './client';
+import { API_ENDPOINTS } from '../../config';
+
+export const updatePostStatus = async (postId: string, newStatus: PostStatus, reason?: string) => {
+
+  try {
+    const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${postId}/status`, {
+      method: 'PATCH',
+      session: true,
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ status: newStatus, reason })
+    });
+
+    const result = await readApi(response, dataPayload(decodePostState));
+    return result;
+  } catch (error) {
+    console.error('Error updating post status:', error);
+    return { success: false as const, message: errorMessage(error, 'Could not update post.'), isExpired: false };
+  }
+};

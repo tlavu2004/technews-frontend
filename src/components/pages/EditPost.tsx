@@ -1,0 +1,36 @@
+import { decodePost, referenceId } from '../../domain';
+import { getSessionUser } from '../api/session';
+import { HttpError, useApiResource } from '../hook/useResource';
+import RequestFeedback from '../body/RequestFeedback';
+import { useParams, useNavigate } from 'react-router-dom';
+import PostForm from './PostForm';
+import { API_ENDPOINTS } from '../../config';
+
+const EditPost = () => {
+    const { id } = useParams();
+    if (!id) return null;
+    return <EditPostForm key={id} id={id} />;
+};
+
+const EditPostForm = ({ id }: { id: string }) => {
+    const navigate = useNavigate();
+    const { data: initialData, error, retry } = useApiResource(`${API_ENDPOINTS.POSTS}/${id}`, decodePost, true);
+    const author = initialData?.authorId;
+    const user = getSessionUser();
+    const canEdit = user && (['ADMIN', 'MANAGER'].includes(user.role) || referenceId(author) === user._id);
+    const unavailable = (error instanceof HttpError && [401, 403, 404].includes(error.status)) || (initialData && !canEdit);
+
+    if (!initialData || unavailable) {
+        return <div className='p-4'><RequestFeedback
+            error={unavailable ? 'This post is unavailable for editing.' : Boolean(error) && 'Could not load the post for editing.'}
+            loading='Loading post…' onRetry={unavailable ? undefined : retry} /></div>;
+    }
+
+    const handlePostSubmit = () => navigate('/mypost');
+
+    return (
+        <PostForm key={id} postId={id} initialData={initialData} onSubmit={handlePostSubmit} />
+    );
+};
+
+export default EditPost;
