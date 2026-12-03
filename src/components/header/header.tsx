@@ -1,4 +1,5 @@
 import type { NavigationItem } from '../navigation/navigation_bar';
+import Notifications from '../pages/Notifications';
 import { fetchNotifications } from '../api/notifications';
 import { getSessionUser } from '../api/session';
 import React, { useState, useEffect, useRef } from 'react';
@@ -13,6 +14,7 @@ import { faBell, faPlus, faBars, faTimes, faMoon } from '@fortawesome/free-solid
 const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
     const isLoggedIn = Boolean(getSessionUser());
     const { pathname } = useLocation();
+    const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isOpen, setIsOpen] = useState(false);
     const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('darkMode') === 'enabled');
@@ -71,10 +73,24 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
                         <Link to='/create' aria-label='Create post' className='grid size-10 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800'>
                             <FontAwesomeIcon icon={faPlus} />
                         </Link>
-                        <Link to='/notifications' aria-label={`Notifications (${unreadCount} unread)`} className='flex size-10 items-center justify-center gap-1 rounded-xl bg-gray-100 dark:bg-gray-800'>
+                        <div className="relative" onBlur={event => {
+                            if (!event.currentTarget.contains(event.relatedTarget)) setNotificationsOpen(false);
+                        }} onKeyDown={event => {
+                            if (event.key === 'Escape') {
+                                event.currentTarget.querySelector('button')?.focus();
+                                setNotificationsOpen(false);
+                            }
+                        }}>
+                        <button type="button" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)} aria-label={`Notifications (${unreadCount} unread)`} className='flex size-10 items-center justify-center gap-1 rounded-xl bg-gray-100 dark:bg-gray-800'>
                             <FontAwesomeIcon icon={faBell} />
                             {unreadCount > 0 && <span aria-hidden='true' className='text-xs'>{unreadCount}</span>}
-                        </Link>
+                        </button>
+                        {notificationsOpen && <div onClick={event => {
+                            if (event.target instanceof Element && event.target.closest('a')) setNotificationsOpen(false);
+                        }} className="fixed inset-x-3 top-16 z-50 max-h-[70vh] overflow-auto rounded-xl border bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-96">
+                            <Notifications preview />
+                        </div>}
+                        </div>
                         <ProfileButton />
                     </>
                 ) : (

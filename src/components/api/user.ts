@@ -33,3 +33,10 @@ export async function toggleFollow(userId: string) {
   });
   return readMessage(response);
 }
+
+export async function fetchPublicUser(id: string, signal: AbortSignal) {
+  const response = await apiFetch(`${API_ENDPOINTS.USERS}/${encodeURIComponent(id)}`, { signal });
+  const result = await readApi(response, dataPayload(decodeUser));
+  if (!result.success) throw new Error(result.message);
+  return result.data;
+}

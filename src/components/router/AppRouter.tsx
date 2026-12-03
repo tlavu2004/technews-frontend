@@ -70,7 +70,7 @@ const AppRouter = () => {
                     <Route path="/admin/statistics" element={<ProtectedRoute roles={['ADMIN']}><Body content={<Statistics />} /></ProtectedRoute>} />
                     <Route path="/admin/accounts/:userId" element={<ProtectedRoute roles={['ADMIN']}><Body content={<AccountDetails />} /></ProtectedRoute>} />
                     <Route path="/edit/:id" element={<ProtectedRoute><Body content={<EditPost />} /></ProtectedRoute>} /> {/* Add route for editing posts */}
-                    <Route path="/user/:id" element={<User />} />
+                    <Route path="/user/:id" element={<Body content={<User />} />} />
                     <Route path="/notifications" element={<ProtectedRoute><Body content={<Notifications />} /></ProtectedRoute>}/>
                 </Routes>
             </Suspense>
