@@ -21,9 +21,9 @@ Check an item when its acceptance criteria have been verified. Leave planned or 
 
 ## Step 2A · Fix follow notifications and the unread bell
 
-The active Follow button calls the toggle endpoint directly. An unused helper also attempts an admin-only notification write and ignores its response. The bell currently fetches the entire notification list on navigation, window focus, and an internal event.
+The Follow button uses the shared toggle API client. The bell currently fetches the notification list on navigation, window focus, and an internal event.
 
-- [ ] After backend follow notifications ship, consolidate frontend follow calls around the existing follow API and remove the unused notification write. Verify that a second regular account receives a notification on follow and receives none on unfollow.
+- [x] Consolidate frontend follow calls around the existing follow API and remove the unused notification write. Edge E2E with two regular accounts and a local NestJS and MongoDB instance verified that the recipient received one notification on follow and no new notification on unfollow.
 - [ ] After the backend publishes unread-count and mark-as-read APIs, use the count API for the bell and update the badge after read actions. Keep the notification list for the inbox.
 - [ ] If live updates are needed while a tab stays open, subscribe to the backend SSE signal and refetch the unread count. Verify reconnect and fallback to refresh on focus.
 
