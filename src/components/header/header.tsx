@@ -1,6 +1,6 @@
 import type { NavigationItem } from '../navigation/navigation_bar';
 import Notifications from '../pages/Notifications';
-import { fetchNotifications } from '../api/notifications';
+import { fetchUnreadCount } from '../api/notifications';
 import { getSessionUser } from '../api/session';
 import React, { useState, useEffect, useRef } from 'react';
 import Techlogo from '../../assets/logo.svg';
@@ -12,10 +12,12 @@ import { faBell, faPlus, faBars, faTimes, faMoon } from '@fortawesome/free-solid
 
 
 const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
-    const isLoggedIn = Boolean(getSessionUser());
+    const recipientId = getSessionUser()?._id;
+    const isLoggedIn = Boolean(recipientId);
     const { pathname } = useLocation();
     const [notificationsOpen, setNotificationsOpen] = useState(false);
-    const [unreadCount, setUnreadCount] = useState(0);
+    const [badge, setBadge] = useState<{ recipientId: string; count: number }>();
+    const unreadCount = badge && badge.recipientId === recipientId ? badge.count : 0;
     const [isOpen, setIsOpen] = useState(false);
     const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('darkMode') === 'enabled');
 
@@ -27,15 +29,15 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
     };
 
     useEffect(() => {
-        if (!isLoggedIn) return;
+        if (!recipientId) return;
         let controller: AbortController | undefined;
         const refresh = () => {
             controller?.abort();
             const request = new AbortController();
             controller = request;
-            fetchNotifications(request.signal)
-                .then(items => {
-                    if (!request.signal.aborted) setUnreadCount(items.filter(item => !item.isRead).length);
+            fetchUnreadCount(request.signal)
+                .then(count => {
+                    if (!request.signal.aborted) setBadge({ recipientId, count });
                 })
                 .catch(() => {});
         };
@@ -47,7 +49,7 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
             window.removeEventListener('focus', refresh);
             window.removeEventListener('notifications-changed', refresh);
         };
-    }, [isLoggedIn, pathname]);
+    }, [recipientId, pathname]);
 
     const menuButton = useRef<HTMLButtonElement>(null);
     const mobileMenu = useRef<HTMLDivElement>(null);
