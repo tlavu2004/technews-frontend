@@ -14,19 +14,19 @@ const Notifications = ({ preview = false }: { preview?: boolean }) => {
         <RequestFeedback error={Boolean(error) && 'Could not load notifications.'} onRetry={retry}
           loading={!notifications && 'Loading notifications…'} empty={notifications?.length === 0 && 'No notifications available.'} />
         {(preview ? notifications?.slice(0, 5) : notifications)?.map(notification => (
-            <div key={notification._id} className="flex flex-wrap items-baseline justify-between gap-2 border-b py-3 dark:border-gray-700">
-              <Link to={notification.url} onClick={() => {
+              <Link key={notification._id} to={notification.url} onClick={() => {
                 if (!notification.isRead) void markNotificationRead(notification._id).then(retry).catch(() => {});
-              }} className="min-w-0 break-words text-blue-700 underline dark:text-blue-300">
-                {!notification.isRead && <span aria-label='Unread' className='mr-2 font-bold no-underline'>●</span>}
-                {notification.message.replace(/^User (.+) started following you\.$/, '@$1 followed you.')}
+              }} className="mb-2 flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-gray-200 px-3 py-3 text-gray-900 no-underline hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800 dark:focus-visible:outline-blue-400">
+                <span className="min-w-0 flex-1 break-words">
+                  {!notification.isRead && <span aria-label="Unread" className="mr-2 text-blue-600 dark:text-blue-400">●</span>}
+                  {notification.message.replace(/^User (.+) started following you\.$/, '@$1 followed you.')}
+                </span>
+                <span className="text-sm text-gray-600 dark:text-gray-400">
+                  {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
+                </span>
               </Link>
-              <span className="text-sm text-gray-600 dark:text-gray-400">
-                {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
-              </span>
-            </div>
           ))}
-        {preview && <Link className="underline" to="/notifications">View all notifications</Link>}
+        {preview && <Link className="block rounded-lg px-3 py-2 text-sm font-medium text-blue-700 no-underline hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-blue-300 dark:hover:bg-gray-800 dark:focus-visible:outline-blue-400" to="/notifications">View all notifications <span aria-hidden="true">→</span></Link>}
       </div>
     </div>
   );
