@@ -14,7 +14,7 @@ const UserCard = ({ Image, Name, Username, userId }: { Image?: string; Name?: st
     const followLock = useRef(false);
 
     const handleNavigate = () => {
-        if (Username) navigate(`/user/${Username}`);
+        if (userId) navigate(`/user/${userId}`);
     };
 
     const handleFollow = async () => {
