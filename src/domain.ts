@@ -105,6 +105,19 @@ export function decodePostState(input: unknown) {
 }
 export type PostState = ReturnType<typeof decodePostState>;
 
+export const moderationActions = ['APPROVED', 'REJECTED', 'RETURNED_TO_REVIEW', 'RESUBMITTED'] as const;
+
+export function decodeModerationEntry(input: unknown) {
+  const value = object(input);
+  return {
+    action: member(moderationActions, value.action),
+    actorUsername: string(value.actorUsername),
+    at: string(value.at),
+    round: number(value.round),
+    reason: optionalString(value.reason),
+  };
+}
+
 export function decodePost(input: unknown) {
   const value = object(input);
   return {

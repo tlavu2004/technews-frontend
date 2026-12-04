@@ -1,6 +1,8 @@
 import { arrayOf, decodePostState, decodeTaxonomy, populated, referenceId, type Post, type PostState, type Taxonomy } from '../../domain';
 import { dataPayload, readApi } from '../api/response';
 import { apiFetch } from '../api/client';
+import { resubmitPost } from '../api/post';
+import ModerationHistory from '../body/ModerationHistory';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
@@ -11,7 +13,9 @@ import { showSuccessAlert } from '../../utils/alert';
 const decodeItems = arrayOf(decodeTaxonomy);
 type FormTag = Pick<Taxonomy, 'name'>;
 
-const PostForm = ({ postId, initialData, onSubmit }: { postId?: string; initialData?: Post; onSubmit: (post: PostState) => void }) => {
+const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
+    postId?: string; initialData?: Post; canResubmit?: boolean; onSubmit: (post: PostState) => void;
+}) => {
     const [title, setTitle] = useState(initialData?.title || '');
     const [content, setContent] = useState(initialData?.content || '');
     const [thumbnail, setThumbnail] = useState<File | null>(null);
@@ -66,6 +70,8 @@ const PostForm = ({ postId, initialData, onSubmit }: { postId?: string; initialD
     
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        const submitter = e.nativeEvent instanceof SubmitEvent ? e.nativeEvent.submitter : null;
+        const shouldResubmit = canResubmit && submitter?.getAttribute('value') === 'resubmit';
         if (savingLock.current || uploads.current > 0) return;
         setError('');
         if (!title.trim() || !content.trim()) {
@@ -100,6 +106,16 @@ const PostForm = ({ postId, initialData, onSubmit }: { postId?: string; initialD
                 setError(result.message || 'Could not save the post. Try again.');
                 return;
             }
+            if (shouldResubmit && postId) {
+                const submitted = await resubmitPost(postId).catch(() => null);
+                if (!submitted?.success) {
+                    setError(`Post saved. ${submitted?.message || 'Could not resubmit for review. Try again.'}`);
+                    return;
+                }
+                await showSuccessAlert('Success', 'Post resubmitted for review.');
+                onSubmit(submitted.data);
+                return;
+            }
             await showSuccessAlert('Success', result.data.status === 'PENDING' ? 'Post saved and pending review.' : `Post saved. Status: ${result.data.status}.`);
             onSubmit(result.data);
         } catch {
@@ -113,6 +129,11 @@ const PostForm = ({ postId, initialData, onSubmit }: { postId?: string; initialD
     return (
         <div className='mx-auto w-full max-w-4xl p-4 sm:p-6'>
             <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>{postId ? 'Edit Post' : 'Create Post'}</h1>
+            {postId && <div className="mt-4 space-y-3">
+                {initialData?.status === 'REJECTED' && initialData.rejectionReason &&
+                    <p className="whitespace-pre-wrap break-words">Rejection reason: {initialData.rejectionReason}</p>}
+                <ModerationHistory postId={postId} />
+            </div>}
             <div className='mt-5 w-full min-w-0'>
                 <form onSubmit={handleSubmit} aria-busy={saving} className='flex flex-col gap-4'>
                     <fieldset disabled={saving} className='flex min-w-0 flex-col gap-4'>
@@ -221,10 +242,15 @@ const PostForm = ({ postId, initialData, onSubmit }: { postId?: string; initialD
                     {(saving || uploadCount > 0) && <p role='status'>
                         {saving ? (thumbnail ? 'Uploading thumbnail and saving post…' : 'Saving post…') : 'Uploading images…'}
                     </p>}
-                    <div className='relative flex flex-col items-center tablet:flex-row mt-5'>
+                    <div className='relative mt-5 flex flex-wrap items-center justify-end gap-2'>
                         <button type='submit' disabled={saving || uploadCount > 0 || !categories.length || editorError} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>
                             {saving ? 'Saving…' : postId ? 'Update Post' : 'Create Post'}
                         </button>
+                        {canResubmit && <button type="submit" value="resubmit"
+                            disabled={saving || uploadCount > 0 || !categories.length || editorError}
+                            className="rounded bg-blue-700 px-5 py-2 font-bold text-white disabled:opacity-60">
+                            Save and resubmit for review
+                        </button>}
                     </div>
                     </fieldset>
                 </form>
