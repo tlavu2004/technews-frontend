@@ -41,3 +41,41 @@ export async function markNotificationRead(id: string) {
     if (!response.ok) throw new Error('Could not mark notification as read.');
     window.dispatchEvent(new Event('notifications-changed'));
 }
+
+export async function streamNotificationChanges(signal: AbortSignal, onChange: () => void) {
+    const response = await apiFetch(`${API_BASE_URL}/notifications/stream`, {
+        session: true,
+        signal,
+        headers: { Accept: 'text/event-stream' },
+    });
+    if (response.status === 401 || response.status === 403) return false;
+    if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+        await response.body?.cancel();
+        throw new Error('Notification stream unavailable.');
+    }
+
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    let event = '';
+    try {
+        while (!signal.aborted) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += value;
+            let newline = buffer.indexOf('\n');
+            while (newline !== -1) {
+                const line = buffer.slice(0, newline).replace(/\r$/, '');
+                buffer = buffer.slice(newline + 1);
+                if (line.startsWith('event:')) event = line.slice(6).trim();
+                if (!line) {
+                    if (event === 'notifications-changed' && !signal.aborted) onChange();
+                    event = '';
+                }
+                newline = buffer.indexOf('\n');
+            }
+        }
+    } finally {
+        reader.releaseLock();
+    }
+    return true;
+}

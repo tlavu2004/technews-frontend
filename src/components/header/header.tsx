@@ -1,6 +1,6 @@
 import type { NavigationItem } from '../navigation/navigation_bar';
 import Notifications from '../pages/Notifications';
-import { fetchUnreadCount } from '../api/notifications';
+import { fetchUnreadCount, streamNotificationChanges } from '../api/notifications';
 import { getSessionUser } from '../api/session';
 import React, { useState, useEffect, useRef } from 'react';
 import Techlogo from '../../assets/logo.svg';
@@ -50,6 +50,25 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
             window.removeEventListener('notifications-changed', refresh);
         };
     }, [recipientId, pathname]);
+
+    useEffect(() => {
+        if (!recipientId) return;
+        const connection = new AbortController();
+        let retry: number | undefined;
+        const connect = async () => {
+            const reconnect = await streamNotificationChanges(connection.signal, () => {
+                window.dispatchEvent(new Event('notifications-changed'));
+            }).catch(() => true);
+            if (reconnect && !connection.signal.aborted) {
+                retry = window.setTimeout(connect, 5_000);
+            }
+        };
+        void connect();
+        return () => {
+            connection.abort();
+            window.clearTimeout(retry);
+        };
+    }, [recipientId]);
 
     const menuButton = useRef<HTMLButtonElement>(null);
     const mobileMenu = useRef<HTMLDivElement>(null);
