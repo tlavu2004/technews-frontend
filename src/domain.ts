@@ -101,11 +101,16 @@ export function populated<T extends { _id: string }>(value: T | string | null | 
 
 export function decodePostState(input: unknown) {
   const value = object(input);
-  return { _id: string(value._id), status: member(postStatuses, value.status), rejectionReason: optionalString(value.rejectionReason) };
+  return {
+    _id: string(value._id), status: member(postStatuses, value.status),
+    rejectionReason: optionalString(value.rejectionReason), revisionId: optionalString(value.revisionId),
+    approvalEligibility: value.approvalEligibility == null ? undefined :
+      member(['ALLOWED', 'OTHER_REVIEWER_REQUIRED', 'REASON_REQUIRED'] as const, value.approvalEligibility),
+  };
 }
 export type PostState = ReturnType<typeof decodePostState>;
 
-export const moderationActions = ['APPROVED', 'REJECTED', 'RETURNED_TO_REVIEW', 'RESUBMITTED'] as const;
+export const moderationActions = ['APPROVED', 'REJECTED', 'RETURNED_TO_REVIEW', 'RESUBMITTED', 'SELF_APPROVED'] as const;
 
 export function decodeModerationEntry(input: unknown) {
   const value = object(input);

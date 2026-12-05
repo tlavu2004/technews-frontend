@@ -3,15 +3,16 @@ import { dataPayload, errorMessage, readApi } from './response';
 import { apiFetch } from './client';
 import { API_ENDPOINTS } from '../../config';
 
-export async function resubmitPost(postId: string) {
+export async function resubmitPost(postId: string, revisionId?: string) {
   const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${encodeURIComponent(postId)}/resubmit`, {
     method: 'POST',
     session: true,
+    ...(revisionId && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revisionId }) }),
   });
   return readApi(response, dataPayload(decodePostState));
 }
 
-export const updatePostStatus = async (postId: string, newStatus: PostStatus, reason?: string) => {
+export const updatePostStatus = async (postId: string, newStatus: PostStatus, reason?: string, revisionId?: string) => {
 
   try {
     const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${postId}/status`, {
@@ -20,7 +21,7 @@ export const updatePostStatus = async (postId: string, newStatus: PostStatus, re
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ status: newStatus, reason })
+      body: JSON.stringify({ status: newStatus, reason, revisionId })
     });
 
     const result = await readApi(response, dataPayload(decodePostState));

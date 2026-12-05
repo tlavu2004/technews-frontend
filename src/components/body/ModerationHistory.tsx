@@ -8,6 +8,7 @@ import RequestFeedback from './RequestFeedback';
 const decodeHistory = arrayOf(decodeModerationEntry);
 const labels: Record<typeof moderationActions[number], string> = {
     APPROVED: 'Approved',
+    SELF_APPROVED: 'Self-approved (single reviewer)',
     REJECTED: 'Rejected',
     RETURNED_TO_REVIEW: 'Returned to review',
     RESUBMITTED: 'Resubmitted for review',

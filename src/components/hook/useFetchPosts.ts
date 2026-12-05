@@ -13,7 +13,7 @@ import { apiFetch } from '../api/client';
 import { useState, useEffect } from 'react';
 import { API_ENDPOINTS } from '../../config';
 
-const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0) => {
+const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false) => {
   const [data, setData] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(initialPage);
@@ -48,6 +48,8 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
         search: searchQuery,
         authorId: authorId, // Include authorId in the request body
         isBookmarked,
+        reviewMode,
+        workingCopies,
         status: status === null ? undefined : Array.isArray(status) ? status : [status],
         bookmarkedByUserId: isBookmarked ? getSessionUser()?._id : undefined
       };
@@ -95,7 +97,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     };
     fetchPosts();
     return () => controller.abort();
-  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion]);
+  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion, workingCopies]);
 
   const loadMore = () => {
     setLoadingMore(true);
@@ -116,7 +118,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
       setData(previous => previous.flatMap(post => {
         if (post._id !== updatedPost._id) return [post];
         if (statuses && !statuses.includes(updatedPost.status)) return [];
-        return [{ ...post, status: updatedPost.status, rejectionReason: updatedPost.rejectionReason }];
+        return [{ ...post, ...updatedPost }];
       }));
     }
     setPage(1);
