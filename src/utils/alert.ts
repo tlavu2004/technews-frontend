@@ -53,6 +53,16 @@ export const askForRejectionReason = (postTitle: string, reason = '') => Swal.fi
   confirmButtonText: 'Reject post',
 });
 
+export const askForSelfApprovalReason = () => Swal.fire<string>({
+  ...baseSwalOptions,
+  title: 'Approve as the only reviewer',
+  input: 'textarea',
+  inputLabel: 'Reason for self-approval',
+  inputValidator: value => !value.trim() && 'Enter a reason for the moderation history.',
+  showCancelButton: true,
+  confirmButtonText: 'Approve',
+});
+
 export const showShareLink = (url: string) => Swal.fire({
   ...baseSwalOptions,
   title: 'Share this post',

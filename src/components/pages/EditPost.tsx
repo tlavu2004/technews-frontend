@@ -14,7 +14,7 @@ const EditPost = () => {
 
 const EditPostForm = ({ id }: { id: string }) => {
     const navigate = useNavigate();
-    const { data: initialData, error, retry } = useApiResource(`${API_ENDPOINTS.POSTS}/${id}`, decodePost, true);
+    const { data: initialData, error, retry } = useApiResource(`${API_ENDPOINTS.POSTS}/${id}/working-copy`, decodePost, true);
     const author = initialData?.authorId;
     const user = getSessionUser();
     const canEdit = user && (['ADMIN', 'MANAGER'].includes(user.role) || referenceId(author) === user._id);

@@ -4,7 +4,7 @@ import RequestFeedback from '../body/RequestFeedback';
 import ModerationHistory from '../body/ModerationHistory';
 import { getSessionUser } from '../api/session';
 import DOMPurify from 'dompurify';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import UserCard from '../card/usercard';
 import DatePost from '../card/datepost';
 import Tag from '../card/tag';
@@ -17,12 +17,16 @@ const decodeComments = arrayOf(decodeComment);
 
 const Post = () => {
     const { id } = useParams();
+    const [params] = useSearchParams();
+    const preview = params.get('revision') === '1';
     if (!id) return null;
-    return <PostDetail key={id} id={id} />;
+    return <PostDetail key={`${id}:${preview}`} id={id} preview={preview} />;
 };
 
-const PostDetail = ({ id }: { id: string }) => {
-    const { data: post, error, retry } = useApiResource(`${API_ENDPOINTS.POSTS}/${id}`, decodePost, true);
+const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
+    const { data: post, error, retry } = useApiResource(
+        `${API_ENDPOINTS.POSTS}/${id}${preview ? '/working-copy' : ''}`, decodePost, true,
+    );
     const { data: comments, setData: setComments, error: commentsError, retry: retryComments } =
         useApiResource(`${API_ENDPOINTS.POSTS}/${id}/comments`, decodeComments, true);
 
@@ -68,6 +72,10 @@ const PostDetail = ({ id }: { id: string }) => {
     return (
         <div className="mx-auto w-full max-w-4xl text-black dark:text-white">
             <article className="flex min-w-0 flex-col gap-4 px-4 py-5 sm:px-8">
+                {preview && <p role="status">
+                    {post.revisionId ? 'Revision preview. The published version is still live.' : 'There is no separate revision.'}
+                    {' '}<Link className="underline" to={`/post/${id}`}>View published post</Link>
+                </p>}
                 <div className="relative rounded-xl overflow-hidden">
                     <img src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
                 </div>
@@ -100,7 +108,7 @@ const PostDetail = ({ id }: { id: string }) => {
                     className="main-container ck-content article-content mt-4 min-w-0 w-full overflow-x-auto"
                     dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style'], ADD_TAGS: ['oembed'], ADD_ATTR: ['url'] }) }}
                 />
-                <div className="flex flex-col mt-6">
+                {!preview && <><div className="flex flex-col mt-6">
                     <ControlCard
                         vote={upvotesCount}
                         comment={comments?.length ?? totalCommentsCount}
@@ -113,7 +121,7 @@ const PostDetail = ({ id }: { id: string }) => {
                 <RequestFeedback error={Boolean(commentsError) && 'Could not load comments.'} onRetry={retryComments}
                     loading={!comments && 'Loading comments…'} empty={comments?.length === 0 && 'No comments yet.'} />
                 {post.status === 'APPROVED' && comments && <UserComment key={id} postId={id} addComment={addComment} />}
-                {comments && <ListComment comments={comments} onUpdate={updateComment} onDelete={removeComment} />}
+                {comments && <ListComment comments={comments} onUpdate={updateComment} onDelete={removeComment} />}</>}
             </article>
         </div>
     );

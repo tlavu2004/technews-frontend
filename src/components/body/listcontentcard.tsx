@@ -24,7 +24,7 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
     selectedTags: [],
     selectedCategories: [],
     searchQuery: '',
-  }, authorId, status, isBookmarked, reviewMode, reloadVersion);
+  }, authorId, status, isBookmarked, reviewMode, reloadVersion, isEditable);
 
   return (
     <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 p-4 sm:px-6 ${width}`}>
@@ -48,6 +48,8 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
             isSelected={selectedPosts.includes(da._id)}
             isEditable={isEditable}
             Status={da.status} // Pass the status of the post
+            revisionId={da.revisionId}
+            approvalEligibility={da.approvalEligibility}
             showStatus={showStatus} // Pass the showStatus prop
             reviewMode={reviewMode}
             onStatusChange={refresh} // Truyền callback để cập nhật trạng thái

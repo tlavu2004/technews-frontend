@@ -7,7 +7,7 @@ import DatePost from './datepost';
 import ControlCard from './controlcard';
 import Testimage from '../../assets/Testing.jpg';
 import { updatePostStatus } from '../api/post';
-import { askForRejectionReason, showSuccessAlert, showDeniedAlert } from '../../utils/alert';
+import { askForRejectionReason, askForSelfApprovalReason, showSuccessAlert, showDeniedAlert } from '../../utils/alert';
 
 const ContentCard = ({
   ID,
@@ -24,6 +24,8 @@ const ContentCard = ({
   isSelected = false,
   isEditable = false,
   Status: initialStatus,
+  revisionId,
+  approvalEligibility,
   showStatus = false,
   reviewMode = false,
   onDelete,
@@ -33,10 +35,13 @@ const ContentCard = ({
   CommentsCount?: number; ReactionsCount?: number; UserProfileImage?: string; selectionMode?: boolean;
   onPostSelect?: (id: string) => void; isSelected?: boolean; isEditable?: boolean; Status?: PostStatus;
   showStatus?: boolean; reviewMode?: boolean;
+  revisionId?: string; approvalEligibility?: PostState['approvalEligibility'];
   onDelete?: (id: string, title: string) => void; onStatusChange?: (post: PostState) => void;
 }) => {
   const navigate = useNavigate();
   const status = initialStatus;
+  const previewUrl = `/post/${ID}${revisionId ? '?revision=1' : ''}`;
+  const canReview = reviewMode && status !== 'APPROVED' && !(revisionId && status === 'REJECTED');
   const [savingStatus, setSavingStatus] = useState(false);
   const [rejectionDraft, setRejectionDraft] = useState('');
   const reviewLock = useRef(false);
@@ -46,7 +51,7 @@ const ContentCard = ({
       if (isEditable) {
         navigate(`/edit/${ID}`);
       } else {
-        navigate(`/post/${ID}`);
+        navigate(previewUrl);
       }
     }
   };
@@ -69,9 +74,13 @@ const ContentCard = ({
         if (typeof dialog.value !== 'string') return;
         reason = dialog.value.trim();
         setRejectionDraft(reason);
+      } else if (newStatus === 'APPROVED' && approvalEligibility === 'REASON_REQUIRED') {
+        const dialog = await askForSelfApprovalReason();
+        if (!dialog.isConfirmed || typeof dialog.value !== 'string') return;
+        reason = dialog.value.trim();
       }
       setSavingStatus(true);
-      const result = await updatePostStatus(ID, newStatus, reason);
+      const result = await updatePostStatus(ID, newStatus, reason, revisionId);
       if (result.success) {
         setRejectionDraft('');
         onStatusChange?.(result.data);
@@ -117,26 +126,30 @@ const ContentCard = ({
             {selectionMode ? (
               <p className='break-words text-xl font-bold'>{Title}</p>
             ) : (
-              <Link to={isEditable ? `/edit/${ID}` : `/post/${ID}`} className='break-words text-xl font-bold hover:underline'>{Title}</Link>
+              <Link to={isEditable ? `/edit/${ID}` : previewUrl} className='break-words text-xl font-bold hover:underline'>{Title}</Link>
             )}
             {!selectionMode && (reviewMode || onDelete) && (
               <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm'>
-                <Link className='underline' to={`/post/${ID}`}>{reviewMode ? 'Preview post' : 'View post'}</Link>
+                <Link className='underline' to={previewUrl}>{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : 'View post'}</Link>
+                {revisionId && <Link className='underline' to={`/post/${ID}`}>View published post</Link>}
                 <Link className='underline' to={`/edit/${ID}`}>Edit post</Link>
                 {onDelete && <button type='button' className='text-red-700 underline dark:text-red-300' onClick={() => onDelete(ID, Title)}>Delete post</button>}
-                {reviewMode && status !== 'APPROVED' && (
-                  <button type='button' className='rounded bg-green-700 px-2 py-1 text-white disabled:opacity-50' disabled={savingStatus} onClick={() => handleStatusChange('APPROVED')}>Approve</button>
+                {canReview && (
+                  <button type='button' className='rounded bg-green-700 px-2 py-1 text-white disabled:opacity-50' disabled={savingStatus || approvalEligibility === 'OTHER_REVIEWER_REQUIRED'} onClick={() => handleStatusChange('APPROVED')}>Approve</button>
                 )}
-                {reviewMode && status !== 'REJECTED' && (
+                {canReview && status !== 'REJECTED' && (
                   <button type='button' className='rounded border border-red-700 px-2 py-1 text-red-700 disabled:opacity-50 dark:text-red-300' disabled={savingStatus} onClick={() => handleStatusChange('REJECTED')}>Reject</button>
                 )}
-                {reviewMode && status !== 'PENDING' && (
+                {canReview && !revisionId && status !== 'PENDING' && (
                   <button type='button' className='underline' disabled={savingStatus} onClick={() => handleStatusChange('PENDING')}>Return to review</button>
                 )}
+                {canReview && approvalEligibility === 'OTHER_REVIEWER_REQUIRED' &&
+                  <p className='w-full'>Another reviewer must approve this submission.</p>}
               </div>
             )}
+            {revisionId && showStatus && <p className='mt-2 text-sm'>Revision · Published version is live</p>}
             {!selectionMode && showStatus && status === 'REJECTED' && (
-              <Link className='mt-2 inline-block text-sm underline' to={`/post/${ID}#moderation-history`}>View rejection reason</Link>
+              <Link className='mt-2 inline-block text-sm underline' to={`${previewUrl}#moderation-history`}>View rejection reason</Link>
             )}
           </div>
           <div className='flex flex-col items-start w-full'>

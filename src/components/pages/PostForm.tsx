@@ -17,6 +17,7 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
     postId?: string; initialData?: Post; canResubmit?: boolean; onSubmit: (post: PostState) => void;
 }) => {
     const [title, setTitle] = useState(initialData?.title || '');
+    const [editRevisionId, setEditRevisionId] = useState(initialData?.revisionId ?? '');
     const [content, setContent] = useState(initialData?.content || '');
     const [thumbnail, setThumbnail] = useState<File | null>(null);
     const [preview, setPreview] = useState(initialData?.thumbnail);
@@ -104,6 +105,7 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
         formData.append('title', title);
         formData.append('content', content);
         formData.append('categoryId', selectedCategory);
+        if (postId) formData.append('editRevisionId', editRevisionId);
         if (includeTags) formData.append('tags', JSON.stringify(submittedTags.map(tag => tag.name)));
         if (thumbnail) {
             formData.append('thumbnail', thumbnail); // File ảnh
@@ -123,8 +125,9 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
             setTags(submittedTags);
             setTagsEdited(false);
             setNewTag('');
+            setEditRevisionId(result.data.revisionId ?? '');
             if (shouldResubmit && postId) {
-                const submitted = await resubmitPost(postId).catch(() => null);
+                const submitted = await resubmitPost(postId, result.data.revisionId).catch(() => null);
                 if (!submitted?.success) {
                     setError(`Post saved. ${submitted?.message || 'Could not resubmit for review. Try again.'}`);
                     return;
@@ -133,7 +136,10 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
                 onSubmit(submitted.data);
                 return;
             }
-            await showSuccessAlert('Success', result.data.status === 'PENDING' ? 'Post saved and pending review.' : `Post saved. Status: ${result.data.status}.`);
+            const message = result.data.revisionId && result.data.status === 'PENDING'
+                ? 'Revision saved for review. The published version is still live.'
+                : result.data.status === 'PENDING' ? 'Post saved and pending review.' : `Post saved. Status: ${result.data.status}.`;
+            await showSuccessAlert('Success', message);
             onSubmit(result.data);
         } catch {
             setError('Could not save the post. Your changes are still here. Try again.');
@@ -146,6 +152,7 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
     return (
         <div className='mx-auto w-full max-w-4xl p-4 sm:p-6'>
             <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>{postId ? 'Edit Post' : 'Create Post'}</h1>
+            {initialData?.revisionId && <p className="mt-2">You are editing a revision. The published version stays live during review.</p>}
             {postId && <div className="mt-4 space-y-3">
                 <ModerationHistory postId={postId}
                     rejectionReason={initialData?.status === 'REJECTED' ? initialData.rejectionReason : undefined} />
