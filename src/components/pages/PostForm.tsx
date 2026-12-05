@@ -130,9 +130,8 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
         <div className='mx-auto w-full max-w-4xl p-4 sm:p-6'>
             <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>{postId ? 'Edit Post' : 'Create Post'}</h1>
             {postId && <div className="mt-4 space-y-3">
-                {initialData?.status === 'REJECTED' && initialData.rejectionReason &&
-                    <p className="whitespace-pre-wrap break-words">Rejection reason: {initialData.rejectionReason}</p>}
-                <ModerationHistory postId={postId} />
+                <ModerationHistory postId={postId}
+                    rejectionReason={initialData?.status === 'REJECTED' ? initialData.rejectionReason : undefined} />
             </div>}
             <div className='mt-5 w-full min-w-0'>
                 <form onSubmit={handleSubmit} aria-busy={saving} className='flex flex-col gap-4'>

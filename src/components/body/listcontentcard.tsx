@@ -48,7 +48,6 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
             isSelected={selectedPosts.includes(da._id)}
             isEditable={isEditable}
             Status={da.status} // Pass the status of the post
-            rejectionReason={da.rejectionReason}
             showStatus={showStatus} // Pass the showStatus prop
             reviewMode={reviewMode}
             onStatusChange={refresh} // Truyền callback để cập nhật trạng thái

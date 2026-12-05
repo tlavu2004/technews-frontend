@@ -24,7 +24,6 @@ const ContentCard = ({
   isSelected = false,
   isEditable = false,
   Status: initialStatus,
-  rejectionReason,
   showStatus = false,
   reviewMode = false,
   onDelete,
@@ -33,7 +32,7 @@ const ContentCard = ({
   ID: string; Title?: string; Tags?: Taxonomy[]; Date: string; Image?: string; lazyImage?: boolean;
   CommentsCount?: number; ReactionsCount?: number; UserProfileImage?: string; selectionMode?: boolean;
   onPostSelect?: (id: string) => void; isSelected?: boolean; isEditable?: boolean; Status?: PostStatus;
-  rejectionReason?: string; showStatus?: boolean; reviewMode?: boolean;
+  showStatus?: boolean; reviewMode?: boolean;
   onDelete?: (id: string, title: string) => void; onStatusChange?: (post: PostState) => void;
 }) => {
   const navigate = useNavigate();
@@ -136,7 +135,9 @@ const ContentCard = ({
                 )}
               </div>
             )}
-            {showStatus && status === 'REJECTED' && rejectionReason && <p className='truncate text-sm' title={rejectionReason}>{rejectionReason}</p>}
+            {!selectionMode && showStatus && status === 'REJECTED' && (
+              <Link className='mt-2 inline-block text-sm underline' to={`/post/${ID}#moderation-history`}>View rejection reason</Link>
+            )}
           </div>
           <div className='flex flex-col items-start w-full'>
             <div className='flex flex-wrap gap-2 py-2'>
