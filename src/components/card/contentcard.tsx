@@ -6,8 +6,8 @@ import Tag from './tag';
 import DatePost from './datepost';
 import ControlCard from './controlcard';
 import Testimage from '../../assets/Testing.jpg';
-import { updatePostStatus } from '../api/post';
-import { askForRejectionReason, askForSelfApprovalReason, showSuccessAlert, showDeniedAlert } from '../../utils/alert';
+import { setEmergencyVisibility, updatePostStatus } from '../api/post';
+import { askForRejectionReason, askForSelfApprovalReason, askForVisibilityReason, showSuccessAlert, showDeniedAlert } from '../../utils/alert';
 
 const ContentCard = ({
   ID,
@@ -25,6 +25,7 @@ const ContentCard = ({
   isEditable = false,
   Status: initialStatus,
   revisionId,
+  isHidden = false,
   approvalEligibility,
   showStatus = false,
   reviewMode = false,
@@ -35,7 +36,7 @@ const ContentCard = ({
   CommentsCount?: number; ReactionsCount?: number; UserProfileImage?: string; selectionMode?: boolean;
   onPostSelect?: (id: string) => void; isSelected?: boolean; isEditable?: boolean; Status?: PostStatus;
   showStatus?: boolean; reviewMode?: boolean;
-  revisionId?: string; approvalEligibility?: PostState['approvalEligibility'];
+  revisionId?: string; isHidden?: boolean; approvalEligibility?: PostState['approvalEligibility'];
   onDelete?: (id: string, title: string) => void; onStatusChange?: (post: PostState) => void;
 }) => {
   const navigate = useNavigate();
@@ -98,6 +99,29 @@ const ContentCard = ({
     }
   };
 
+  const handleVisibility = async () => {
+    if (reviewLock.current) return;
+    reviewLock.current = true;
+    const hidden = !isHidden;
+    try {
+      const dialog = await askForVisibilityReason(Title, hidden);
+      if (!dialog.isConfirmed || typeof dialog.value !== 'string') return;
+      setSavingStatus(true);
+      const result = await setEmergencyVisibility(ID, hidden, dialog.value.trim());
+      if (result.success) {
+        onStatusChange?.(result.data);
+        showSuccessAlert('Success', hidden ? 'Post hidden from the public.' : 'Post restored to the public.');
+      } else {
+        showDeniedAlert('Error', result.message || 'Could not update post visibility.');
+      }
+    } catch {
+      showDeniedAlert('Error', 'Could not update post visibility. Try again.');
+    } finally {
+      reviewLock.current = false;
+      setSavingStatus(false);
+    }
+  };
+
   const tagsArray = Array.isArray(Tags) ? Tags : [];
   const statusColor = status === 'APPROVED' ? 'bg-green-500' : status === 'PENDING' ? 'bg-yellow-500' : 'bg-red-500';
 
@@ -131,7 +155,7 @@ const ContentCard = ({
             {!selectionMode && (reviewMode || onDelete) && (
               <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm'>
                 <Link className='underline' to={previewUrl}>{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : 'View post'}</Link>
-                {revisionId && <Link className='underline' to={`/post/${ID}`}>View published post</Link>}
+                {revisionId && <Link className='underline' to={`/post/${ID}`}>{isHidden ? 'View hidden post' : 'View published post'}</Link>}
                 <Link className='underline' to={`/edit/${ID}`}>Edit post</Link>
                 {onDelete && <button type='button' className='text-red-700 underline dark:text-red-300' onClick={() => onDelete(ID, Title)}>Delete post</button>}
                 {canReview && (
@@ -145,9 +169,15 @@ const ContentCard = ({
                 )}
                 {canReview && approvalEligibility === 'OTHER_REVIEWER_REQUIRED' &&
                   <p className='w-full'>Another reviewer must approve this submission.</p>}
+                {reviewMode && (status === 'APPROVED' || revisionId) &&
+                  <button type='button' className='rounded border border-current px-2 py-1 font-medium disabled:opacity-50'
+                    disabled={savingStatus} onClick={handleVisibility}>{isHidden ? 'Restore post' : 'Hide post'}</button>}
               </div>
             )}
-            {revisionId && showStatus && <p className='mt-2 text-sm'>Revision · Published version is live</p>}
+            {isHidden && <p className='mt-2 text-sm font-semibold'>Hidden from the public</p>}
+            {revisionId && showStatus && <p className='mt-2 text-sm'>
+              {isHidden ? 'Revision · Review can continue while the post is hidden' : 'Revision · Published version is live'}
+            </p>}
             {!selectionMode && showStatus && status === 'REJECTED' && (
               <Link className='mt-2 inline-block text-sm underline' to={`${previewUrl}#moderation-history`}>View rejection reason</Link>
             )}
@@ -170,7 +200,7 @@ const ContentCard = ({
           <img src={Image} alt="" loading={lazyImage ? 'lazy' : 'eager'} decoding="async" className='rounded-xl object-cover w-full max-h-[160px]' />
         </div>
         {savingStatus && <p role="status">Updating review status…</p>}
-        <ControlCard canShare={status === 'APPROVED'} vote={ReactionsCount} comment={CommentsCount} postId={ID} />
+        {!isHidden && <ControlCard canShare={status === 'APPROVED'} vote={ReactionsCount} comment={CommentsCount} postId={ID} />}
       </div>
     </>
   );

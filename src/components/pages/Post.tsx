@@ -72,9 +72,10 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
     return (
         <div className="mx-auto w-full max-w-4xl text-black dark:text-white">
             <article className="flex min-w-0 flex-col gap-4 px-4 py-5 sm:px-8">
+                {post.isHidden && <p role="status" className="rounded border p-3 font-semibold">This post is hidden from the public.</p>}
                 {preview && <p role="status">
-                    {post.revisionId ? 'Revision preview. The published version is still live.' : 'There is no separate revision.'}
-                    {' '}<Link className="underline" to={`/post/${id}`}>View published post</Link>
+                    {post.revisionId ? 'Revision preview.' : 'There is no separate revision.'}
+                    {' '}<Link className="underline" to={`/post/${id}`}>{post.isHidden ? 'View hidden post' : 'View published post'}</Link>
                 </p>}
                 <div className="relative rounded-xl overflow-hidden">
                     <img src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
@@ -108,7 +109,7 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     className="main-container ck-content article-content mt-4 min-w-0 w-full overflow-x-auto"
                     dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style'], ADD_TAGS: ['oembed'], ADD_ATTR: ['url'] }) }}
                 />
-                {!preview && <><div className="flex flex-col mt-6">
+                {!preview && !post.isHidden && <><div className="flex flex-col mt-6">
                     <ControlCard
                         vote={upvotesCount}
                         comment={comments?.length ?? totalCommentsCount}

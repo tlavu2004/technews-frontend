@@ -13,7 +13,7 @@ import { apiFetch } from '../api/client';
 import { useState, useEffect } from 'react';
 import { API_ENDPOINTS } from '../../config';
 
-const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false) => {
+const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false, hiddenOnly = false) => {
   const [data, setData] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(initialPage);
@@ -23,7 +23,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
   const [error, setError] = useState(false);
 
   const [revision, setRevision] = useState(0);
-  const queryKey = JSON.stringify([status, reloadVersion]);
+  const queryKey = JSON.stringify([status, reloadVersion, hiddenOnly]);
   const [previousQueryKey, setPreviousQueryKey] = useState(queryKey);
 
   if (previousQueryKey !== queryKey) {
@@ -50,6 +50,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
         isBookmarked,
         reviewMode,
         workingCopies,
+        hiddenOnly,
         status: status === null ? undefined : Array.isArray(status) ? status : [status],
         bookmarkedByUserId: isBookmarked ? getSessionUser()?._id : undefined
       };
@@ -97,7 +98,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     };
     fetchPosts();
     return () => controller.abort();
-  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion, workingCopies]);
+  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion, workingCopies, hiddenOnly]);
 
   const loadMore = () => {
     setLoadingMore(true);
@@ -117,6 +118,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
       const statuses = status === null ? null : [status].flat();
       setData(previous => previous.flatMap(post => {
         if (post._id !== updatedPost._id) return [post];
+        if (hiddenOnly && !updatedPost.isHidden) return [];
         if (statuses && !statuses.includes(updatedPost.status)) return [];
         return [{ ...post, ...updatedPost }];
       }));

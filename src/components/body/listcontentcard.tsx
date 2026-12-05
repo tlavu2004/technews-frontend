@@ -5,7 +5,7 @@ interface ListProps {
   width?: string; selectionMode?: boolean; onPostSelect?: (id: string) => void;
   onDelete?: (id: string, title: string) => void; selectedPosts?: string[]; authorId?: string | null;
   isEditable?: boolean; status?: StatusSelection; showStatus?: boolean; reviewMode?: boolean;
-  isBookmarked?: boolean; reloadVersion?: number;
+  isBookmarked?: boolean; reloadVersion?: number; hiddenOnly?: boolean;
 }
 import React from 'react';
 import ContentCard from '../card/contentcard';
@@ -15,7 +15,7 @@ import RequestFeedback from './RequestFeedback';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 
-const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0 }: ListProps) => {
+const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0, hiddenOnly = false }: ListProps) => {
   const { data, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry } = useFetchPosts(1, {
     sortField: 'createdAt',
     sortType: 'desc',
@@ -24,7 +24,7 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
     selectedTags: [],
     selectedCategories: [],
     searchQuery: '',
-  }, authorId, status, isBookmarked, reviewMode, reloadVersion, isEditable);
+  }, authorId, status, isBookmarked, reviewMode, reloadVersion, isEditable, hiddenOnly);
 
   return (
     <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 p-4 sm:px-6 ${width}`}>
@@ -49,6 +49,7 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
             isEditable={isEditable}
             Status={da.status} // Pass the status of the post
             revisionId={da.revisionId}
+            isHidden={da.isHidden}
             approvalEligibility={da.approvalEligibility}
             showStatus={showStatus} // Pass the showStatus prop
             reviewMode={reviewMode}

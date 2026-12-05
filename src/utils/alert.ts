@@ -63,6 +63,18 @@ export const askForSelfApprovalReason = () => Swal.fire<string>({
   confirmButtonText: 'Approve',
 });
 
+export const askForVisibilityReason = (postTitle: string, hidden: boolean) => Swal.fire<string>({
+  ...baseSwalOptions,
+  title: hidden ? 'Hide published post?' : 'Restore published post?',
+  text: postTitle,
+  input: 'textarea',
+  inputLabel: 'Reason for the author and moderation history',
+  inputAttributes: { maxlength: '1000' },
+  inputValidator: value => !value.trim() && 'Enter a reason.',
+  showCancelButton: true,
+  confirmButtonText: hidden ? 'Hide post' : 'Restore post',
+});
+
 export const showShareLink = (url: string) => Swal.fire({
   ...baseSwalOptions,
   title: 'Share this post',
