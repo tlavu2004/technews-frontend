@@ -33,6 +33,7 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
     const [editorAttempt, setEditorAttempt] = useState(0);
     const onEditorError = useCallback(() => setEditorError(true), []);
     const [tags, setTags] = useState<FormTag[]>(initialData?.tagsId.flatMap(tag => populated(tag) ?? []) ?? []);
+    const [tagsEdited, setTagsEdited] = useState(false);
     const tagsResource = useApiResource(API_ENDPOINTS.TAGS, decodeItems);
     const tagOptions = tagsResource.data ?? [];
     const [newTag, setNewTag] = useState('');
@@ -48,17 +49,24 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
         return () => URL.revokeObjectURL(url);
     }, [thumbnail]);
 
-    const handleAddTag = () => {
+    const tagsWithInput = () => {
         const input = newTag.trim();
         const name = tagOptions.find(tag => tag.name.toLowerCase() === input.toLowerCase())?.name ?? input;
-        if (name && !tags.some(tag => tag.name.toLowerCase() === name.toLowerCase())) {
-            setTags([...tags, { name }]);
-            setNewTag('');
-        }
+        return name && !tags.some(tag => tag.name.toLowerCase() === name.toLowerCase())
+            ? [...tags, { name }]
+            : tags;
+    };
+
+    const handleAddTag = () => {
+        const updated = tagsWithInput();
+        if (updated !== tags) setTagsEdited(true);
+        setTags(updated);
+        setNewTag('');
     };
 
     const handleRemoveTag = (tagToRemove: FormTag) => {
         setTags(tags.filter(tag => tag.name !== tagToRemove.name));
+        setTagsEdited(true);
     };
 
     const handleThumbnailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -82,6 +90,12 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
             setError('Choose a thumbnail for your post.');
             return;
         }
+        const submittedTags = tagsWithInput();
+        const includeTags = !postId || tagsEdited || submittedTags !== tags;
+        if (includeTags && initialData?.tagsId.some(tag => typeof tag === 'string')) {
+            setError('Some existing tags could not be loaded. Reload the editor before changing tags.');
+            return;
+        }
         savingLock.current = true;
         setSaving(true);
     
@@ -90,7 +104,7 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
         formData.append('title', title);
         formData.append('content', content);
         formData.append('categoryId', selectedCategory);
-        formData.append('tags', JSON.stringify(tags.map(tag => tag.name)));// Chuỗi JSON cho danh sách tags
+        if (includeTags) formData.append('tags', JSON.stringify(submittedTags.map(tag => tag.name)));
         if (thumbnail) {
             formData.append('thumbnail', thumbnail); // File ảnh
         }
@@ -106,6 +120,9 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
                 setError(result.message || 'Could not save the post. Try again.');
                 return;
             }
+            setTags(submittedTags);
+            setTagsEdited(false);
+            setNewTag('');
             if (shouldResubmit && postId) {
                 const submitted = await resubmitPost(postId).catch(() => null);
                 if (!submitted?.success) {
@@ -213,7 +230,11 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
                                     </button>
                                 </div>
                             ))}
-                            {tags.length > 0 && <button type='button' className='text-sm underline' onClick={() => setTags([])}>Clear tags</button>}
+                            {tags.length > 0 && <button type='button' className='text-sm underline' onClick={() => {
+                                setTags([]);
+                                setNewTag('');
+                                setTagsEdited(true);
+                            }}>Clear tags</button>}
                         </div>
                     </div>
                     <div className='relative flex flex-col mt-4'>
