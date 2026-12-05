@@ -31,7 +31,7 @@ The Follow button uses the shared toggle API client. The bell currently fetches 
 
 Start each integration after its backend contract is published.
 
-- [ ] Let authors explicitly resubmit a rejected post and show moderation history with the outcome and reason.
+- [x] Let authors explicitly resubmit a rejected post and show moderation history with the outcome and reason. PR #10. Local browser review confirmed rejection, resubmission, approval, and the recorded reasons and rounds.
 - [ ] Show a pending revision separately from the live approved revision and handle approval and rejection at the same public URL.
 - [ ] Reflect reviewer eligibility and the single-reviewer exception in the review interface.
 - [ ] Add authorized emergency hide and restore actions once the backend exposes them.
