@@ -29,7 +29,9 @@ const EditPostForm = ({ id }: { id: string }) => {
     const handlePostSubmit = () => navigate('/mypost');
 
     return (
-        <PostForm key={id} postId={id} initialData={initialData} onSubmit={handlePostSubmit} />
+        <PostForm key={id} postId={id} initialData={initialData}
+            canResubmit={initialData.status === 'REJECTED' && referenceId(author) === user?._id}
+            onSubmit={handlePostSubmit} />
     );
 };
 

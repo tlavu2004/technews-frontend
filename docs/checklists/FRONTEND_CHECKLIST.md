@@ -24,14 +24,14 @@ Check an item when its acceptance criteria have been verified. Leave planned or 
 The Follow button uses the shared toggle API client. The bell currently fetches the notification list on navigation, window focus, and an internal event.
 
 - [x] Consolidate frontend follow calls around the existing follow API and remove the unused notification write. Edge E2E with two regular accounts and a local NestJS and MongoDB instance verified that the recipient received one notification on follow and no new notification on unfollow.
-- [ ] After the backend publishes unread-count and mark-as-read APIs, use the count API for the bell and update the badge after read actions. Keep the notification list for the inbox.
-- [ ] If live updates are needed while a tab stays open, subscribe to the backend SSE signal and refetch the unread count. Verify reconnect and fallback to refresh on focus.
+- [x] After the backend publishes unread-count and mark-as-read APIs, use the count API for the bell and update the badge after read actions. Keep the notification list for the inbox. PR #8. Browser Network confirmed the dedicated count request and the author verified the badge decrease after marking a notification read.
+- [x] If live updates are needed while a tab stays open, subscribe to the backend SSE signal and refetch the unread count. Verify reconnect and fallback to refresh on focus. PR #9. Browser Network showed successive SSE connections and the recipient reported the badge increase. Focus refresh remains in place.
 
 ## Step 2B · Complete moderation workflows
 
 Start each integration after its backend contract is published.
 
-- [ ] Let authors explicitly resubmit a rejected post and show moderation history with the outcome and reason.
+- [x] Let authors explicitly resubmit a rejected post and show moderation history with the outcome and reason. PR #10. Local browser review confirmed rejection, resubmission, approval, and the recorded reasons and rounds.
 - [ ] Show a pending revision separately from the live approved revision and handle approval and rejection at the same public URL.
 - [ ] Reflect reviewer eligibility and the single-reviewer exception in the review interface.
 - [ ] Add authorized emergency hide and restore actions once the backend exposes them.

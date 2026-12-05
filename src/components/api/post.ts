@@ -3,6 +3,14 @@ import { dataPayload, errorMessage, readApi } from './response';
 import { apiFetch } from './client';
 import { API_ENDPOINTS } from '../../config';
 
+export async function resubmitPost(postId: string) {
+  const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${encodeURIComponent(postId)}/resubmit`, {
+    method: 'POST',
+    session: true,
+  });
+  return readApi(response, dataPayload(decodePostState));
+}
+
 export const updatePostStatus = async (postId: string, newStatus: PostStatus, reason?: string) => {
 
   try {

@@ -1,6 +1,8 @@
 import { arrayOf, decodeComment, decodePost, populated, referenceId, type Comment } from '../../domain';
 import { HttpError, useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
+import ModerationHistory from '../body/ModerationHistory';
+import { getSessionUser } from '../api/session';
 import DOMPurify from 'dompurify';
 import { Link, useParams } from 'react-router-dom';
 import UserCard from '../card/usercard';
@@ -60,6 +62,9 @@ const PostDetail = ({ id }: { id: string }) => {
     } = post;
 
     const author = populated(authorId);
+    const viewer = getSessionUser();
+    const isAuthor = Boolean(viewer && viewer._id === referenceId(authorId));
+    const canViewHistory = isAuthor || viewer?.role === 'ADMIN' || viewer?.role === 'MANAGER';
     return (
         <div className="mx-auto w-full max-w-4xl text-black dark:text-white">
             <article className="flex min-w-0 flex-col gap-4 px-4 py-5 sm:px-8">
@@ -77,7 +82,10 @@ const PostDetail = ({ id }: { id: string }) => {
                 </div>
                 <h1 className="break-words text-3xl font-bold">{title}</h1>
                 {post.status !== 'APPROVED' && <p role="status">{post.status}</p>}
-                {post.status === 'REJECTED' && post.rejectionReason && <p>{post.rejectionReason}</p>}
+                {post.status === 'REJECTED' && isAuthor &&
+                    <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`}>Edit and resubmit</Link>}
+                {canViewHistory && <ModerationHistory postId={id}
+                    rejectionReason={post.status === 'REJECTED' ? post.rejectionReason : undefined} />}
                 <div className="flex flex-wrap gap-2">
                     {tagsId.flatMap(tag => populated(tag) ?? []).map((tag) => (
                         <Tag
