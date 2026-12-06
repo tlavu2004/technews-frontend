@@ -30,6 +30,12 @@ export default function ModerationHistory({ postId, rejectionReason }: { postId:
     }, [hash]);
     const entries = data?.slice().reverse() ?? [];
     const latestRejection = entries.find(entry => entry.action === 'REJECTED');
+    const rounds = new Map<number, typeof entries>();
+    for (const entry of entries) {
+        const round = rounds.get(entry.round);
+        if (round) round.push(entry);
+        else rounds.set(entry.round, [entry]);
+    }
     return (
         <section ref={sectionRef} id="moderation-history" tabIndex={-1}
             className="scroll-mt-24 rounded-lg border border-gray-300 p-4 dark:border-gray-700" aria-label="Moderation history">
@@ -39,13 +45,20 @@ export default function ModerationHistory({ postId, rejectionReason }: { postId:
             <RequestFeedback error={Boolean(error) && 'Could not load moderation history.'} onRetry={retry}
                 loading={!data && 'Loading moderation history…'} empty={data?.length === 0 && 'No moderation actions recorded yet.'} />
             {entries.length > 0 && <ol className="space-y-3">
-                {entries.map((entry, index) => (
-                    <li key={`${entry.at}-${index}`} className="border-t border-gray-200 pt-2 dark:border-gray-700">
-                        <p className="font-medium">{labels[entry.action]} · Round {entry.round}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-300">
-                            @{entry.actorUsername} · <time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time>
-                        </p>
-                        {entry.reason && <p className="whitespace-pre-wrap break-words">{entry.reason}</p>}
+                {[...rounds].map(([round, actions]) => (
+                    <li key={round} className="border-t border-gray-200 pt-3 dark:border-gray-700">
+                        <h3 className="font-semibold">Round {round}:</h3>
+                        <ul className="mt-2 space-y-3 border-l border-gray-200 pl-3 dark:border-gray-700">
+                            {actions.map((entry, index) => (
+                                <li key={`${entry.at}-${index}`}>
+                                    <p className="font-medium">{labels[entry.action]}</p>
+                                    <p className="text-sm text-gray-600 dark:text-gray-300">
+                                        @{entry.actorUsername} · <time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time>
+                                    </p>
+                                    {entry.reason && <p className="whitespace-pre-wrap break-words">{entry.reason}</p>}
+                                </li>
+                            ))}
+                        </ul>
                     </li>
                 ))}
             </ol>}
