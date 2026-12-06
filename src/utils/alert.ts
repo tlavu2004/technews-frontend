@@ -41,8 +41,13 @@ export const showDangerAlert = (title: string, text: string) => {
   });
 };
 
-export const askForRejectionReason = (postTitle: string, reason = '') => Swal.fire<string>({
+const reasonDialogOptions = {
   ...baseSwalOptions,
+  customClass: { ...baseSwalOptions.customClass, actions: 'gap-3' },
+};
+
+export const askForRejectionReason = (postTitle: string, reason = '') => Swal.fire<string>({
+  ...reasonDialogOptions,
   title: 'Reject post',
   text: postTitle,
   input: 'textarea',
@@ -54,7 +59,7 @@ export const askForRejectionReason = (postTitle: string, reason = '') => Swal.fi
 });
 
 export const askForSelfApprovalReason = () => Swal.fire<string>({
-  ...baseSwalOptions,
+  ...reasonDialogOptions,
   title: 'Approve as the only reviewer',
   input: 'textarea',
   inputLabel: 'Reason for self-approval',
@@ -64,7 +69,7 @@ export const askForSelfApprovalReason = () => Swal.fire<string>({
 });
 
 export const askForVisibilityReason = (postTitle: string, hidden: boolean) => Swal.fire<string>({
-  ...baseSwalOptions,
+  ...reasonDialogOptions,
   title: hidden ? 'Hide published post?' : 'Restore published post?',
   text: postTitle,
   input: 'textarea',
