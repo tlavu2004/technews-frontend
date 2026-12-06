@@ -137,7 +137,7 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
                 return;
             }
             const message = result.data.revisionId && result.data.status === 'PENDING'
-                ? 'Revision saved for review. The published version is still live.'
+                ? result.data.isHidden ? 'Revision saved for review. The post remains hidden.' : 'Revision saved for review. The published version is still live.'
                 : result.data.status === 'PENDING' ? 'Post saved and pending review.' : `Post saved. Status: ${result.data.status}.`;
             await showSuccessAlert('Success', message);
             onSubmit(result.data);
@@ -152,7 +152,9 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
     return (
         <div className='mx-auto w-full max-w-4xl p-4 sm:p-6'>
             <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>{postId ? 'Edit Post' : 'Create Post'}</h1>
-            {initialData?.revisionId && <p className="mt-2">You are editing a revision. The published version stays live during review.</p>}
+            {initialData?.revisionId && <p className="mt-2">
+                {initialData.isHidden ? 'You are editing a revision of a hidden post.' : 'You are editing a revision. The published version stays live during review.'}
+            </p>}
             {postId && <div className="mt-4 space-y-3">
                 <ModerationHistory postId={postId}
                     rejectionReason={initialData?.status === 'REJECTED' ? initialData.rejectionReason : undefined} />

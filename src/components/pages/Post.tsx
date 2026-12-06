@@ -3,6 +3,9 @@ import { HttpError, useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
 import ModerationHistory from '../body/ModerationHistory';
 import { getSessionUser } from '../api/session';
+import { setEmergencyVisibility } from '../api/post';
+import { askForVisibilityReason } from '../../utils/alert';
+import { useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import UserCard from '../card/usercard';
@@ -24,6 +27,9 @@ const Post = () => {
 };
 
 const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
+    const [restoring, setRestoring] = useState(false);
+    const [restoreError, setRestoreError] = useState('');
+    const restoreLock = useRef(false);
     const { data: post, error, retry } = useApiResource(
         `${API_ENDPOINTS.POSTS}/${id}${preview ? '/working-copy' : ''}`, decodePost, true,
     );
@@ -68,13 +74,43 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
     const author = populated(authorId);
     const viewer = getSessionUser();
     const isAuthor = Boolean(viewer && viewer._id === referenceId(authorId));
-    const canViewHistory = isAuthor || viewer?.role === 'ADMIN' || viewer?.role === 'MANAGER';
+    const canRestore = viewer?.role === 'ADMIN' || viewer?.role === 'MANAGER';
+    const canViewHistory = isAuthor || canRestore;
+
+    const restore = async () => {
+        if (restoreLock.current) return;
+        restoreLock.current = true;
+        setRestoreError('');
+        try {
+            const dialog = await askForVisibilityReason(title, false);
+            if (!dialog.isConfirmed || typeof dialog.value !== 'string') return;
+            setRestoring(true);
+            const result = await setEmergencyVisibility(id, false, dialog.value.trim());
+            if (result.success) retry();
+            else setRestoreError(result.message || 'Could not restore the post.');
+        } catch {
+            setRestoreError('Could not restore the post. Try again.');
+        } finally {
+            restoreLock.current = false;
+            setRestoring(false);
+        }
+    };
     return (
         <div className="mx-auto w-full max-w-4xl text-black dark:text-white">
             <article className="flex min-w-0 flex-col gap-4 px-4 py-5 sm:px-8">
+                {post.isHidden && <div className="rounded border p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p role="status" className="font-semibold">This post is hidden from the public.</p>
+                        {canRestore && <button type="button" onClick={restore} disabled={restoring}
+                            className="rounded bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+                            {restoring ? 'Restoring…' : 'Restore'}
+                        </button>}
+                    </div>
+                    {restoreError && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{restoreError}</p>}
+                </div>}
                 {preview && <p role="status">
-                    {post.revisionId ? 'Revision preview. The published version is still live.' : 'There is no separate revision.'}
-                    {' '}<Link className="underline" to={`/post/${id}`}>View published post</Link>
+                    {post.revisionId ? 'Revision preview.' : 'There is no separate revision.'}
+                    {' '}<Link className="underline" to={`/post/${id}`}>{post.isHidden ? 'View hidden post' : 'View published post'}</Link>
                 </p>}
                 <div className="relative rounded-xl overflow-hidden">
                     <img src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
@@ -108,7 +144,7 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     className="main-container ck-content article-content mt-4 min-w-0 w-full overflow-x-auto"
                     dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style'], ADD_TAGS: ['oembed'], ADD_ATTR: ['url'] }) }}
                 />
-                {!preview && <><div className="flex flex-col mt-6">
+                {!preview && !post.isHidden && <><div className="flex flex-col mt-6">
                     <ControlCard
                         vote={upvotesCount}
                         comment={comments?.length ?? totalCommentsCount}

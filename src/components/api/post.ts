@@ -12,6 +12,16 @@ export async function resubmitPost(postId: string, revisionId?: string) {
   return readApi(response, dataPayload(decodePostState));
 }
 
+export async function setEmergencyVisibility(postId: string, hidden: boolean, reason: string) {
+  const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${encodeURIComponent(postId)}/emergency-visibility`, {
+    method: 'PATCH',
+    session: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hidden, reason }),
+  });
+  return readApi(response, dataPayload(decodePostState));
+}
+
 export const updatePostStatus = async (postId: string, newStatus: PostStatus, reason?: string, revisionId?: string) => {
 
   try {

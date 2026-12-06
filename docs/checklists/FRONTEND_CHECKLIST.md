@@ -34,7 +34,7 @@ Start each integration after its backend contract is published.
 - [x] Let authors explicitly resubmit a rejected post and show moderation history with the outcome and reason. PR #10. Local browser review confirmed rejection, resubmission, approval, and the recorded reasons and rounds.
 - [x] Show a pending revision separately from the live approved revision and handle approval and rejection at the same public URL. PR #11. Browser review confirmed the published post remained available after revision rejection.
 - [x] Reflect reviewer eligibility and the single-reviewer exception in the review interface. PR #11. Typecheck, lint and build passed. Reviewer eligibility and the single-reviewer reason are reflected in the review controls.
-- [ ] Add authorized emergency hide and restore actions once the backend exposes them.
+- [x] Add authorized emergency hide and restore actions once the backend exposes them. PR #12. Local browser review confirmed hide, restore and grouped moderation history.
 
 ### Agreed moderation rules
 
