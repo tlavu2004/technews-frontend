@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Tag from './tag';
 import DatePost from './datepost';
 import ControlCard from './controlcard';
-import Testimage from '../../assets/Testing.jpg';
+import PostImage from './PostImage';
 import { setEmergencyVisibility, updatePostStatus } from '../api/post';
 import { askForRejectionReason, askForSelfApprovalReason, askForVisibilityReason, showSuccessAlert, showDeniedAlert } from '../../utils/alert';
 
@@ -14,7 +14,7 @@ const ContentCard = ({
   Title = 'This is Title',
   Tags = [],
   Date,
-  Image = Testimage,
+  Image,
   lazyImage = false,
   CommentsCount,
   ReactionsCount,
@@ -197,7 +197,7 @@ const ContentCard = ({
           </div>
         </div>
         <div className='w-full cursor-pointer' onClick={handleNavigate}>
-          <img src={Image} alt="" loading={lazyImage ? 'lazy' : 'eager'} decoding="async" className='rounded-xl object-cover w-full max-h-[160px]' />
+          <PostImage src={Image} alt="" loading={lazyImage ? 'lazy' : 'eager'} decoding="async" className='rounded-xl object-cover w-full max-h-[160px]' />
         </div>
         {savingStatus && <p role="status">Updating review status…</p>}
         {!isHidden && <ControlCard canShare={status === 'APPROVED'} vote={ReactionsCount} comment={CommentsCount} postId={ID} />}

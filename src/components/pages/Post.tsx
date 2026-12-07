@@ -9,6 +9,7 @@ import { useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import UserCard from '../card/usercard';
+import PostImage, { applyPostImageFallback } from '../card/PostImage';
 import DatePost from '../card/datepost';
 import Tag from '../card/tag';
 import ControlCard from '../card/controlcard';
@@ -113,7 +114,7 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     {' '}<Link className="underline" to={`/post/${id}`}>{post.isHidden ? 'View hidden post' : 'View published post'}</Link>
                 </p>}
                 <div className="relative rounded-xl overflow-hidden">
-                    <img src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
+                    <PostImage src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
                 </div>
                 <UserCard
                     Image={author?.profile.avatar}
@@ -142,6 +143,9 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                 </div>
                 <div
                     className="main-container ck-content article-content mt-4 min-w-0 w-full overflow-x-auto"
+                    onErrorCapture={event => {
+                        if (event.target instanceof HTMLImageElement) applyPostImageFallback(event.target);
+                    }}
                     dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style'], ADD_TAGS: ['oembed'], ADD_ATTR: ['url'] }) }}
                 />
                 {!preview && !post.isHidden && <><div className="flex flex-col mt-6">

@@ -3,6 +3,7 @@ import { dataPayload, readApi } from '../api/response';
 import { apiFetch } from '../api/client';
 import { resubmitPost } from '../api/post';
 import ModerationHistory from '../body/ModerationHistory';
+import PostImage from '../card/PostImage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
@@ -166,7 +167,7 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
                         <label className='group w-[240px] h-[160px] relative flex items-center justify-center overflow-hidden border border-gray-300 rounded-xl bg-gray-100 text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 cursor-pointer focus-within:ring-2 focus-within:ring-blue-500'>
                             <input type='file' name='thumbnail' aria-label='Thumbnail' accept='image/png,image/jpeg' className='sr-only' onChange={handleThumbnailChange} />
                             {preview ? (
-                                <img src={preview} alt='Thumbnail' className='w-full h-full object-cover' />
+                                <PostImage src={preview} alt='Thumbnail' className='w-full h-full object-cover' />
                             ) : (
                                 <>
                                     <svg width='1em' height='1em' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' className='w-5 h-5 pointer-events-none'>
