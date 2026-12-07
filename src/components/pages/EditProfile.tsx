@@ -5,7 +5,7 @@ import AvatarImage from '../card/AvatarImage';
 import { getSessionUser, requireSignIn, updateSessionUser } from '../api/session';
 import { apiFetch } from '../api/client';
 import { API_BASE_URL } from '../../config';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 const EditProfile = () => {
   const [user, setUser] = useState({
@@ -20,6 +20,7 @@ const EditProfile = () => {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const avatarInput = useRef<HTMLInputElement>(null);
   const [isChangePasswordModalVisible, setChangePasswordModalVisible] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -64,7 +65,10 @@ const EditProfile = () => {
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.currentTarget.files?.[0];
-    if (file && (file.type === 'image/jpeg' || file.type === 'image/jpg' || file.type === 'image/png')) {
+    e.currentTarget.value = '';
+    if (!file) return;
+    if (file.type === 'image/jpeg' || file.type === 'image/jpg' || file.type === 'image/png') {
+      setProfileMessage('');
       const reader = new FileReader();
       reader.onloadend = () => {
         const preview = reader.result;
@@ -73,7 +77,7 @@ const EditProfile = () => {
       reader.readAsDataURL(file);
       setAvatarFile(file);
     } else {
-      console.error('Invalid file type. Please select a JPEG, JPG, or PNG file.');
+      setProfileMessage('Choose a JPEG or PNG image.');
     }
   };
 
@@ -192,14 +196,20 @@ const EditProfile = () => {
           {profileMessage && <p role="status">{profileMessage}</p>}
           <form id="editProfileForm" onSubmit={handleSubmit} aria-busy={saving}>
             <fieldset disabled={saving}>
-            <div className="flex flex-col gap-4 self-start">
-              <label htmlFor="avatar" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Profile Picture</label>
-              <input type="file" id="avatarInput" name="avatar" className="hidden" onChange={handleAvatarChange} />
-              <button type="button" className="rounded dark:border-bg-white dark:border-bg-dark max-w-[250px] flex flex-row justify-center items-center mx-auto text-dark-700 dark:text-white hover:text-primary hover:border-primary transition" onClick={() => document.getElementById('avatarInput')?.click()}>
-                <div className="w-40 h-40 rounded-full overflow-hidden shadow-lg">
-                  <AvatarImage id="imagePreview" src={user.avatar} alt="User Avatar" className="w-full h-full object-cover object-center" />
+            <div className="mb-5 space-y-3">
+              <p className="text-sm font-medium">Profile picture</p>
+              <div className="flex flex-wrap items-center gap-4">
+                <AvatarImage src={user.avatar} alt="Profile picture preview" className="size-24 rounded-full object-cover" />
+                <div className="min-w-0 space-y-2">
+                  <input ref={avatarInput} type="file" name="avatar" accept="image/jpeg,image/png"
+                    aria-label="Choose a profile picture" className="hidden" onChange={handleAvatarChange} />
+                  <button type="button" className="rounded-md border border-current px-3 py-2 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800"
+                    onClick={() => avatarInput.current?.click()}>Change profile picture</button>
+                  <p className="break-all text-sm text-gray-600 dark:text-gray-300" role="status">
+                    {avatarFile ? `${avatarFile.name} selected. Select Save Changes to apply.` : 'JPEG or PNG. Select Save Changes to apply.'}
+                  </p>
                 </div>
-              </button>
+              </div>
             </div>
             <div className="mb-4">
               <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Name</label>
