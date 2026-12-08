@@ -2,6 +2,7 @@ import { arrayOf, decodeComment, decodePost, populated, referenceId, type Commen
 import { HttpError, useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
 import ModerationHistory from '../body/ModerationHistory';
+import PostReviewActions from '../body/PostReviewActions';
 import { getSessionUser } from '../api/session';
 import { setEmergencyVisibility } from '../api/post';
 import { askForVisibilityReason } from '../../utils/alert';
@@ -127,6 +128,7 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                 </div>
                 <h1 className="break-words text-3xl font-bold">{title}</h1>
                 {post.status !== 'APPROVED' && <p role="status">{post.status}</p>}
+                {canRestore && post.status === 'PENDING' && <PostReviewActions post={post} onReviewed={retry} />}
                 {post.status === 'REJECTED' && isAuthor &&
                     <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`}>Edit and resubmit</Link>}
                 {canViewHistory && <ModerationHistory postId={id}
