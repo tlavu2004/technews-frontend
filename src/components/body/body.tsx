@@ -25,6 +25,7 @@ export default function Body({ content = <ListContentCard /> }: { content?: Reac
         ...(user?.role === 'ADMIN' ? [
             { tag: 'Statistics', icon: faTachometerAlt, to: '/admin/statistics' },
             { tag: 'Manage Accounts', icon: faUserShield, to: '/admin/manage-accounts' },
+            { tag: 'Media Settings', icon: faFolderOpen, to: '/admin/media-settings' },
         ] : []),
     ];
 
