@@ -1,0 +1,97 @@
+import { useRef, useState } from 'react';
+import { API_BASE_URL } from '../../config';
+import { arrayOf, decodeUser, isObject } from '../../domain';
+import { apiFetch } from '../api/client';
+import { dataPayload, readApi } from '../api/response';
+import { updateSessionUser } from '../api/session';
+import AvatarImage from '../card/AvatarImage';
+import { useApiResource } from '../hook/useResource';
+import RequestFeedback from './RequestFeedback';
+
+const endpoint = `${API_BASE_URL}/users/avatar/library`;
+type Action = 'use' | 'default' | 'delete' | 'restore' | 'purge';
+const decodeLibrary = arrayOf(value => {
+    if (!isObject(value) || typeof value.id !== 'string' || typeof value.url !== 'string' ||
+        typeof value.active !== 'boolean' || (value.state !== 'available' && value.state !== 'deleted' && value.state !== 'purging')) {
+        throw new Error('Invalid avatar library response.');
+    }
+    return { id: value.id, url: value.url, active: value.active, state: value.state,
+        purgeAfter: typeof value.purgeAfter === 'string' ? value.purgeAfter : undefined };
+});
+
+export default function AvatarLibrary({ disabled, onProfileChange }: {
+    disabled: boolean; onProfileChange: (avatar: string) => void;
+}) {
+    const { data, error, retry } = useApiResource(endpoint, decodeLibrary, true);
+    const [busy, setBusy] = useState(false);
+    const [showTrash, setShowTrash] = useState(false);
+    const [failure, setFailure] = useState('');
+    const [message, setMessage] = useState('');
+    const lock = useRef(false);
+    const items = data?.filter(item => showTrash ? item.state !== 'available' : item.state === 'available');
+
+    const change = async (action: Action, id?: string) => {
+        if (disabled || lock.current) return;
+        if (action === 'purge' && !window.confirm('Permanently delete this picture? It cannot be restored.')) return;
+        lock.current = true;
+        setBusy(true);
+        setFailure('');
+        setMessage('');
+        try {
+            const response = await apiFetch(endpoint, {
+                method: 'PATCH', session: true, headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, id }),
+            });
+            const result = await readApi(response, dataPayload(decodeUser));
+            if (!result.success) throw new Error(result.message);
+            if (action === 'use' || action === 'default') {
+                updateSessionUser(result.data);
+                onProfileChange(result.data.profile.avatar);
+            }
+            setMessage(action === 'purge' ? 'Permanent deletion queued. Refresh to check its progress.' :
+                action === 'delete' ? 'Picture moved to trash.' : action === 'restore' ? 'Picture restored to your library.' : 'Profile picture updated.');
+            retry();
+        } catch (error) {
+            setFailure(error instanceof Error ? error.message : 'Could not update your avatar library.');
+        } finally {
+            lock.current = false;
+            setBusy(false);
+        }
+    };
+
+    const button = 'rounded border border-current px-2 py-1 text-sm hover:bg-gray-100 disabled:opacity-50 dark:hover:bg-gray-800';
+    return (
+        <section className="mt-4 space-y-3 rounded-lg border border-gray-300 p-4 dark:border-gray-700" aria-busy={busy}>
+            <h2 className="font-semibold">Avatar library</h2>
+            <div className="flex flex-wrap gap-2">
+                <button type="button" className={button} aria-pressed={!showTrash} onClick={() => setShowTrash(false)}>Available</button>
+                <button type="button" className={button} aria-pressed={showTrash} onClick={() => setShowTrash(true)}>Trash</button>
+                <button type="button" className={button} disabled={disabled || busy} onClick={() => void change('default')}>Use default avatar</button>
+                {showTrash && <button type="button" className={button} disabled={busy} onClick={retry}>Refresh</button>}
+            </div>
+            {message && <p role="status">{message}</p>}
+            <RequestFeedback error={failure || (Boolean(error) && 'Could not load your avatar library.')}
+                onRetry={error ? retry : undefined} loading={!data && 'Loading pictures…'}
+                empty={items?.length === 0 && (showTrash ? 'Trash is empty.' : 'No pictures in your library yet.')} />
+            <ul className="grid gap-3 sm:grid-cols-2">
+                {items?.map(item => {
+                    const expired = item.purgeAfter ? Date.parse(item.purgeAfter) <= Date.now() : false;
+                    const queued = item.state === 'purging' || (item.state === 'deleted' && expired);
+                    return <li key={item.id} className="space-y-2 rounded border border-gray-300 p-3 dark:border-gray-700">
+                        <AvatarImage src={item.url} alt="Saved profile picture" className="size-16 rounded-full object-cover" />
+                        {item.active ? <p className="text-sm font-semibold">Current picture</p> :
+                            queued ? <p className="text-sm">Pending permanent deletion</p> :
+                                <div className="flex flex-wrap gap-2">
+                                    {item.state === 'available' ? <>
+                                        <button type="button" className={button} disabled={disabled || busy} onClick={() => void change('use', item.id)}>Use picture</button>
+                                        <button type="button" className={button} disabled={disabled || busy} onClick={() => void change('delete', item.id)}>Move to trash</button>
+                                    </> : <button type="button" className={button} disabled={disabled || busy} onClick={() => void change('restore', item.id)}>Restore</button>}
+                                    <button type="button" className={button} disabled={disabled || busy} onClick={() => void change('purge', item.id)}>Delete permanently</button>
+                                </div>}
+                        {!queued && item.state === 'deleted' && item.purgeAfter && <p className="text-sm">Restore by {new Date(item.purgeAfter).toLocaleDateString()}</p>}
+                    </li>;
+                })}
+            </ul>
+        </section>
+    );
+}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getSessionUser } from '../api/session';
 import AvatarImage from '../card/AvatarImage';
 import ProfileCard from '../card/profilecard';
@@ -6,7 +6,16 @@ import ProfileCard from '../card/profilecard';
 export default function ProfileButton() {
     const [open, setOpen] = useState(false);
     const trigger = useRef<HTMLButtonElement>(null);
-    const user = getSessionUser();
+    const [user, setUser] = useState(getSessionUser);
+    useEffect(() => {
+        const refresh = () => setUser(getSessionUser());
+        window.addEventListener('session-user-changed', refresh);
+        window.addEventListener('storage', refresh);
+        return () => {
+            window.removeEventListener('session-user-changed', refresh);
+            window.removeEventListener('storage', refresh);
+        };
+    }, []);
 
     return (
         <div onKeyDown={event => {

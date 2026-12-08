@@ -1,5 +1,7 @@
-import { decodeUpload, decodeUser } from '../../domain';
+import { decodeUser } from '../../domain';
 import { dataPayload, errorMessage, readApi, readMessage } from '../api/response';
+import { avatarMaxBytes, avatarTypes, uploadAvatar, type AvatarConfirmation } from '../api/media';
+import AvatarLibrary from '../body/AvatarLibrary';
 import Modal from '../body/Modal';
 import AvatarImage from '../card/AvatarImage';
 import { getSessionUser, requireSignIn, updateSessionUser } from '../api/session';
@@ -20,6 +22,10 @@ const EditProfile = () => {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const uploadConfirmation = useRef<AvatarConfirmation | null>(null);
+  const saveLock = useRef(false);
+  const [uploading, setUploading] = useState(false);
+  const [libraryRevision, setLibraryRevision] = useState(0);
   const avatarInput = useRef<HTMLInputElement>(null);
   const [isChangePasswordModalVisible, setChangePasswordModalVisible] = useState(false);
   const [passwordError, setPasswordError] = useState('');
@@ -67,81 +73,67 @@ const EditProfile = () => {
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = '';
     if (!file) return;
-    if (file.type === 'image/jpeg' || file.type === 'image/jpg' || file.type === 'image/png') {
-      setProfileMessage('');
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const preview = reader.result;
-        if (typeof preview === 'string') setUser(prevState => ({ ...prevState, avatar: preview }));
-      };
-      reader.readAsDataURL(file);
-      setAvatarFile(file);
-    } else {
-      setProfileMessage('Choose a JPEG or PNG image.');
+    if (!avatarTypes.includes(file.type) || file.size < 1 || file.size > avatarMaxBytes) {
+      setProfileMessage('Choose a JPEG, PNG or WebP image up to 5 MiB.');
+      return;
     }
+    setProfileMessage('');
+    uploadConfirmation.current = null;
+    setAvatarFile(file);
   };
+
+  const [preview, setPreview] = useState('');
+  useEffect(() => {
+    if (!avatarFile) return;
+    const url = URL.createObjectURL(avatarFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [avatarFile]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (saving || !currentUser) return;
+    if (saveLock.current || !currentUser) return;
+    saveLock.current = true;
     setSaving(true);
     setProfileMessage('');
 
-    let avatarUrl = user.avatar;
-
-    if (avatarFile) {
-      const formData = new FormData();
-      formData.append('upload', avatarFile);
-
-      try {
-        const uploadResponse = await apiFetch(`${API_BASE_URL}/users/upload`, {
-          method: 'POST',
-          session: true,
-          body: formData
-        });
-        const uploadResult = await readApi(uploadResponse, decodeUpload);
-        if (!uploadResponse.ok || !uploadResult.success || !uploadResult.url) {
-          throw new Error(uploadResult.message || 'Could not upload avatar.');
-        }
-        avatarUrl = uploadResult.url;
-      } catch (error) {
-        setProfileMessage(errorMessage(error, 'Could not upload avatar.'));
-        setSaving(false);
-        return;
-      }
-    }
-
-    const updatedUser = {
-      username: user.username,
-      email: user.email,
-      profile: {
-        name: user.name,
-        avatar: avatarUrl,
-        bio: user.bio
-      }
-    };
-
     try {
-      const response = await apiFetch(`${API_BASE_URL}/users/${currentUser._id}`, {
+      let avatarUpload;
+      if (avatarFile) {
+        if (!uploadConfirmation.current || uploadConfirmation.current.expiresAt <= Date.now()) {
+          setUploading(true);
+          uploadConfirmation.current = await uploadAvatar(avatarFile);
+          setUploading(false);
+        }
+        const { publicId, version } = uploadConfirmation.current;
+        avatarUpload = { publicId, version };
+      }
+      const response = await apiFetch(API_BASE_URL + '/users/' + currentUser._id, {
         method: 'PUT',
         session: true,
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(updatedUser)
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: user.username, email: user.email,
+          profile: { name: user.name, bio: user.bio }, avatarUpload,
+        }),
       });
       const result = await readApi(response, dataPayload(decodeUser));
       if (result.success) {
-        setUser(previous => ({ ...previous, avatar: avatarUrl }));
+        setUser(previous => ({ ...previous, avatar: result.data.profile.avatar }));
         setAvatarFile(null);
+        uploadConfirmation.current = null;
+        setLibraryRevision(value => value + 1);
         setProfileMessage('Profile saved.');
         updateSessionUser(result.data);
       } else {
+        if ([400, 409].includes(response.status)) uploadConfirmation.current = null;
         setProfileMessage(result.message || 'Could not save profile.');
       }
-    } catch {
-      setProfileMessage('Could not save profile. Please try again.');
+    } catch (error) {
+      setProfileMessage(errorMessage(error, 'Could not save profile. Please try again.'));
     } finally {
+      saveLock.current = false;
+      setUploading(false);
       setSaving(false);
     }
   };
@@ -199,14 +191,14 @@ const EditProfile = () => {
             <div className="mb-5 space-y-3">
               <p className="text-sm font-medium">Profile picture</p>
               <div className="flex flex-wrap items-center gap-4">
-                <AvatarImage src={user.avatar} alt="Profile picture preview" className="size-24 rounded-full object-cover" />
+                <AvatarImage src={(avatarFile && preview) || user.avatar} alt="Profile picture preview" className="size-24 rounded-full object-cover" />
                 <div className="min-w-0 space-y-2">
-                  <input ref={avatarInput} type="file" name="avatar" accept="image/jpeg,image/png"
+                  <input ref={avatarInput} type="file" name="avatar" accept="image/jpeg,image/png,image/webp"
                     aria-label="Choose a profile picture" className="hidden" onChange={handleAvatarChange} />
                   <button type="button" className="rounded-md border border-current px-3 py-2 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800"
                     onClick={() => avatarInput.current?.click()}>Change profile picture</button>
                   <p className="break-all text-sm text-gray-600 dark:text-gray-300" role="status">
-                    {avatarFile ? `${avatarFile.name} selected. Select Save Changes to apply.` : 'JPEG or PNG. Select Save Changes to apply.'}
+                    {avatarFile ? `${avatarFile.name} selected. Select Save Changes to apply.` : 'JPEG, PNG or WebP, up to 5 MiB.'}
                   </p>
                 </div>
               </div>
@@ -228,11 +220,16 @@ const EditProfile = () => {
               <textarea name="bio" id="bio" value={user.bio} onChange={handleInputChange} className="mt-1 block w-full h-[100px] border border-gray-300 dark:border-gray-600 rounded-md shadow-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"></textarea>
             </div>
             <div className="flex flex-row gap-[10px]">
-              <button type="submit" className="px-4 py-2 bg-blue-500 dark:bg-blue-700 text-white rounded-md hover:bg-blue-600 dark:hover:bg-blue-800 transition ease-in-out duration-150">{saving ? 'Saving profile…' : 'Save Changes'}</button>
+              <button type="submit" className="px-4 py-2 bg-blue-500 dark:bg-blue-700 text-white rounded-md hover:bg-blue-600 dark:hover:bg-blue-800 transition ease-in-out duration-150">{uploading ? 'Uploading image…' : saving ? 'Saving profile…' : 'Save Changes'}</button>
               <button type="button" className="px-4 py-2 bg-red-500 dark:bg-red-700 text-white rounded-md hover:bg-red-600 dark:hover:bg-red-800 transition ease-in-out duration-150" onClick={() => setChangePasswordModalVisible(true)}>Change Password</button>
             </div>
             </fieldset>
           </form>
+          {currentUser && <AvatarLibrary key={libraryRevision} disabled={saving} onProfileChange={avatar => {
+            setUser(previous => ({ ...previous, avatar }));
+            setAvatarFile(null);
+            uploadConfirmation.current = null;
+          }} />}
         </div>
       )}
 
