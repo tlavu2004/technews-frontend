@@ -127,7 +127,7 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     <DatePost Data={createdAt} PostStyle={true} />
                 </div>
                 <h1 className="break-words text-3xl font-bold">{title}</h1>
-                {post.status !== 'APPROVED' && <p role="status">{post.status}</p>}
+                {post.status !== 'APPROVED' && !(canRestore && post.status === 'PENDING') && <p role="status">{post.status}</p>}
                 {canRestore && post.status === 'PENDING' && <PostReviewActions post={post} onReviewed={retry} />}
                 {post.status === 'REJECTED' && isAuthor &&
                     <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`}>Edit and resubmit</Link>}
