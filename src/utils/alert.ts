@@ -46,6 +46,22 @@ const reasonDialogOptions = {
   customClass: { ...baseSwalOptions.customClass, actions: 'gap-3' },
 };
 
+export const confirmAvatarDeletion = () => Swal.fire({
+  ...reasonDialogOptions,
+  customClass: {
+    ...reasonDialogOptions.customClass,
+    confirmButton: 'rounded bg-red-700 px-4 py-2 text-white hover:bg-red-800',
+    cancelButton: 'rounded border border-current px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700',
+  },
+  title: 'Delete this picture permanently?',
+  text: 'You will lose the option to restore this picture.',
+  icon: 'warning',
+  showCancelButton: true,
+  reverseButtons: true,
+  focusCancel: true,
+  confirmButtonText: 'Delete permanently',
+});
+
 export const askForRejectionReason = (postTitle: string, reason = '') => Swal.fire<string>({
   ...reasonDialogOptions,
   title: 'Reject post',

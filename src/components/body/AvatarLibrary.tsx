@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { API_BASE_URL } from '../../config';
 import { arrayOf, decodeUser, isObject } from '../../domain';
+import { confirmAvatarDeletion } from '../../utils/alert';
 import { apiFetch } from '../api/client';
 import { dataPayload, readApi } from '../api/response';
 import { updateSessionUser } from '../api/session';
@@ -9,6 +10,10 @@ import { useApiResource } from '../hook/useResource';
 import RequestFeedback from './RequestFeedback';
 
 const endpoint = `${API_BASE_URL}/users/avatar/library`;
+const deadlineFormat = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
 type Action = 'use' | 'default' | 'delete' | 'restore' | 'purge';
 const decodeLibrary = arrayOf(value => {
     if (!isObject(value) || typeof value.id !== 'string' || typeof value.url !== 'string' ||
@@ -32,12 +37,12 @@ export default function AvatarLibrary({ disabled, onProfileChange }: {
 
     const change = async (action: Action, id?: string) => {
         if (disabled || lock.current) return;
-        if (action === 'purge' && !window.confirm('Permanently delete this picture? It cannot be restored.')) return;
         lock.current = true;
         setBusy(true);
         setFailure('');
         setMessage('');
         try {
+            if (action === 'purge' && !(await confirmAvatarDeletion()).isConfirmed) return;
             const response = await apiFetch(endpoint, {
                 method: 'PATCH', session: true, headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action, id }),
@@ -88,7 +93,9 @@ export default function AvatarLibrary({ disabled, onProfileChange }: {
                                     </> : <button type="button" className={button} disabled={disabled || busy} onClick={() => void change('restore', item.id)}>Restore</button>}
                                     <button type="button" className={button} disabled={disabled || busy} onClick={() => void change('purge', item.id)}>Delete permanently</button>
                                 </div>}
-                        {!queued && item.state === 'deleted' && item.purgeAfter && <p className="text-sm">Restore by {new Date(item.purgeAfter).toLocaleDateString()}</p>}
+                        {!queued && item.state === 'deleted' && item.purgeAfter && <p className="text-sm">
+                            Restore by: <time dateTime={item.purgeAfter}>{deadlineFormat.format(new Date(item.purgeAfter))}</time>
+                        </p>}
                     </li>;
                 })}
             </ul>
