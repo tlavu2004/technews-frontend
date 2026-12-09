@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef } from 'react';
-import fallback from '../../assets/Testing.jpg';
+import fallback from '../../assets/post-image-placeholder.svg';
 
 export function applyPostImageFallback(image: HTMLImageElement) {
     if (image.getAttribute('src') === fallback) return;
