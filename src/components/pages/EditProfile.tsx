@@ -22,6 +22,7 @@ const EditProfile = () => {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarError, setAvatarError] = useState('');
   const uploadConfirmation = useRef<AvatarConfirmation | null>(null);
   const saveLock = useRef(false);
   const [uploading, setUploading] = useState(false);
@@ -73,12 +74,17 @@ const EditProfile = () => {
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = '';
     if (!file) return;
-    if (!avatarTypes.includes(file.type) || file.size < 1 || file.size > avatarMaxBytes) {
-      setProfileMessage('Choose a JPEG, PNG or WebP image up to 5 MiB.');
-      return;
-    }
     setProfileMessage('');
     uploadConfirmation.current = null;
+    const selectionError = file.size > avatarMaxBytes
+      ? `This image is ${(file.size / (1024 * 1024)).toFixed(2)} MiB. Choose an image up to 5 MiB.`
+      : file.size === 0 ? 'This image file is empty.' :
+        !avatarTypes.includes(file.type) ? 'Choose a JPEG, PNG or WebP image.' : '';
+    setAvatarError(selectionError);
+    if (selectionError) {
+      setAvatarFile(null);
+      return;
+    }
     setAvatarFile(file);
   };
 
@@ -196,8 +202,13 @@ const EditProfile = () => {
                   <input ref={avatarInput} type="file" name="avatar" accept="image/jpeg,image/png,image/webp"
                     aria-label="Choose a profile picture" className="hidden" onChange={handleAvatarChange} />
                   <button type="button" className="rounded-md border border-current px-3 py-2 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-800"
+                    aria-describedby={avatarError ? 'avatar-selection-error' : 'avatar-selection-hint'}
                     onClick={() => avatarInput.current?.click()}>Change profile picture</button>
-                  <p className="break-all text-sm text-gray-600 dark:text-gray-300" role="status">
+                  {avatarError && <p id="avatar-selection-error" role="alert"
+                    className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+                    {avatarError}
+                  </p>}
+                  <p id="avatar-selection-hint" className="break-words text-sm text-gray-600 dark:text-gray-300" role="status">
                     {avatarFile ? `${avatarFile.name} selected. Select Save Changes to apply.` : 'JPEG, PNG or WebP, up to 5 MiB.'}
                   </p>
                 </div>
@@ -228,6 +239,7 @@ const EditProfile = () => {
           {currentUser && <AvatarLibrary key={libraryRevision} disabled={saving} onProfileChange={avatar => {
             setUser(previous => ({ ...previous, avatar }));
             setAvatarFile(null);
+            setAvatarError('');
             uploadConfirmation.current = null;
           }} />}
         </div>

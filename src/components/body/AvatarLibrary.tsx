@@ -54,7 +54,8 @@ export default function AvatarLibrary({ disabled, onProfileChange }: {
                 onProfileChange(result.data.profile.avatar);
             }
             setMessage(action === 'purge' ? 'Permanent deletion queued. Refresh to check its progress.' :
-                action === 'delete' ? 'Picture moved to trash.' : action === 'restore' ? 'Picture restored to your library.' : 'Profile picture updated.');
+                action === 'delete' ? 'Picture moved to trash.' : action === 'restore' ? 'Picture restored to your library.' :
+                    action === 'default' ? 'Default profile picture is now active.' : 'Selected picture is now your profile picture.');
             retry();
         } catch (error) {
             setFailure(error instanceof Error ? error.message : 'Could not update your avatar library.');
@@ -74,7 +75,11 @@ export default function AvatarLibrary({ disabled, onProfileChange }: {
                 <button type="button" className={button} disabled={disabled || busy} onClick={() => void change('default')}>Use default avatar</button>
                 {showTrash && <button type="button" className={button} disabled={busy} onClick={retry}>Refresh</button>}
             </div>
-            {message && <p role="status">{message}</p>}
+            {message && <p role="status" className={`flex items-start gap-2 rounded-md border px-3 py-2 text-sm ${
+                message.startsWith('Permanent deletion queued')
+                    ? 'border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200'
+                    : 'border-green-300 bg-green-50 text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-200'
+            }`}><span aria-hidden="true">{message.startsWith('Permanent deletion queued') ? 'ⓘ' : '✓'}</span>{message}</p>}
             <RequestFeedback error={failure || (Boolean(error) && 'Could not load your avatar library.')}
                 onRetry={error ? retry : undefined} loading={!data && 'Loading pictures…'}
                 empty={items?.length === 0 && (showTrash ? 'Trash is empty.' : 'No pictures in your library yet.')} />
