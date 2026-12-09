@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { faRotateRight } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { API_BASE_URL } from '../../config';
 import { arrayOf, decodeUser, isObject } from '../../domain';
 import { confirmAvatarDeletion } from '../../utils/alert';
@@ -24,8 +26,8 @@ const decodeLibrary = arrayOf(value => {
         purgeAfter: typeof value.purgeAfter === 'string' ? value.purgeAfter : undefined };
 });
 
-export default function AvatarLibrary({ disabled, onProfileChange }: {
-    disabled: boolean; onProfileChange: (avatar: string) => void;
+export default function AvatarLibrary({ disabled, usesDefaultAvatar, onProfileChange }: {
+    disabled: boolean; usesDefaultAvatar: boolean; onProfileChange: (avatar: string) => void;
 }) {
     const { data, error, retry } = useApiResource(endpoint, decodeLibrary, true);
     const [busy, setBusy] = useState(false);
@@ -66,14 +68,27 @@ export default function AvatarLibrary({ disabled, onProfileChange }: {
     };
 
     const button = 'rounded border border-current px-2 py-1 text-sm hover:bg-gray-100 disabled:opacity-50 dark:hover:bg-gray-800';
+    const tabButton = 'min-h-9 rounded-md px-3 text-sm font-semibold aria-pressed:bg-blue-700 aria-pressed:text-white hover:bg-gray-200 dark:hover:bg-gray-700 aria-pressed:hover:bg-blue-700 dark:aria-pressed:hover:bg-blue-700';
+    const loading = !data && !error;
     return (
         <section className="mt-4 space-y-3 rounded-lg border border-gray-300 p-4 dark:border-gray-700" aria-busy={busy}>
             <h2 className="font-semibold">Avatar library</h2>
-            <div className="flex flex-wrap gap-2">
-                <button type="button" className={button} aria-pressed={!showTrash} onClick={() => setShowTrash(false)}>Available</button>
-                <button type="button" className={button} aria-pressed={showTrash} onClick={() => setShowTrash(true)}>Trash</button>
-                <button type="button" className={button} disabled={disabled || busy} onClick={() => void change('default')}>Use default avatar</button>
-                {showTrash && <button type="button" className={button} disabled={busy} onClick={retry}>Refresh</button>}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div role="group" aria-label="Avatar library view" className="inline-flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-800">
+                    <button type="button" className={tabButton} aria-pressed={!showTrash} onClick={() => setShowTrash(false)}>Available</button>
+                    <button type="button" className={tabButton} aria-pressed={showTrash} onClick={() => setShowTrash(true)}>Trash</button>
+                </div>
+                <div className="flex items-center gap-2">
+                    <button type="button" className={`min-h-9 ${usesDefaultAvatar
+                        ? 'rounded border border-blue-700 bg-blue-700 px-2 py-1 text-sm font-semibold text-white'
+                        : button}`} disabled={disabled || busy || usesDefaultAvatar} onClick={() => void change('default')}>
+                        {usesDefaultAvatar ? 'Default avatar active' : 'Use default avatar'}
+                    </button>
+                    {showTrash && <button type="button" className={`${button} grid size-9 place-items-center`}
+                        aria-label="Refresh avatar library" title="Refresh avatar library" disabled={busy || loading} onClick={retry}>
+                        <FontAwesomeIcon icon={faRotateRight} aria-hidden="true" className={loading ? 'motion-safe:animate-spin' : undefined} />
+                    </button>}
+                </div>
             </div>
             {message && <p role="status" className={`flex items-start gap-2 rounded-md border px-3 py-2 text-sm ${
                 message.startsWith('Permanent deletion queued')

@@ -246,7 +246,7 @@ const EditProfile = () => {
             <span aria-hidden="true">{saveFeedback.kind === 'error' ? '!' : '✓'}</span>
             {saveFeedback.message}
           </p>}
-          {currentUser && <AvatarLibrary key={libraryRevision} disabled={saving} onProfileChange={avatar => {
+          {currentUser && <AvatarLibrary key={libraryRevision} disabled={saving} usesDefaultAvatar={!user.avatar} onProfileChange={avatar => {
             setUser(previous => ({ ...previous, avatar }));
             setAvatarFile(null);
             setAvatarError('');
