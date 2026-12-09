@@ -20,7 +20,7 @@ const EditProfile = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
-  const [profileMessage, setProfileMessage] = useState('');
+  const [saveFeedback, setSaveFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarError, setAvatarError] = useState('');
   const uploadConfirmation = useRef<AvatarConfirmation | null>(null);
@@ -63,6 +63,7 @@ const EditProfile = () => {
   }, [currentUser]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setSaveFeedback(null);
     const { name, value } = e.target;
     setUser(prevState => ({
       ...prevState,
@@ -74,7 +75,7 @@ const EditProfile = () => {
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = '';
     if (!file) return;
-    setProfileMessage('');
+    setSaveFeedback(null);
     uploadConfirmation.current = null;
     const selectionError = file.size > avatarMaxBytes
       ? `This image is ${(file.size / (1024 * 1024)).toFixed(2)} MiB. Choose an image up to 5 MiB.`
@@ -101,7 +102,7 @@ const EditProfile = () => {
     if (saveLock.current || !currentUser) return;
     saveLock.current = true;
     setSaving(true);
-    setProfileMessage('');
+    setSaveFeedback(null);
 
     try {
       let avatarUpload;
@@ -129,14 +130,14 @@ const EditProfile = () => {
         setAvatarFile(null);
         uploadConfirmation.current = null;
         setLibraryRevision(value => value + 1);
-        setProfileMessage('Profile saved.');
+        setSaveFeedback({ kind: 'success', message: avatarUpload ? 'Profile and new picture saved.' : 'Profile changes saved.' });
         updateSessionUser(result.data);
       } else {
         if ([400, 409].includes(response.status)) uploadConfirmation.current = null;
-        setProfileMessage(result.message || 'Could not save profile.');
+        setSaveFeedback({ kind: 'error', message: result.message || 'Could not save your profile. Try again.' });
       }
     } catch (error) {
-      setProfileMessage(errorMessage(error, 'Could not save profile. Please try again.'));
+      setSaveFeedback({ kind: 'error', message: errorMessage(error, 'Could not save your profile. Try again.') });
     } finally {
       saveLock.current = false;
       setUploading(false);
@@ -191,7 +192,6 @@ const EditProfile = () => {
       ) : (
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-3 p-4">
           <h1 className="text-2xl font-bold mt-4">Edit Profile</h1>
-          {profileMessage && <p role="status">{profileMessage}</p>}
           <form id="editProfileForm" onSubmit={handleSubmit} aria-busy={saving}>
             <fieldset disabled={saving}>
             <div className="mb-5 space-y-3">
@@ -236,10 +236,21 @@ const EditProfile = () => {
             </div>
             </fieldset>
           </form>
+          {saving && <p role="status" className="rounded-md border border-blue-300 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
+            {uploading ? 'Uploading your profile picture…' : 'Saving your profile changes…'}
+          </p>}
+          {saveFeedback && <p role={saveFeedback.kind === 'error' ? 'alert' : 'status'}
+            className={`flex items-start gap-2 rounded-md border px-3 py-2 text-sm ${saveFeedback.kind === 'error'
+              ? 'border-red-300 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200'
+              : 'border-green-300 bg-green-50 text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-200'}`}>
+            <span aria-hidden="true">{saveFeedback.kind === 'error' ? '!' : '✓'}</span>
+            {saveFeedback.message}
+          </p>}
           {currentUser && <AvatarLibrary key={libraryRevision} disabled={saving} onProfileChange={avatar => {
             setUser(previous => ({ ...previous, avatar }));
             setAvatarFile(null);
             setAvatarError('');
+            setSaveFeedback(null);
             uploadConfirmation.current = null;
           }} />}
         </div>
