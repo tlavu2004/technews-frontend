@@ -118,7 +118,7 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
                     <div className='hidden items-center gap-3 md:flex'>
                         <Link to='/welcome' className='underline'>About TechNews</Link>
                         <Link to='/login' className='rounded bg-blue-700 px-3 py-2 text-white'>Sign In</Link>
-                        <Link to='/signup' className='rounded bg-green-700 px-3 py-2 text-white'>Sign Up</Link>
+                        <Link to='/sign-up' className='rounded bg-green-700 px-3 py-2 text-white'>Sign Up</Link>
                     </div>
                 )}
                 <div className='md:hidden' ref={mobileMenu} onKeyDown={event => {
@@ -136,7 +136,7 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
                     {isOpen && (
                         <NavigationBar id='mobile-navigation' label='Mobile navigation' onNavigate={closeMenu}
                             className='absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-auto border-b bg-white p-3 shadow dark:border-gray-700 dark:bg-gray-900'
-                            items={isLoggedIn ? navItems : [...navItems, {tag:'About TechNews',to:'/welcome'}, {tag:'Sign In',to:'/login'}, {tag:'Sign Up',to:'/signup'}]} />
+                            items={isLoggedIn ? navItems : [...navItems, {tag:'About TechNews',to:'/welcome'}, {tag:'Sign In',to:'/login'}, {tag:'Sign Up',to:'/sign-up'}]} />
                     )}
                 </div>
             </div>

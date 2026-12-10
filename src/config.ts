@@ -1,10 +1,10 @@
 const configuredBase: unknown = import.meta.env.VITE_API_BASE_URL;
-export const API_BASE_URL = (typeof configuredBase === 'string' && configuredBase ? configuredBase : 'http://localhost:3000/api').replace(/\/+$/, '');
+export const API_BASE_URL = (typeof configuredBase === 'string' && configuredBase ? configuredBase : 'http://localhost:3000/api/v1').replace(/\/+$/, '');
 
 export const API_ENDPOINTS = {
     SEARCH_POSTS: `${API_BASE_URL}/posts/search`,
-    SIGNUP: `${API_BASE_URL}/auth/signup`,
-    SIGNIN: `${API_BASE_URL}/auth/signin`,
+    SIGNUP: `${API_BASE_URL}/auth/sign-up`,
+    SIGNIN: `${API_BASE_URL}/auth/sign-in`,
     USERS: `${API_BASE_URL}/users`,
     POSTS: `${API_BASE_URL}/posts`,
     COMMENTS: `${API_BASE_URL}/posts/:id/comments`,

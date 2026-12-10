@@ -6,7 +6,7 @@ const CreatePost = () => {
     const navigate = useNavigate();
 
     const handlePostSubmit = () => {
-        navigate('/mypost');
+        navigate('/my-post');
     };
 
     return (
