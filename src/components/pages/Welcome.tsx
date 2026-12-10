@@ -18,7 +18,7 @@ export default function Welcome() {
                 </p>
                 <div className='mt-8 flex flex-wrap gap-3'>
                     <Link to='/' className='rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800'>Browse the feed</Link>
-                    <Link to={user ? '/create' : '/signup'} className='rounded-lg border border-slate-400 px-5 py-3 font-semibold hover:bg-slate-200 dark:hover:bg-slate-800'>
+                    <Link to={user ? '/create' : '/sign-up'} className='rounded-lg border border-slate-400 px-5 py-3 font-semibold hover:bg-slate-200 dark:hover:bg-slate-800'>
                         {user ? 'Create a post' : 'Create an account'}
                     </Link>
                 </div>

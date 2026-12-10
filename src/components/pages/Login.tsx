@@ -50,7 +50,7 @@ const Login = () => {
             </form>
             <div className='flex flex-col items-center justify-center pt-[12px] border-t-[1px] w-full border-gray-700'>
                 <span className='text-[14px] text-center'>Forgot your password? <a href="./forgot-password" className='text-blue-500 dark:text-blue-300 underline'> Reset it</a></span>
-                <span className='text-[14px] text-center'>Not a member yet? <a href="./signup" className='text-blue-500 dark:text-blue-300 underline'> Sign up</a></span>
+                <span className='text-[14px] text-center'>Not a member yet? <a href="./sign-up" className='text-blue-500 dark:text-blue-300 underline'> Sign up</a></span>
         </div>
       </div>
       <footer className='flex flex-wrap justify-center text-[12px] justify-center gap-[10px]'>

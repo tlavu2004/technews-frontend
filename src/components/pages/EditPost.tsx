@@ -26,7 +26,7 @@ const EditPostForm = ({ id }: { id: string }) => {
             loading='Loading post…' onRetry={unavailable ? undefined : retry} /></div>;
     }
 
-    const handlePostSubmit = () => navigate('/mypost');
+    const handlePostSubmit = () => navigate('/my-post');
 
     return (
         <PostForm key={id} postId={id} initialData={initialData}

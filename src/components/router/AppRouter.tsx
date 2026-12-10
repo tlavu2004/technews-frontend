@@ -44,9 +44,9 @@ const AppRouter = () => {
                     <Route path="/" element={<Body content={<ListContentCard />} />} />
                     <Route path="/welcome" element={<Welcome />} />
                     <Route path="/create" element={<ProtectedRoute><Body content={<CreatePost />} /></ProtectedRoute>} />
-                    <Route path="/customfeed" element={<Body content={<div>Custom Feed Content</div>} />} />
-                    <Route path="/mypost" element={<ProtectedRoute><Body content={<MyPost />} /></ProtectedRoute>} />
-                    <Route path="/publicpost" element={<Body content={<div>Public Post Content</div>} />} />
+                    <Route path="/custom-feed" element={<Body content={<div>Custom Feed Content</div>} />} />
+                    <Route path="/my-post" element={<ProtectedRoute><Body content={<MyPost />} /></ProtectedRoute>} />
+                    <Route path="/public-post" element={<Body content={<div>Public Post Content</div>} />} />
                     <Route path="/explore" element={<Body content={<div>Explore Content</div>} />} />
                     <Route path="/discussion" element={<Body content={<div>Discussion Content</div>} />} />
                     <Route path="/categories" element={<Body content={<CategoryPage />}/>} />
@@ -59,7 +59,7 @@ const AppRouter = () => {
                     <Route path="/post/:id" element={<Body content={<Post />} />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/login" element={<Login />} />
-                    <Route path="/signup" element={<Signup />} />
+                    <Route path="/sign-up" element={<Signup />} />
                     <Route path="/user" element={<Body content={<User />} />} />
                     <Route path="/profile" element={<Body content={<Profile />} />} />
                     <Route path="/edit-profile" element={<ProtectedRoute><Body content={<EditProfile />} /></ProtectedRoute>} />

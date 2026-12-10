@@ -15,7 +15,7 @@ export default function Body({ content = <ListContentCard /> }: { content?: Reac
         { tag: 'Tags', icon: faTag, to: '/tags' },
         { tag: 'Categories', icon: faFolderOpen, to: '/categories' },
         ...(user ? [
-            { tag: 'My Posts', icon: faUsers, to: '/mypost' },
+            { tag: 'My Posts', icon: faUsers, to: '/my-post' },
             { tag: 'Bookmarks', icon: faBookmark, to: '/bookmarks' },
         ] : []),
         ...(staff ? [
