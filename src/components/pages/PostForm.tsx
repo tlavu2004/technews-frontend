@@ -3,6 +3,7 @@ import { dataPayload, readApi } from '../api/response';
 import { apiFetch } from '../api/client';
 import { resubmitPost } from '../api/post';
 import ModerationHistory from '../body/ModerationHistory';
+import PostImage from '../card/PostImage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
@@ -20,8 +21,13 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
     const [editRevisionId, setEditRevisionId] = useState(initialData?.revisionId ?? '');
     const [content, setContent] = useState(initialData?.content || '');
     const [thumbnail, setThumbnail] = useState<File | null>(null);
-    const [preview, setPreview] = useState(initialData?.thumbnail);
+    const [preview, setPreview] = useState<string>();
+    const [thumbnailError, setThumbnailError] = useState('');
+    const thumbnailInput = useRef<HTMLInputElement>(null);
+    const chooseThumbnail = useRef<HTMLButtonElement>(null);
+    const thumbnailSrc = thumbnail ? preview : initialData?.thumbnail;
     const [saving, setSaving] = useState(false);
+    const [resubmitting, setResubmitting] = useState(false);
     const savingLock = useRef(false);
     const [uploadCount, setUploadCount] = useState(0);
     const uploads = useRef(0);
@@ -72,9 +78,14 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
 
     const handleThumbnailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.currentTarget.files?.[0];
-        if (file) {
-            setThumbnail(file);
+        event.currentTarget.value = '';
+        if (!file) return;
+        if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
+            setThumbnailError('Choose a JPEG or PNG image.');
+            return;
         }
+        setThumbnailError('');
+        setThumbnail(file);
     };
     
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -88,7 +99,8 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
             return;
         }
         if (!postId && !thumbnail) {
-            setError('Choose a thumbnail for your post.');
+            setThumbnailError('Choose a thumbnail for your post.');
+            chooseThumbnail.current?.focus();
             return;
         }
         const submittedTags = tagsWithInput();
@@ -127,25 +139,27 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
             setNewTag('');
             setEditRevisionId(result.data.revisionId ?? '');
             if (shouldResubmit && postId) {
+                setResubmitting(true);
                 const submitted = await resubmitPost(postId, result.data.revisionId).catch(() => null);
                 if (!submitted?.success) {
                     setError(`Post saved. ${submitted?.message || 'Could not resubmit for review. Try again.'}`);
                     return;
                 }
-                await showSuccessAlert('Success', 'Post resubmitted for review.');
+                await showSuccessAlert('Post resubmitted', 'Your changes have been sent for review.');
                 onSubmit(submitted.data);
                 return;
             }
             const message = result.data.revisionId && result.data.status === 'PENDING'
                 ? result.data.isHidden ? 'Revision saved for review. The post remains hidden.' : 'Revision saved for review. The published version is still live.'
                 : result.data.status === 'PENDING' ? 'Post saved and pending review.' : `Post saved. Status: ${result.data.status}.`;
-            await showSuccessAlert('Success', message);
+            await showSuccessAlert(postId ? 'Post updated' : 'Post created', message);
             onSubmit(result.data);
         } catch {
             setError('Could not save the post. Your changes are still here. Try again.');
         } finally {
             savingLock.current = false;
             setSaving(false);
+            setResubmitting(false);
         }
     };
 
@@ -162,21 +176,40 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
             <div className='mt-5 w-full min-w-0'>
                 <form onSubmit={handleSubmit} aria-busy={saving} className='flex flex-col gap-4'>
                     <fieldset disabled={saving} className='flex min-w-0 flex-col gap-4'>
-                    <div className='relative '>
-                        <label className='group w-[240px] h-[160px] relative flex items-center justify-center overflow-hidden border border-gray-300 rounded-xl bg-gray-100 text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 cursor-pointer focus-within:ring-2 focus-within:ring-blue-500'>
-                            <input type='file' name='thumbnail' aria-label='Thumbnail' accept='image/png,image/jpeg' className='sr-only' onChange={handleThumbnailChange} />
-                            {preview ? (
-                                <img src={preview} alt='Thumbnail' className='w-full h-full object-cover' />
-                            ) : (
-                                <>
-                                    <svg width='1em' height='1em' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' className='w-5 h-5 pointer-events-none'>
-                                        <path d='M13 4.2a4 4 0 013.619 2.293c.305.036.615.076.929.12A4 4 0 0121 10.573v4.856a4 4 0 01-3.452 3.962c-1.987.275-3.836.412-5.548.412-1.712 0-3.561-.137-5.548-.412A4 4 0 013 15.43v-4.856a4 4 0 013.452-3.962 49.6 49.6 0 01.93-.12A3.998 3.998 0 0111 4.2h2zM12 9a4 4 0 100 8 4 4 0 000-8zm6 .2a1 1 0 100 2 1 1 0 000-2z' fill='currentColor' fillRule='evenodd'></path>
-                                    </svg>
-                                    <span className='ml-1.5 flex flex-row font-bold'>Thumbnail</span>
-                                </>
-                            )}
-                        </label>
-                    </div>
+                    <section aria-labelledby="thumbnail-title" className="flex flex-col gap-4 rounded-xl border border-gray-300 p-4 dark:border-gray-700 sm:flex-row sm:items-center">
+                        <div className="flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:w-60">
+                            {thumbnailSrc
+                                ? <PostImage src={thumbnailSrc} alt="Thumbnail preview" className="size-full object-cover" />
+                                : <span>No thumbnail selected</span>}
+                        </div>
+                        <div className="min-w-0 space-y-2">
+                            <h2 id="thumbnail-title" className="font-semibold">Post thumbnail</h2>
+                            <p id="thumbnail-hint" className="text-sm text-gray-600 dark:text-gray-300">
+                                {thumbnail ? 'The selected image will upload when you save.' : 'JPEG or PNG.'}
+                            </p>
+                            {thumbnail && <p role="status" className="break-all text-sm font-medium">{thumbnail.name}</p>}
+                            <input ref={thumbnailInput} type="file" name="thumbnail" accept="image/png,image/jpeg"
+                                hidden onChange={handleThumbnailChange} />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button ref={chooseThumbnail} type="button"
+                                    aria-describedby={thumbnailError ? 'thumbnail-hint thumbnail-error' : 'thumbnail-hint'}
+                                    onClick={() => thumbnailInput.current?.click()}
+                                    className="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
+                                    {thumbnail || thumbnailSrc ? 'Change thumbnail' : 'Choose thumbnail'}
+                                </button>
+                                {thumbnail && <button type="button"
+                                    onClick={() => {
+                                        setThumbnail(null);
+                                        setThumbnailError('');
+                                        chooseThumbnail.current?.focus();
+                                    }}
+                                    className="rounded-md border border-gray-400 px-3 py-2 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
+                                    {initialData?.thumbnail ? 'Keep current thumbnail' : 'Clear selection'}
+                                </button>}
+                            </div>
+                            {thumbnailError && <p id="thumbnail-error" role="alert" className="text-sm text-red-700 dark:text-red-300">{thumbnailError}</p>}
+                        </div>
+                    </section>
                     <div className='group flex flex-col items-stretch mt-6 w-full'>
                         <div className='relative flex rounded-2xl flex-row items-center h-12 px-4 overflow-hidden border-l-2 dark:text-gray-100 border-gray-700 dark:bg-gray-700 bg-gray-100 text-black hover:border-l-2 dark:hover:border-white cursor-text group-hover:text-gray-400 dark:focus-within:text-white focus-within:ring-2 focus-within:ring-blue-500 dark:focus-within:border-white'>
                             <input
@@ -268,8 +301,9 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
                     <RequestFeedback error={Boolean(categoriesResource.error) && 'Could not load categories.'} onRetry={categoriesResource.retry}
                         loading={!categoriesResource.data && 'Loading categories…'} empty={categoriesResource.data?.length === 0 && 'No categories available.'} />
                     <RequestFeedback error={error} />
-                    {(saving || uploadCount > 0) && <p role='status'>
-                        {saving ? (thumbnail ? 'Uploading thumbnail and saving post…' : 'Saving post…') : 'Uploading images…'}
+                    {(saving || uploadCount > 0) && <p role='status' className='flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200'>
+                        <span aria-hidden='true' className='size-4 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin' />
+                        {resubmitting ? 'Submitting changes for review…' : saving && thumbnail ? 'Uploading thumbnail and saving post…' : saving ? 'Saving post…' : 'Uploading images from the editor…'}
                     </p>}
                     <div className='relative mt-5 flex flex-wrap items-center justify-end gap-2'>
                         <button type='submit' disabled={saving || uploadCount > 0 || !categories.length || editorError} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>

@@ -19,6 +19,7 @@ const Dashboard = lazy(() => import('../pages/Dashboard'));
 const ReviewPosts = lazy(() => import('../pages/ReviewPosts'));
 const ManageCategories = lazy(() => import('../pages/ManageCategories'));
 const ManageAccounts = lazy(() => import('../pages/ManageAccounts'));
+const MediaSettings = lazy(() => import('../pages/MediaSettings'));
 const MyPost = lazy(() => import('../pages/MyPost'));
 const EditPost = lazy(() => import('../pages/EditPost'));
 const AccountDetails = lazy(() => import('../pages/AccountDetails'));
@@ -67,6 +68,7 @@ const AppRouter = () => {
                     <Route path="/admin/review-posts" element={<ProtectedRoute roles={['ADMIN', 'MANAGER']}><Body content={<ReviewPosts />} /></ProtectedRoute>} />
                     <Route path="/admin/manage-categories" element={<ProtectedRoute roles={['ADMIN', 'MANAGER']}><Body content={<ManageCategories />} /></ProtectedRoute>} />
                     <Route path="/admin/manage-accounts" element={<ProtectedRoute roles={['ADMIN']}><Body content={<ManageAccounts />} /></ProtectedRoute>} />
+                    <Route path="/admin/media-settings" element={<ProtectedRoute roles={['ADMIN']}><Body content={<MediaSettings />} /></ProtectedRoute>} />
                     <Route path="/admin/statistics" element={<ProtectedRoute roles={['ADMIN']}><Body content={<Statistics />} /></ProtectedRoute>} />
                     <Route path="/admin/accounts/:userId" element={<ProtectedRoute roles={['ADMIN']}><Body content={<AccountDetails />} /></ProtectedRoute>} />
                     <Route path="/edit/:id" element={<ProtectedRoute><Body content={<EditPost />} /></ProtectedRoute>} /> {/* Add route for editing posts */}

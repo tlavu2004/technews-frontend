@@ -16,8 +16,8 @@ function configureImageUpload(editor: Editor, onUploadChange: (delta: number) =>
                     const image = new FormData();
                     const file = await loader.file;
                     if (!file) throw new Error('No image selected.');
-                    image.append('upload', file);
-                    const response = await apiFetch(API_ENDPOINTS.UPLOAD_IMAGE, {
+                    image.append('image', file);
+                    const response = await apiFetch(API_ENDPOINTS.UPLOAD_POST_IMAGE, {
                         method: 'POST',
                         session: true,
                         body: image,

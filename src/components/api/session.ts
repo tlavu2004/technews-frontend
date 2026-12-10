@@ -15,6 +15,7 @@ export function getSessionUser() {
 
 export function updateSessionUser(user: User) {
     localStorage.setItem('user', JSON.stringify(user));
+    window.dispatchEvent(new Event('session-user-changed'));
 }
 
 export function saveSession({ token, user }: Session) {

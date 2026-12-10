@@ -53,10 +53,9 @@ Start each integration after its backend contract is published.
 
 ## Step 3 · Integrate signed avatar upload
 
-- [ ] After the TechNews dev contract is verified, use Moodly as a UX reference and integrate signing, direct Cloudinary upload, and confirmation in Edit Profile.
-- [ ] Validate file type and size, show upload and save progress, keep the existing avatar on failure, and retry with a fresh signature when expired.
-- [ ] Update session and UI from the backend-returned avatar URL. Verify unchanged avatar, replacement, upload failure, confirmation failure, and retry on Cloudinary dev. Thumbnail and editor image flows keep their current contracts.
-- [ ] Once the backend dev gate is met, create `feat/signed-avatar-upload` from current `main` and review the backend PR and dev contract. Use only backend-issued public upload parameters. Run typecheck, build, and Cloudinary dev E2E, then commit, push, and open **Add signed Cloudinary uploads for profile avatars**.
+- [x] Integrate signing, direct Cloudinary upload, and confirmation in Edit Profile using backend-issued public fields. Validate file type and size, show upload and save progress, and obtain a fresh signature when the previous grant expires. [PR #13](https://github.com/tlavu2004/technews-frontend/pull/13)
+- [x] Verify locally in the browser that changing the avatar updates the header and profile, a bio-only edit preserves the avatar, and the library supports reuse, trash, restore, and permanent deletion. Verify thumbnail and editor image uploads, published-versus-pending revision images, and both post image fallbacks. Typecheck, lint, and build passed.
+- [ ] Run browser E2E against the deployed TechNews backend dev environment. Verify that an upload or confirmation failure preserves the previous avatar and that retry after expiry obtains a fresh signature and updates the session.
 
 ## Step 4 · Adopt backend platform changes when needed
 

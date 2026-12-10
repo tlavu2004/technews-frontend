@@ -2,6 +2,7 @@ import { arrayOf, decodeComment, decodePost, populated, referenceId, type Commen
 import { HttpError, useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
 import ModerationHistory from '../body/ModerationHistory';
+import PostReviewActions from '../body/PostReviewActions';
 import { getSessionUser } from '../api/session';
 import { setEmergencyVisibility } from '../api/post';
 import { askForVisibilityReason } from '../../utils/alert';
@@ -9,6 +10,7 @@ import { useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import UserCard from '../card/usercard';
+import PostImage, { applyPostImageFallback } from '../card/PostImage';
 import DatePost from '../card/datepost';
 import Tag from '../card/tag';
 import ControlCard from '../card/controlcard';
@@ -113,7 +115,7 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     {' '}<Link className="underline" to={`/post/${id}`}>{post.isHidden ? 'View hidden post' : 'View published post'}</Link>
                 </p>}
                 <div className="relative rounded-xl overflow-hidden">
-                    <img src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
+                    <PostImage src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
                 </div>
                 <UserCard
                     Image={author?.profile.avatar}
@@ -125,7 +127,8 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     <DatePost Data={createdAt} PostStyle={true} />
                 </div>
                 <h1 className="break-words text-3xl font-bold">{title}</h1>
-                {post.status !== 'APPROVED' && <p role="status">{post.status}</p>}
+                {post.status !== 'APPROVED' && !(canRestore && post.status === 'PENDING') && <p role="status">{post.status}</p>}
+                {canRestore && post.status === 'PENDING' && <PostReviewActions post={post} onReviewed={retry} />}
                 {post.status === 'REJECTED' && isAuthor &&
                     <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`}>Edit and resubmit</Link>}
                 {canViewHistory && <ModerationHistory postId={id}
@@ -142,6 +145,9 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                 </div>
                 <div
                     className="main-container ck-content article-content mt-4 min-w-0 w-full overflow-x-auto"
+                    onErrorCapture={event => {
+                        if (event.target instanceof HTMLImageElement) applyPostImageFallback(event.target);
+                    }}
                     dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style'], ADD_TAGS: ['oembed'], ADD_ATTR: ['url'] }) }}
                 />
                 {!preview && !post.isHidden && <><div className="flex flex-col mt-6">
