@@ -4,6 +4,7 @@ import { lazy, Suspense } from 'react';
 import RequestFeedback from '../body/RequestFeedback';
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import Body from '../body/body';
+import Home from '../pages/Home';
 import ListContentCard from '../body/listcontentcard';
 
 const Profile = lazy(() => import('../pages/Profile'));
@@ -41,7 +42,7 @@ const AppRouter = () => {
         <Router>
             <Suspense fallback={<div className="mx-auto max-w-4xl p-4"><RequestFeedback loading="Loading page…" /></div>}>
                 <Routes>
-                    <Route path="/" element={<Body content={<ListContentCard />} />} />
+                    <Route path="/" element={<Home />} />
                     <Route path="/welcome" element={<Welcome />} />
                     <Route path="/create" element={<ProtectedRoute><Body content={<CreatePost />} /></ProtectedRoute>} />
                     <Route path="/custom-feed" element={<Body content={<div>Custom Feed Content</div>} />} />

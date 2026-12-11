@@ -2,6 +2,11 @@
 
 Check an item when its acceptance criteria have been verified. Leave planned or partially delivered work unchecked.
 
+## News Feed verification
+
+- [x] Local Edge with Vite, NestJS and an isolated Docker MongoDB database with 23 seeded posts verified automatic cursor loading, unique cards, exhaustion, a simulated continuation failure and retry, Back restoring loaded pages and scroll, an empty filter, and cancellation when filters changed during a pending request. The browser also smoke-tested Most Viewed, Bookmarks, My Posts and Review Posts against offset pagination. Media used fixture images. Typecheck, lint and build passed.
+
+
 ## Step 0 · Record the baseline
 
 - [x] Record frontend work and backend dependencies in a repository-specific checklist.

@@ -163,6 +163,11 @@ export const decodePostList = (value: JsonObject) => ({
   data: arrayOf(decodePost)(value.data), totalItems: number(value.totalItems),
 });
 
+export const decodeFeedPage = (value: JsonObject) => ({
+  data: arrayOf(decodePost)(value.data),
+  nextCursor: value.nextCursor === null ? null : string(value.nextCursor),
+});
+
 export function decodeAccounts(value: JsonObject) {
   const pagination = object(value.pagination);
   return { data: arrayOf(decodeUser)(value.data), pagination: {
