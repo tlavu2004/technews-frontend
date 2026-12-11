@@ -54,6 +54,7 @@ Start each integration after its backend contract is published.
 
 - [x] Integrate signing, direct Cloudinary upload, and confirmation in Edit Profile using backend-issued public fields. Validate file type and size, show upload and save progress, and obtain a fresh signature when the previous grant expires. [PR #13](https://github.com/tlavu2004/technews-frontend/pull/13)
 - [x] Verify locally in the browser that changing the avatar updates the header and profile, a bio-only edit preserves the avatar, and the library supports reuse, trash, restore, and permanent deletion. Verify thumbnail and editor image uploads, published-versus-pending revision images, and both post image fallbacks. Typecheck, lint, and build passed.
+- [x] Local Edge E2E with isolated MongoDB and real Cloudinary verified that blocking upload or confirmation preserves the saved avatar. A retry before expiry reused the same upload after blocked confirmation. Advancing the browser clock past the grant expiry triggered a new signature and upload, and the saved avatar persisted after reload.
 - [ ] Run browser E2E against the deployed TechNews backend dev environment. Verify that an upload or confirmation failure preserves the previous avatar and that retry after expiry obtains a fresh signature and updates the session.
 
 ## Step 4 · Adopt backend platform changes when needed
