@@ -5,9 +5,9 @@ interface ListProps {
   width?: string; selectionMode?: boolean; onPostSelect?: (id: string) => void;
   onDelete?: (id: string, title: string) => void; selectedPosts?: string[]; authorId?: string | null;
   isEditable?: boolean; status?: StatusSelection; showStatus?: boolean; reviewMode?: boolean;
-  isBookmarked?: boolean; reloadVersion?: number; hiddenOnly?: boolean;
+  isBookmarked?: boolean; reloadVersion?: number; hiddenOnly?: boolean; feedKey?: string;
 }
-import React from 'react';
+import { useEffect, useRef } from 'react';
 import ContentCard from '../card/contentcard';
 import Filter from '../form/Filter';
 import useFetchPosts from '../hook/useFetchPosts';
@@ -15,8 +15,8 @@ import RequestFeedback from './RequestFeedback';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 
-const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0, hiddenOnly = false }: ListProps) => {
-  const { data, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry } = useFetchPosts(1, {
+const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0, hiddenOnly = false, feedKey }: ListProps) => {
+  const { data, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, cursorMode, filters } = useFetchPosts(1, {
     sortField: 'createdAt',
     sortType: 'desc',
     startDate: '',
@@ -24,11 +24,22 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
     selectedTags: [],
     selectedCategories: [],
     searchQuery: '',
-  }, authorId, status, isBookmarked, reviewMode, reloadVersion, isEditable, hiddenOnly);
+  }, authorId, status, isBookmarked, reviewMode, reloadVersion, isEditable, hiddenOnly, feedKey);
+  const sentinel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!cursorMode || loading || loadingMore || error || !hasMore || !sentinel.current ||
+        typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMore();
+    }, { rootMargin: '200px' });
+    observer.observe(sentinel.current);
+    return () => observer.disconnect();
+  }, [cursorMode, loading, loadingMore, error, hasMore, loadMore]);
 
   return (
     <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 p-4 sm:px-6 ${width}`}>
-      <Filter onApplyFilters={applyFilters} />
+      <Filter initialFilters={filters} onApplyFilters={applyFilters} />
       <div className='grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3' aria-busy={loading || loadingMore}>
         {data.map((da, index) => (
           <ContentCard
@@ -59,6 +70,10 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
       </div>
       <RequestFeedback error={error && 'Could not load posts.'} onRetry={retry}
         loading={loading && 'Loading posts…'} empty={!loading && !loadingMore && data.length === 0 && 'No posts found.'} />
+      {cursorMode && <div ref={sentinel} aria-hidden='true' />}
+      {cursorMode && !loading && !error && !hasMore && data.length > 0 && (
+        <p role='status' className='text-center'>You’re caught up.</p>
+      )}
       {hasMore && !loading && !error && (
         <button
           className='bg-blue-700 text-white px-4 py-2 rounded mt-4 self-center flex items-center'

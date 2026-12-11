@@ -13,16 +13,24 @@ const Select = lazy(async () => {
   return { default: MultiSelect<FilterOption, true> };
 });
 
-const Filter = ({ onApplyFilters }: { onApplyFilters: (filters: PostFilters) => void }) => {
+const filterLabels = (filters: PostFilters) => [
+  filters.searchQuery,
+  ...filters.selectedTags.map(tag => tag.label),
+  ...filters.selectedCategories.map(category => category.label),
+  filters.startDate, filters.endDate,
+  filters.sortField === 'views' ? 'Most viewed' : filters.sortType === 'asc' ? 'Oldest first' : '',
+].filter(Boolean);
+
+const Filter = ({ initialFilters, onApplyFilters }: { initialFilters: PostFilters; onApplyFilters: (filters: PostFilters) => void }) => {
   const [optionsRequested, setOptionsRequested] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [sortField, setSortField] = useState<'createdAt' | 'views' | 'oldest'>('createdAt');
-  const [activeFilters, setActiveFilters] = useState<string[]>([]);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [selectedTags, setSelectedTags] = useState<readonly FilterOption[]>([]);
-  const [selectedCategories, setSelectedCategories] = useState<readonly FilterOption[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [sortField, setSortField] = useState<'createdAt' | 'views' | 'oldest'>(initialFilters.sortType === 'asc' ? 'oldest' : initialFilters.sortField);
+  const [activeFilters, setActiveFilters] = useState(() => filterLabels(initialFilters));
+  const [startDate, setStartDate] = useState(initialFilters.startDate);
+  const [endDate, setEndDate] = useState(initialFilters.endDate);
+  const [selectedTags, setSelectedTags] = useState(initialFilters.selectedTags);
+  const [selectedCategories, setSelectedCategories] = useState(initialFilters.selectedCategories);
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
   const [optionRevision, setOptionRevision] = useState(0);
   const [optionError, setOptionError] = useState(false);
   const [optionLoading, setOptionLoading] = useState(true);
@@ -53,23 +61,17 @@ const Filter = ({ onApplyFilters }: { onApplyFilters: (filters: PostFilters) => 
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const search = searchQuery.trim();
-    onApplyFilters({
+    const filters: PostFilters = {
       sortField: sortField === 'oldest' ? 'createdAt' : sortField,
       sortType: sortField === 'oldest' ? 'asc' : 'desc',
       startDate,
       endDate,
       selectedTags,
       selectedCategories,
-      searchQuery: search,
-    });
-    setActiveFilters([
-      ...(search ? [search] : []),
-      ...selectedTags.map(tag => tag.label),
-      ...selectedCategories.map(category => category.label),
-      ...([startDate, endDate].filter(Boolean)),
-      ...(sortField === 'views' ? ['Most viewed'] : sortField === 'oldest' ? ['Oldest first'] : []),
-    ]);
+      searchQuery: searchQuery.trim(),
+    };
+    onApplyFilters(filters);
+    setActiveFilters(filterLabels(filters));
     setIsDropdownOpen(false);
   };
 
