@@ -6,7 +6,7 @@ Check an item when its acceptance criteria have been verified. Leave planned or 
 
 - [x] Record frontend work and backend dependencies in a repository-specific checklist.
 - [x] Integrate session expiry, authenticated post access, password change/reset, and sanitized article rendering. [PR #2](https://github.com/tlavu2004/technews-frontend/pull/2)
-- [x] Deliver author publishing and deletion, moderation actions and preview, and account access controls. Ordinary authors editing an approved post currently return it to `PENDING`. [Role-based verification](../verification/ROLE_BASED_WORKFLOW_VERIFICATION.md)
+- [x] Deliver author publishing and deletion, moderation actions and preview, and account access controls. The linked report records the original workflow before published revisions were introduced. [Role-based verification](../verification/ROLE_BASED_WORKFLOW_VERIFICATION.md)
 - [x] Verify comment permissions, recipient notifications, and category and tag access by role. [Role-based verification](../verification/ROLE_BASED_WORKFLOW_VERIFICATION.md)
 - [x] Verify the existing avatar, thumbnail, and inline image flows with Cloudinary dev, and reset delivery through a real Gmail inbox. [Verification record](../verification/ROLE_BASED_WORKFLOW_VERIFICATION.md) · [PR #2](https://github.com/tlavu2004/technews-frontend/pull/2)
 - [x] Deliver avatar fallback and the guest welcome page. [Role-based verification](../verification/ROLE_BASED_WORKFLOW_VERIFICATION.md)
@@ -15,13 +15,12 @@ Check an item when its acceptance criteria have been verified. Leave planned or 
 
 ## Step 1 · Update docs and prepare frontend handoff 2
 
-- [ ] Reconcile frontend routes, TypeScript source links, and verification evidence with the refreshed backend baseline.
-- [ ] Record accepted backend dev contracts and cross-repo E2E evidence for frontend handoff 2 as each feature becomes ready.
-- [ ] Link each behavior-changing backend PR to the published states, role permissions, endpoints, example responses, and test results before integrating it.
+- [x] Document current frontend routes, setup, and verified local flows. [Frontend handoff 2](../../README.md#frontend-handoff-2)
+- [x] Link the current API contracts and distinguish local browser and API-client evidence from deployed dev acceptance. [Backend handoff](https://github.com/tlavu2004/technews-backend/blob/main/docs/handoff/FRONTEND_INTEGRATION.md)
 
 ## Step 2A · Fix follow notifications and the unread bell
 
-The Follow button uses the shared toggle API client. The bell currently fetches the notification list on navigation, window focus, and an internal event.
+The Follow button uses the shared toggle API client. The bell loads the unread count and refreshes it on SSE signals, navigation, window focus, and read actions. The dropdown and inbox load the notification list.
 
 - [x] Consolidate frontend follow calls around the existing follow API and remove the unused notification write. Edge E2E with two regular accounts and a local NestJS and MongoDB instance verified that the recipient received one notification on follow and no new notification on unfollow.
 - [x] After the backend publishes unread-count and mark-as-read APIs, use the count API for the bell and update the badge after read actions. Keep the notification list for the inbox. PR #8. Browser Network confirmed the dedicated count request and the author verified the badge decrease after marking a notification read.
@@ -61,4 +60,4 @@ Start each integration after its backend contract is published.
 
 - [x] Adopt `/api/v1` through the shared API base URL and document the environment override. Local smoke testing loaded the Vite configuration and used the frontend API client against NestJS and MongoDB to verify sign-up, sign-in, post creation, approval and public reading, follow notifications, SSE, unread count and marking as read. Thumbnail and inline multipart uploads used a mocked Cloudinary provider. Avatar signing request validation reached v1. Typecheck, lint, and build passed. [PR #14](https://github.com/tlavu2004/technews-frontend/pull/14)
 - [x] Smoke-test the frontend API client against the refactored NestJS backend and an isolated local MongoDB database. Re-ran the smoke test after moving feature files into role-specific directories. Verified sign-up, sign-in, role restrictions, public post visibility while a revision is pending, follow notifications, SSE, and unread counts before and after marking a notification read. Thumbnail and inline uploads used a mocked Cloudinary provider. Signed avatar upload and profile confirmation used real Cloudinary. Typecheck, lint, and build passed.
-- [ ] Add a Neo4j-backed frontend feature only after a concrete graph use case and public API contract are approved.
+- [ ] Deferred beyond handoff 2. Add a Neo4j-backed frontend feature after a concrete graph use case and public API contract are approved.
