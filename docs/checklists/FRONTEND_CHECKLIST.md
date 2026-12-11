@@ -62,3 +62,32 @@ Start each integration after its backend contract is published.
 - [x] Adopt `/api/v1` through the shared API base URL and document the environment override. Local smoke testing loaded the Vite configuration and used the frontend API client against NestJS and MongoDB to verify sign-up, sign-in, post creation, approval and public reading, follow notifications, SSE, unread count and marking as read. Thumbnail and inline multipart uploads used a mocked Cloudinary provider. Avatar signing request validation reached v1. Typecheck, lint, and build passed. [PR #14](https://github.com/tlavu2004/technews-frontend/pull/14)
 - [x] Smoke-test the frontend API client against the refactored NestJS backend and an isolated local MongoDB database. Re-ran the smoke test after moving feature files into role-specific directories. Verified sign-up, sign-in, role restrictions, public post visibility while a revision is pending, follow notifications, SSE, and unread counts before and after marking a notification read. Thumbnail and inline uploads used a mocked Cloudinary provider. Signed avatar upload and profile confirmation used real Cloudinary. Typecheck, lint, and build passed.
 - [ ] Deferred beyond handoff 2. Add a Neo4j-backed frontend feature after a concrete graph use case and public API contract are approved.
+
+## Step 5 · Backlog sau MVP
+
+Mốc bàn giao local là BE #21 và FE #16. Nghiệm thu signed avatar trên dev đã triển khai vẫn theo Step 3.
+
+### Cặp PR đề xuất đầu tiên · News Feed
+
+- [ ] `feat/news-feed-infinite-scroll` · Feed ở route `/` đang dùng `ListContentCard` và nút Load More. Sau khi BE công bố hợp đồng cursor, tự tải trang tiếp ở feed mới nhất, chỉ giữ một request tải tiếp đang chạy và chống trùng theo ID. Giữ nút tải thủ công làm phương án dự phòng. [Checklist BE](https://github.com/tlavu2004/technews-backend/blob/main/docs/checklists/BACKEND_CHECKLIST.md)
+- [ ] Chốt việc giữ bộ lọc, các trang đã tải và vị trí cuộn khi Back từ bài viết trong cùng phiên điều hướng. Khi đổi bộ lọc hoặc làm mới feed, bắt đầu từ đầu. Đề xuất giữ cách tải hiện tại ở chế độ theo lượt xem và các danh sách dùng chung.
+- [ ] Kiểm tra trình duyệt với feed rỗng, nhiều trang, cuộn nhanh, lỗi tải tiếp và retry, hết dữ liệu, thay bộ lọc trong lúc tải và Back từ chi tiết. Kiểm tra bookmarks, My Posts và hàng chờ duyệt vẫn dùng được.
+
+### Sau cặp PR đầu tiên
+
+- [ ] Review Posts và thông tin bài. Thẻ hiện có link tiêu đề và link preview riêng, còn màn đọc có `PostReviewActions`. Mở preview khi click vùng nội dung thẻ và hỗ trợ mở bằng bàn phím, giữ thao tác trên các nút riêng. Chốt quyền, bản gửi hoặc revision được duyệt và vị trí Approve/Reject khi đọc hoặc chỉnh sửa. Đề xuất đặt Approve/Reject ngay trên màn chỉnh sửa cho reviewer đủ quyền. Gọn cụm Reject, làm rõ hover/focus và kiểm tra lý do từ chối cùng lỗi 409 khi dữ liệu cũ. `datepost.tsx` đang hardcode “14m read time” và “From DevsNoob”. Đề xuất ước tính từ văn bản thực của bài, dùng nguồn khi có dữ liệu và hiển thị ngày đủ năm. Chốt cách tính và trường nguồn trước khi hiển thị.
+- [ ] Theme, editor và form. Header hiện lưu `darkMode` dạng enabled/disabled. Đề xuất giữ lựa chọn cũ, lưu Light/Dark/System và quan sát đổi theme hệ điều hành khi chọn System. Kiểm tra toolbar, menu, hộp thoại, editor và bài đã xuất bản ở cả hai theme. Dùng nền dịu và đủ tương phản cho Post Title. Rà lại thông báo “Uploading thumbnail and saving post…” và phản hồi đang gửi, thành công, lỗi. Form hiện dùng một request multipart cho thumbnail và bài, nên dùng trạng thái chung cho request này và trạng thái riêng cho upload ảnh editor.
+- [ ] Popover và nhận diện. Kiểm kê bell, menu mobile, bộ lọc và gợi ý tag để thống nhất click ngoài, Escape và trả focus theo loại điều khiển. Kiểm tra bàn phím và click trong nội dung. Đổi tiêu đề “Vite + React”, favicon Vite và kiểm tra logo TechNews.
+- [ ] Tags và Categories. Các trang danh sách đã có trạng thái rỗng. Ưu tiên kiểm tra tìm và chọn trong lọc feed và form viết, sau đó đến danh sách duyệt taxonomy. Kiểm tra tìm kiếm, clear bộ lọc, không có kết quả và phân biệt với lỗi tải.
+- [ ] Danh sách dài. Thêm đóng/mở cho moderation history, avatar library và lịch sử Media settings. Kiểm tra bàn phím và trạng thái rỗng, chỉ tích hợp phân trang ở danh sách có nhu cầu và hợp đồng BE đã chốt.
+- [ ] Bình luận. Kiểm tra hai tài khoản và các vai trò được phép đọc, tạo, sửa, xóa, kể cả bài bị ẩn hoặc đang duyệt. Đối chiếu số bình luận, thông báo của tác giả và badge. Ghi bước tái hiện cho lỗi xác nhận được.
+- [ ] Thông báo kiểm duyệt và xóa thông báo. Sau khi chốt chính sách và API, kiểm tra nội dung, lý do, đích đến và cách badge cập nhật. Bao phủ quyền người nhận và lỗi khi đích đã mất quyền truy cập.
+- [ ] Tích hợp kỹ thuật sau khi chốt hợp đồng. Chuyển News Feed rồi chi tiết + bình luận sang GraphQL với hành vi đọc tương đương. Tích hợp kết quả Elasticsearch khi có bộ dữ liệu đối chiếu. Neo4j, Reputation, chỉnh sửa cộng đồng và đổi thưởng chờ quyết định nghiệp vụ và hợp đồng tương ứng.
+
+### Quy trình cho từng đợt triển khai
+
+1. Chốt phạm vi và các quyết định nghiệp vụ trước khi sửa code. Kiểm tra working tree, cập nhật `main` bằng fast-forward rồi tạo nhánh từ `main` mới nhất với tiền tố `feat/`, `fix/`, `refactor/` hoặc `docs/`. Dùng cùng tên nhánh nếu đợt có hai repo.
+2. Triển khai BE trước nếu FE phụ thuộc hợp đồng mới. Ghi endpoint, payload, quyền, mã lỗi và hành vi. FE dùng API base URL tập trung. Giữ `.env` thật ngoài Git và secret ở BE. Giữ `*.module.ts` tại gốc feature BE và nhóm file theo vai trò. Tái sử dụng code hiện có và chia commit theo nội dung dễ review.
+3. Chạy `npm run build` và `npm test` ở BE, `npm run typecheck`, `npm run lint` và `npm run build` ở FE. Smoke test luồng ảnh hưởng và kiểm tra thay đổi UI trên trình duyệt. Ghi môi trường, dữ liệu thử, dịch vụ thật hoặc giả lập. Chỉ tick mục đã xác minh.
+4. Commit theo Conventional Commits có scope, ký GPG và xác minh chữ ký trước khi push. Mở draft PR vào `main`, liên kết hai PR nếu có. Gửi link, phần cần review, cách test thủ công, kết quả xác minh và phần còn mở.
+5. Chờ xác nhận merge và kiểm tra HEAD trùng commit đã review. Merge BE trước nếu FE phụ thuộc BE. Dùng merge commit với tiêu đề `Tên PR (#xx)` để giữ commit đã ký. Sau merge, về `main`, pull fast-forward, xác nhận commit PR đã vào `main`, xóa đúng nhánh đã merge ở local và remote, chạy `git fetch --prune origin`, kiểm tra working tree sạch và `main` đồng bộ. Chờ chốt ưu tiên tiếp theo.
