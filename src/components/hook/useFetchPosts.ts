@@ -185,7 +185,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     setRevision(value => value + 1);
   };
 
-  return { data, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, cursorMode, filters };
+  return { data, page, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, cursorMode, filters };
 };
 
 export default useFetchPosts;
