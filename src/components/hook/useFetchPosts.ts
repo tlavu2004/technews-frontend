@@ -46,7 +46,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     setError(false);
   }
 
-  const cursorMode = feedKey !== undefined && filters.sortField === 'createdAt' && filters.sortType === 'desc';
+  const cursorMode = feedKey !== undefined && filters.sortField === 'createdAt';
 
   useLayoutEffect(() => {
     if (restored) window.scrollTo(0, restored.scroll);
@@ -149,7 +149,10 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
   };
 
   const applyFilters = (newFilters: PostFilters) => {
-    if (feedKey !== undefined && lastFeed?.key === feedKey) lastFeed = undefined;
+    if (feedKey !== undefined) {
+      if (lastFeed?.key === feedKey) lastFeed = undefined;
+      window.scrollTo(0, 0);
+    }
     requestedCursor.current = null;
     nextCursor.current = null;
     loadingNext.current = false;

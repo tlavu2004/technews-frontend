@@ -9,6 +9,8 @@ Check an item when its acceptance criteria have been verified. Leave planned or 
 
 - [x] Edge with 19 local public posts verified the initial nine wait for Load More, then the next nine load on click and the final post loads on scroll.
 
+- [x] Edge verified that both Most Recent and Oldest First wait for Load More after nine posts and then load automatically. Most Viewed stayed manual. Search and Filter stayed below the header on desktop and scrolled with the feed on mobile. The dropdown aligned with its trigger at both widths and the applied filters remained readable.
+
 ## Step 0 · Record the baseline
 
 - [x] Record frontend work and backend dependencies in a repository-specific checklist.
