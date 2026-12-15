@@ -170,27 +170,38 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
             <FontAwesomeIcon icon={isDropdownOpen ? faChevronUp : faChevronDown} className='ml-2' />
           </button>
           {isDropdownOpen && (
-            <div id='post-filters' className='post-filter absolute right-0 top-full z-50 mt-2 w-full max-w-xs rounded-lg border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-600 dark:bg-gray-800 dark:text-white'>
+            <div id='post-filters' className='post-filter absolute right-0 top-full z-50 mt-2 w-full max-w-sm rounded-lg border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-600 dark:bg-gray-800 dark:text-white'>
               <div className='flex flex-col gap-4'>
                 <div className='flex flex-col gap-[10px]'>
-                  <select aria-label="Sort posts" onChange={event => {
+                  <label htmlFor="post-sort" className="text-sm font-medium">Sort by</label>
+                  <select id="post-sort" onChange={event => {
                     const value = event.currentTarget.value;
                     if (value === 'createdAt' || value === 'views' || value === 'oldest') setSortField(value);
                   }} value={sortField} className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600'>
                     <option value="createdAt">Most Recent</option>
                     <option value="views">Most Viewed</option>
-                    <option value="oldest">Oldest</option>
+                    <option value="oldest">Oldest First</option>
                   </select>
-                  <div className='flex flex-col gap-[10px]'>
-                    <label className='text-gray-700 dark:text-gray-300'>Start Date</label>
-                    <input type="date" onChange={(e) => setStartDate(e.target.value)} value={startDate} max={endDate || undefined} aria-label="Start date" className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600' />
-                    <label className='text-gray-700 dark:text-gray-300'>End Date</label>
-                    <input type="date" onChange={(e) => setEndDate(e.target.value)} value={endDate} min={startDate || undefined} aria-label="End date" className='p-2 border rounded dark:bg-gray-700 dark:border-gray-600' />
-                  </div>
+                  <fieldset>
+                    <legend className='mb-2 text-sm font-medium'>Date range</legend>
+                    <div className='grid grid-cols-2 gap-2'>
+                      <label className='grid min-w-0 gap-1 text-sm text-gray-700 dark:text-gray-300'>
+                        Start date
+                        <input type='date' onChange={event => setStartDate(event.target.value)} value={startDate}
+                          max={endDate || undefined} className='w-full min-w-0 rounded border p-2 dark:border-gray-600 dark:bg-gray-700' />
+                      </label>
+                      <label className='grid min-w-0 gap-1 text-sm text-gray-700 dark:text-gray-300'>
+                        End date
+                        <input type='date' onChange={event => setEndDate(event.target.value)} value={endDate}
+                          min={startDate || undefined} className='w-full min-w-0 rounded border p-2 dark:border-gray-600 dark:bg-gray-700' />
+                      </label>
+                    </div>
+                  </fieldset>
                   <Suspense fallback={<p role="status">Loading tag and category filters…</p>}>
+                    <label htmlFor="post-tags" className="text-sm font-medium">Tags</label>
                     <Select
                       isMulti
-                      aria-label="Filter by tags"
+                      inputId="post-tags"
                       options={tagOptions}
                       onChange={setSelectedTags}
                       value={selectedTags}
@@ -198,9 +209,10 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
                       styles={customStyles}
                       className='w-full'
                     />
+                    <label htmlFor="post-categories" className="text-sm font-medium">Categories</label>
                     <Select
                       isMulti
-                      aria-label="Filter by categories"
+                      inputId="post-categories"
                       options={categoryOptions}
                       onChange={setSelectedCategories}
                       value={selectedCategories}
@@ -213,7 +225,7 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
                 {optionLoading && <p role='status'>Loading filters…</p>}
                 {optionError && <div><p role='alert'>Could not load tags and categories.</p>
                   <button type='button' className='underline' onClick={() => setOptionRevision(value => value + 1)}>Retry filter options</button></div>}
-                <button type="submit" className='bg-blue-700 text-white px-4 py-2 rounded mt-4 self-center'>
+                <button type="submit" className='w-full rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'>
                   Apply Filters
                 </button>
               </div>
