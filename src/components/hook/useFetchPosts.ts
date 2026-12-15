@@ -15,14 +15,15 @@ import { API_ENDPOINTS } from '../../config';
 
 type FeedSnapshot = {
   key: string; data: Post[]; page: number; filters: PostFilters;
-  hasMore: boolean; nextCursor: string | null; scroll: number;
+  pageSize: number; hasMore: boolean; nextCursor: string | null; scroll: number;
 };
 
 // Only retain the last feed entry in this tab. A reload starts a new feed.
 let lastFeed: FeedSnapshot | undefined;
 
-const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false, hiddenOnly = false, feedKey?: string) => {
-  const [restored] = useState(() => lastFeed?.key === feedKey ? lastFeed : undefined);
+const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false, hiddenOnly = false, feedKey?: string, pageSize = 9) => {
+  const [snapshot] = useState(() => lastFeed?.key === feedKey ? lastFeed : undefined);
+  const [restored] = useState(() => snapshot?.pageSize === pageSize ? snapshot : undefined);
   const [data, setData] = useState<Post[]>(restored?.data ?? []);
   const [loading, setLoading] = useState(!restored);
   const [page, setPage] = useState(restored?.page ?? initialPage);
@@ -31,10 +32,20 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
   const requestedCursor = useRef<string | null>(null);
   const loadingNext = useRef(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [filters, setFilters] = useState(restored?.filters ?? initialFilters);
+  const [filters, setFilters] = useState(snapshot?.filters ?? initialFilters);
   const [error, setError] = useState(false);
 
   const [revision, setRevision] = useState(0);
+  const [previousPageSize, setPreviousPageSize] = useState(pageSize);
+  if (previousPageSize !== pageSize) {
+    setPreviousPageSize(pageSize);
+    setRevision(value => value + 1);
+    setPage(initialPage);
+    setData([]);
+    setLoading(true);
+    setLoadingMore(false);
+    setError(false);
+  }
   const queryKey = JSON.stringify([status, reloadVersion, hiddenOnly]);
   const [previousQueryKey, setPreviousQueryKey] = useState(queryKey);
 
@@ -49,17 +60,27 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
   const cursorMode = feedKey !== undefined && filters.sortField === 'createdAt';
 
   useLayoutEffect(() => {
-    if (restored) window.scrollTo(0, restored.scroll);
-  }, [restored]);
+    if (restored?.pageSize === pageSize) window.scrollTo(0, restored.scroll);
+  }, [restored, pageSize]);
+
+  const previousSize = useRef(pageSize);
+  useLayoutEffect(() => {
+    if (previousSize.current === pageSize) return;
+    previousSize.current = pageSize;
+    requestedCursor.current = null;
+    nextCursor.current = null;
+    loadingNext.current = false;
+    window.scrollTo(0, 0);
+  }, [pageSize]);
 
   useLayoutEffect(() => {
     if (feedKey === undefined || loading || loadingMore || error) return;
-    const snapshot = { key: feedKey, data, page, filters, hasMore, nextCursor: nextCursor.current, scroll: window.scrollY };
+    const snapshot = { key: feedKey, data, page, pageSize, filters, hasMore, nextCursor: nextCursor.current, scroll: window.scrollY };
     lastFeed = snapshot;
     const saveScroll = () => { snapshot.scroll = window.scrollY; };
     window.addEventListener('scroll', saveScroll, { passive: true });
     return () => window.removeEventListener('scroll', saveScroll);
-  }, [feedKey, data, page, filters, hasMore, loading, loadingMore, error]);
+  }, [feedKey, data, page, pageSize, filters, hasMore, loading, loadingMore, error]);
 
   useEffect(() => {
     if (restored && revision === 0 && page === restored.page && filters === restored.filters) return;
@@ -92,7 +113,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
 
       try {
         const pagination = cursorMode ? `cursor=${encodeURIComponent(requestedCursor.current ?? '')}` : `page=${page}`;
-        const response = await apiFetch(`${API_ENDPOINTS.SEARCH_POSTS}?size=9&${pagination}&sortField=${sortField}&sortType=${sortType}`, {
+        const response = await apiFetch(`${API_ENDPOINTS.SEARCH_POSTS}?size=${pageSize}&${pagination}&sortField=${sortField}&sortType=${sortType}`, {
           method: 'POST',
           signal,
           session: Boolean(authorId || isBookmarked || reviewMode),
@@ -138,7 +159,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     };
     fetchPosts();
     return () => controller.abort();
-  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion, workingCopies, hiddenOnly, cursorMode, feedKey, restored]);
+  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion, workingCopies, hiddenOnly, cursorMode, feedKey, pageSize, restored]);
 
   const loadMore = () => {
     if (loading || loadingNext.current || error || !hasMore) return;

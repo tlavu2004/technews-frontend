@@ -5,7 +5,7 @@ interface ListProps {
   width?: string; selectionMode?: boolean; onPostSelect?: (id: string) => void;
   onDelete?: (id: string, title: string) => void; selectedPosts?: string[]; authorId?: string | null;
   isEditable?: boolean; status?: StatusSelection; showStatus?: boolean; reviewMode?: boolean;
-  isBookmarked?: boolean; reloadVersion?: number; hiddenOnly?: boolean; feedKey?: string;
+  isBookmarked?: boolean; reloadVersion?: number; hiddenOnly?: boolean; feedKey?: string; pageSize?: number;
 }
 import { useEffect, useRef } from 'react';
 import ContentCard from '../card/contentcard';
@@ -15,7 +15,7 @@ import RequestFeedback from './RequestFeedback';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 
-const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0, hiddenOnly = false, feedKey }: ListProps) => {
+const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0, hiddenOnly = false, feedKey, pageSize }: ListProps) => {
   const { data, page, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, filters } = useFetchPosts(1, {
     sortField: 'createdAt',
     sortType: 'desc',
@@ -24,7 +24,7 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
     selectedTags: [],
     selectedCategories: [],
     searchQuery: '',
-  }, authorId, status, isBookmarked, reviewMode, reloadVersion, isEditable, hiddenOnly, feedKey);
+  }, authorId, status, isBookmarked, reviewMode, reloadVersion, isEditable, hiddenOnly, feedKey, pageSize);
   const sentinel = useRef<HTMLDivElement>(null);
 
   const isFeed = feedKey !== undefined;

@@ -11,6 +11,8 @@ Check an item when its acceptance criteria have been verified. Leave planned or 
 
 - [x] Edge verified that both Most Recent and Oldest First wait for Load More after nine posts and then load automatically. Most Viewed now follows the same loading flow and uses offset pagination. Edge verified all 19 posts load at both 376 px and 1440 px, with Search and Filter staying below the header. The dropdown aligned with its trigger at both widths and the applied filters remained readable.
 
+- [x] Edge verified three full rows before Load More at 376, 1117, and 1440 px, subsequent pages through exhaustion, and that resizing across breakpoints restarts pagination with the current sort.
+
 ## Step 0 · Record the baseline
 
 - [x] Record frontend work and backend dependencies in a repository-specific checklist.
