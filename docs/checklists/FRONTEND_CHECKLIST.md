@@ -2,6 +2,17 @@
 
 Check an item when its acceptance criteria have been verified. Leave planned or partially delivered work unchecked.
 
+## News Feed verification
+
+- [x] Local Edge with Vite, NestJS and an isolated Docker MongoDB database with 23 seeded posts verified automatic cursor loading, unique cards, exhaustion, a simulated continuation failure and retry, Back restoring loaded pages and scroll, an empty filter, and cancellation when filters changed during a pending request. The browser also smoke-tested Most Viewed, Bookmarks, My Posts and Review Posts against offset pagination. Media used fixture images. Typecheck, lint and build passed.
+
+
+- [x] Edge with 19 local public posts verified the initial nine wait for Load More, then the next nine load on click and the final post loads on scroll.
+
+- [x] Edge verified that both Most Recent and Oldest First wait for Load More after nine posts and then load automatically. Most Viewed now follows the same loading flow and uses offset pagination. Edge verified all 19 posts load at both 376 px and 1440 px, with Search and Filter staying below the header. The dropdown aligned with its trigger at both widths and the applied filters remained readable.
+
+- [x] Edge verified three full rows before Load More at 376, 1117, and 1440 px, subsequent pages through exhaustion, and that resizing across breakpoints restarts pagination with the current sort.
+
 ## Step 0 · Record the baseline
 
 - [x] Record frontend work and backend dependencies in a repository-specific checklist.
@@ -67,11 +78,24 @@ Start each integration after its backend contract is published.
 
 Mốc bàn giao local là BE #21 và FE #16. Nghiệm thu signed avatar trên dev đã triển khai vẫn theo Step 3.
 
-### Cặp PR đề xuất đầu tiên · News Feed
+### News Feed · [BE #22](https://github.com/tlavu2004/technews-backend/pull/22) và [FE #17](https://github.com/tlavu2004/technews-frontend/pull/17)
 
-- [ ] `feat/news-feed-infinite-scroll` · Feed ở route `/` đang dùng `ListContentCard` và nút Load More. Sau khi BE công bố hợp đồng cursor, tự tải trang tiếp ở feed mới nhất, chỉ giữ một request tải tiếp đang chạy và chống trùng theo ID. Giữ nút tải thủ công làm phương án dự phòng. [Checklist BE](https://github.com/tlavu2004/technews-backend/blob/main/docs/checklists/BACKEND_CHECKLIST.md)
-- [ ] Chốt việc giữ bộ lọc, các trang đã tải và vị trí cuộn khi Back từ bài viết trong cùng phiên điều hướng. Khi đổi bộ lọc hoặc làm mới feed, bắt đầu từ đầu. Đề xuất giữ cách tải hiện tại ở chế độ theo lượt xem và các danh sách dùng chung.
-- [ ] Kiểm tra trình duyệt với feed rỗng, nhiều trang, cuộn nhanh, lỗi tải tiếp và retry, hết dữ liệu, thay bộ lọc trong lúc tải và Back từ chi tiết. Kiểm tra bookmarks, My Posts và hàng chờ duyệt vẫn dùng được.
+- [x] Ba thứ tự đều tải tiếp tự động sau lần bấm Load More đầu tiên. Kích thước mỗi trang theo lưới 3/6/9 bài. Feed giữ bộ lọc khi đổi breakpoint, giữ trang đã tải và vị trí cuộn khi Back ở cùng breakpoint.
+- [x] Nghiệm thu local trên Edge và kiểm tra thủ công của người dùng bao phủ retry, đổi bộ lọc khi đang tải, trang cuối, thanh Search/Filter sticky, dropdown và bố cục mobile. Typecheck, lint và build qua.
+- [ ] Nghiệm thu News Feed trên môi trường dev đã triển khai.
+
+### PR dự kiến theo thứ tự
+
+1. Improve the post review workflow and article metadata.
+2. Add System theme and dark mode to the post editor, sau đó Improve post form feedback.
+3. Unify popover dismissal and update TechNews branding.
+4. Improve tag and category discovery.
+5. Improve comment workflows.
+6. Notify authors about moderation decisions, rồi Add notification deletion and retention.
+7. Improve moderation and media history navigation.
+8. Adopt GraphQL for the News Feed, rồi Adopt GraphQL for Post Detail and Comments.
+9. Integrate Elasticsearch post search. Các tích hợp gợi ý, Reputation, chỉnh sửa cộng đồng và đổi thưởng chờ hợp đồng BE.
+
 
 ### Sau cặp PR đầu tiên
 
@@ -89,5 +113,5 @@ Mốc bàn giao local là BE #21 và FE #16. Nghiệm thu signed avatar trên de
 1. Chốt phạm vi và các quyết định nghiệp vụ trước khi sửa code. Kiểm tra working tree, cập nhật `main` bằng fast-forward rồi tạo nhánh từ `main` mới nhất với tiền tố `feat/`, `fix/`, `refactor/` hoặc `docs/`. Dùng cùng tên nhánh nếu đợt có hai repo.
 2. Triển khai BE trước nếu FE phụ thuộc hợp đồng mới. Ghi endpoint, payload, quyền, mã lỗi và hành vi. FE dùng API base URL tập trung. Giữ `.env` thật ngoài Git và secret ở BE. Giữ `*.module.ts` tại gốc feature BE và nhóm file theo vai trò. Tái sử dụng code hiện có và chia commit theo nội dung dễ review.
 3. Chạy `npm run build` và `npm test` ở BE, `npm run typecheck`, `npm run lint` và `npm run build` ở FE. Smoke test luồng ảnh hưởng và kiểm tra thay đổi UI trên trình duyệt. Ghi môi trường, dữ liệu thử, dịch vụ thật hoặc giả lập. Chỉ tick mục đã xác minh.
-4. Commit theo Conventional Commits có scope, ký GPG và xác minh chữ ký trước khi push. Mở draft PR vào `main`, liên kết hai PR nếu có. Gửi link, phần cần review, cách test thủ công, kết quả xác minh và phần còn mở.
+4. Commit theo Conventional Commits có scope, ký GPG và xác minh chữ ký trước khi push. Mở PR ở trạng thái Ready for review vào `main` với phần tóm tắt bằng tiếng Anh, liên kết hai PR nếu có. Gửi link, phần cần review, cách test thủ công, kết quả xác minh và phần còn mở.
 5. Chờ xác nhận merge và kiểm tra HEAD trùng commit đã review. Merge BE trước nếu FE phụ thuộc BE. Dùng merge commit với tiêu đề `Tên PR (#xx)` để giữ commit đã ký. Sau merge, về `main`, pull fast-forward, xác nhận commit PR đã vào `main`, xóa đúng nhánh đã merge ở local và remote, chạy `git fetch --prune origin`, kiểm tra working tree sạch và `main` đồng bộ. Chờ chốt ưu tiên tiếp theo.

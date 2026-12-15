@@ -1,4 +1,4 @@
-import { decodePostList, type Post, type PostState, type PostStatus } from '../../domain';
+import { decodeFeedPage, decodePostList, type Post, type PostState, type PostStatus } from '../../domain';
 import { readApi } from '../api/response';
 
 export type FilterOption = { value: string; label: string };
@@ -10,19 +10,42 @@ export type PostFilters = {
 export type StatusSelection = PostStatus | PostStatus[] | null;
 import { getSessionUser } from '../api/session';
 import { apiFetch } from '../api/client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { API_ENDPOINTS } from '../../config';
 
-const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false, hiddenOnly = false) => {
-  const [data, setData] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(initialPage);
-  const [hasMore, setHasMore] = useState(true);
+type FeedSnapshot = {
+  key: string; data: Post[]; page: number; filters: PostFilters;
+  pageSize: number; hasMore: boolean; nextCursor: string | null; scroll: number;
+};
+
+// Only retain the last feed entry in this tab. A reload starts a new feed.
+let lastFeed: FeedSnapshot | undefined;
+
+const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false, hiddenOnly = false, feedKey?: string, pageSize = 9) => {
+  const [snapshot] = useState(() => lastFeed?.key === feedKey ? lastFeed : undefined);
+  const [restored] = useState(() => snapshot?.pageSize === pageSize ? snapshot : undefined);
+  const [data, setData] = useState<Post[]>(restored?.data ?? []);
+  const [loading, setLoading] = useState(!restored);
+  const [page, setPage] = useState(restored?.page ?? initialPage);
+  const [hasMore, setHasMore] = useState(restored?.hasMore ?? true);
+  const nextCursor = useRef(restored?.nextCursor ?? null);
+  const requestedCursor = useRef<string | null>(null);
+  const loadingNext = useRef(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [filters, setFilters] = useState(initialFilters);
+  const [filters, setFilters] = useState(snapshot?.filters ?? initialFilters);
   const [error, setError] = useState(false);
 
   const [revision, setRevision] = useState(0);
+  const [previousPageSize, setPreviousPageSize] = useState(pageSize);
+  if (previousPageSize !== pageSize) {
+    setPreviousPageSize(pageSize);
+    setRevision(value => value + 1);
+    setPage(initialPage);
+    setData([]);
+    setLoading(true);
+    setLoadingMore(false);
+    setError(false);
+  }
   const queryKey = JSON.stringify([status, reloadVersion, hiddenOnly]);
   const [previousQueryKey, setPreviousQueryKey] = useState(queryKey);
 
@@ -34,7 +57,33 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     setError(false);
   }
 
+  const cursorMode = feedKey !== undefined && filters.sortField === 'createdAt';
+
+  useLayoutEffect(() => {
+    if (restored?.pageSize === pageSize) window.scrollTo(0, restored.scroll);
+  }, [restored, pageSize]);
+
+  const previousSize = useRef(pageSize);
+  useLayoutEffect(() => {
+    if (previousSize.current === pageSize) return;
+    previousSize.current = pageSize;
+    requestedCursor.current = null;
+    nextCursor.current = null;
+    loadingNext.current = false;
+    window.scrollTo(0, 0);
+  }, [pageSize]);
+
+  useLayoutEffect(() => {
+    if (feedKey === undefined || loading || loadingMore || error) return;
+    const snapshot = { key: feedKey, data, page, pageSize, filters, hasMore, nextCursor: nextCursor.current, scroll: window.scrollY };
+    lastFeed = snapshot;
+    const saveScroll = () => { snapshot.scroll = window.scrollY; };
+    window.addEventListener('scroll', saveScroll, { passive: true });
+    return () => window.removeEventListener('scroll', saveScroll);
+  }, [feedKey, data, page, pageSize, filters, hasMore, loading, loadingMore, error]);
+
   useEffect(() => {
+    if (restored && revision === 0 && page === restored.page && filters === restored.filters) return;
     const controller = new AbortController();
     const { signal } = controller;
     const fetchPosts = async () => {
@@ -63,7 +112,8 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
       }
 
       try {
-        const response = await apiFetch(`${API_ENDPOINTS.SEARCH_POSTS}?size=9&page=${page}&sortField=${sortField}&sortType=${sortType}`, {
+        const pagination = cursorMode ? `cursor=${encodeURIComponent(requestedCursor.current ?? '')}` : `page=${page}`;
+        const response = await apiFetch(`${API_ENDPOINTS.SEARCH_POSTS}?size=${pageSize}&${pagination}&sortField=${sortField}&sortType=${sortType}`, {
           method: 'POST',
           signal,
           session: Boolean(authorId || isBookmarked || reviewMode),
@@ -77,20 +127,31 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
           throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        const result = await readApi(response, decodePostList);
+        const result = await readApi<ReturnType<typeof decodeFeedPage> | ReturnType<typeof decodePostList>>(response, cursorMode ? decodeFeedPage : decodePostList);
         if (signal.aborted) return;
         if (result.success) {
+          if ('nextCursor' in result) nextCursor.current = result.nextCursor;
           if (page === 1) {
             setData(result.data); // Reset data when fetching the first page
           } else {
-            setData(prevData => [...prevData, ...result.data]);
+            setData(prevData => {
+              if (feedKey === undefined) return [...prevData, ...result.data];
+              const seen = new Set(prevData.map(post => post._id));
+              const fresh = result.data.filter(post => {
+                if (seen.has(post._id)) return false;
+                seen.add(post._id);
+                return true;
+              });
+              return [...prevData, ...fresh];
+            });
           }
-          setHasMore(page < result.totalItems);
+          setHasMore('nextCursor' in result ? result.nextCursor !== null : page < result.totalItems);
         } else setError(true);
       } catch {
         if (!signal.aborted) setError(true);
       } finally {
         if (!signal.aborted) {
+          loadingNext.current = false;
           setLoading(false);
           setLoadingMore(false);
         }
@@ -98,14 +159,25 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     };
     fetchPosts();
     return () => controller.abort();
-  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion, workingCopies, hiddenOnly]);
+  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion, workingCopies, hiddenOnly, cursorMode, feedKey, pageSize, restored]);
 
   const loadMore = () => {
+    if (loading || loadingNext.current || error || !hasMore) return;
+    loadingNext.current = true;
+    requestedCursor.current = nextCursor.current;
     setLoadingMore(true);
     setPage(prevPage => prevPage + 1);
   };
 
   const applyFilters = (newFilters: PostFilters) => {
+    if (feedKey !== undefined) {
+      if (lastFeed?.key === feedKey) lastFeed = undefined;
+      window.scrollTo(0, 0);
+    }
+    requestedCursor.current = null;
+    nextCursor.current = null;
+    loadingNext.current = false;
+    setLoadingMore(false);
     setPage(1);
     setLoading(true);
     setError(false);
@@ -123,6 +195,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
         return [{ ...post, ...updatedPost }];
       }));
     }
+    requestedCursor.current = null;
     setPage(1);
     setLoading(true);
     setError(false);
@@ -136,7 +209,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     setRevision(value => value + 1);
   };
 
-  return { data, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry };
+  return { data, page, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, filters };
 };
 
 export default useFetchPosts;
