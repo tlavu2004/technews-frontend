@@ -40,7 +40,7 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
   }, [autoLoad, loading, loadingMore, error, hasMore, loadMore]);
 
   return (
-    <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 p-4 sm:px-6 ${width}`}>
+    <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 px-4 pb-4 sm:px-6 ${isFeed ? "" : "pt-4"} ${width}`}>
       <Filter initialFilters={filters} onApplyFilters={applyFilters} sticky={isFeed} />
       <div className='grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3' aria-busy={loading || loadingMore}>
         {data.map((da, index) => (

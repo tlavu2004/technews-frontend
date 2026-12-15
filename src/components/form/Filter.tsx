@@ -149,7 +149,7 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
   return (
     <>
       <form role='search' onSubmit={handleSubmit}
-        className={sticky ? 'sticky top-[57px] z-40 bg-white py-2 dark:bg-[#0e1217]' : undefined}>
+        className={sticky ? 'sticky top-[57px] z-40 bg-white py-4 dark:bg-[#0e1217]' : undefined}>
         <div className='relative flex flex-wrap items-stretch gap-2'>
           <label htmlFor='post-search' className='sr-only'>Search posts</label>
           <input id='post-search' type='search' value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
