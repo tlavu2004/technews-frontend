@@ -16,7 +16,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 
 const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0, hiddenOnly = false, feedKey }: ListProps) => {
-  const { data, page, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, cursorMode, filters } = useFetchPosts(1, {
+  const { data, page, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, filters } = useFetchPosts(1, {
     sortField: 'createdAt',
     sortType: 'desc',
     startDate: '',
@@ -27,7 +27,8 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
   }, authorId, status, isBookmarked, reviewMode, reloadVersion, isEditable, hiddenOnly, feedKey);
   const sentinel = useRef<HTMLDivElement>(null);
 
-  const autoLoad = cursorMode && page > 1 && typeof IntersectionObserver !== 'undefined';
+  const isFeed = feedKey !== undefined;
+  const autoLoad = isFeed && page > 1 && typeof IntersectionObserver !== 'undefined';
 
   useEffect(() => {
     if (!autoLoad || loading || loadingMore || error || !hasMore || !sentinel.current) return;
@@ -40,7 +41,7 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
 
   return (
     <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 p-4 sm:px-6 ${width}`}>
-      <Filter initialFilters={filters} onApplyFilters={applyFilters} sticky={feedKey !== undefined} />
+      <Filter initialFilters={filters} onApplyFilters={applyFilters} sticky={isFeed} />
       <div className='grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3' aria-busy={loading || loadingMore}>
         {data.map((da, index) => (
           <ContentCard
@@ -73,7 +74,7 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
         loading={loading && 'Loading posts…'} empty={!loading && !loadingMore && data.length === 0 && 'No posts found.'} />
       {autoLoad && <div ref={sentinel} aria-hidden='true' />}
       {autoLoad && loadingMore && <p role='status' className='text-center'>Loading more posts…</p>}
-      {cursorMode && !loading && !error && !hasMore && data.length > 0 && (
+      {isFeed && !loading && !error && !hasMore && data.length > 0 && (
         <p role='status' className='text-center'>You’re caught up.</p>
       )}
       {!autoLoad && hasMore && !loading && !error && (

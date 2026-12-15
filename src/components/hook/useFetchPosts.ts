@@ -114,7 +114,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
             setData(result.data); // Reset data when fetching the first page
           } else {
             setData(prevData => {
-              if (!cursorMode) return [...prevData, ...result.data];
+              if (feedKey === undefined) return [...prevData, ...result.data];
               const seen = new Set(prevData.map(post => post._id));
               const fresh = result.data.filter(post => {
                 if (seen.has(post._id)) return false;
@@ -138,7 +138,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     };
     fetchPosts();
     return () => controller.abort();
-  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion, workingCopies, hiddenOnly, cursorMode, restored]);
+  }, [page, filters, authorId, status, isBookmarked, reviewMode, revision, reloadVersion, workingCopies, hiddenOnly, cursorMode, feedKey, restored]);
 
   const loadMore = () => {
     if (loading || loadingNext.current || error || !hasMore) return;
@@ -188,7 +188,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     setRevision(value => value + 1);
   };
 
-  return { data, page, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, cursorMode, filters };
+  return { data, page, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, filters };
 };
 
 export default useFetchPosts;
