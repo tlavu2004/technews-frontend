@@ -50,7 +50,7 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
             Title={da.title}
             Image={da.thumbnail}
             lazyImage={index >= 3}
-            Date={da.createdAt}
+            metadata={da}
             CommentsCount={da.totalCommentsCount}
             ReactionsCount={da.upvotesCount}
             Tags={da.tagsId.flatMap(tag => populated(tag) ?? [])}

@@ -14,7 +14,7 @@ export default function PostReviewActions({ post, onReviewed }: { post: Post; on
     const [busy, setBusy] = useState(false);
     const [failure, setFailure] = useState('');
     const lock = useRef(false);
-    const current = review?.status === 'PENDING' && review.revisionId === post.revisionId &&
+    const current = !!post.reviewVersion && review?.reviewVersion === post.reviewVersion && review.status === 'PENDING' && review.revisionId === post.revisionId &&
         review.title === post.title && review.content === post.content && review.thumbnail === post.thumbnail;
     const needsAnotherReviewer = review?.approvalEligibility === 'OTHER_REVIEWER_REQUIRED';
 
@@ -32,9 +32,12 @@ export default function PostReviewActions({ post, onReviewed }: { post: Post; on
                 reason = result.value.trim();
             }
             setBusy(true);
-            const result = await updatePostStatus(post._id, status, reason, post.revisionId);
+            const result = await updatePostStatus(post._id, status, reason, post.revisionId, post.reviewVersion);
             if (result.success) onReviewed();
-            else setFailure(result.message || 'Could not update the review.');
+            else {
+                setFailure(result.message || 'Could not update the review.');
+                retry();
+            }
         } finally {
             lock.current = false;
             setBusy(false);

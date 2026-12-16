@@ -104,6 +104,7 @@ export function decodePostState(input: unknown) {
   return {
     _id: string(value._id), status: member(postStatuses, value.status),
     isHidden: boolean(value.isHidden ?? false),
+    publishedAt: optionalString(value.publishedAt), reviewVersion: optionalString(value.reviewVersion),
     rejectionReason: optionalString(value.rejectionReason), revisionId: optionalString(value.revisionId),
     approvalEligibility: value.approvalEligibility == null ? undefined :
       member(['ALLOWED', 'OTHER_REVIEWER_REQUIRED', 'REASON_REQUIRED'] as const, value.approvalEligibility),

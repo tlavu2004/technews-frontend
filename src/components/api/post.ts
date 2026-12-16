@@ -22,7 +22,7 @@ export async function setEmergencyVisibility(postId: string, hidden: boolean, re
   return readApi(response, dataPayload(decodePostState));
 }
 
-export const updatePostStatus = async (postId: string, newStatus: PostStatus, reason?: string, revisionId?: string) => {
+export const updatePostStatus = async (postId: string, newStatus: PostStatus, reason?: string, revisionId?: string, reviewVersion?: string) => {
 
   try {
     const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${postId}/status`, {
@@ -31,7 +31,7 @@ export const updatePostStatus = async (postId: string, newStatus: PostStatus, re
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ status: newStatus, reason, revisionId })
+      body: JSON.stringify({ status: newStatus, reason, revisionId, reviewVersion })
     });
 
     const result = await readApi(response, dataPayload(decodePostState));
