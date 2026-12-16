@@ -30,7 +30,7 @@ const EditPostForm = ({ id }: { id: string }) => {
 
     const expected = params.get('review');
     if (expected !== null && expected !== initialData.reviewVersion) {
-        return <p role="alert">This submission has changed. <Link state={state} className="underline" to={`/post/${id}?revision=1`}>Open latest copy</Link></p>;
+        return <p role="alert" className="rounded-xl border border-red-400 p-4 text-red-700 dark:text-red-300">Outdated version. <Link state={state} className="underline" to={`/post/${id}?revision=1`}>Reload latest copy</Link></p>;
     }
     const reviewer = user?.role === 'ADMIN' || user?.role === 'MANAGER';
     const handlePostSubmit = () => navigate(reviewer ? `/post/${id}?revision=1` : '/my-post', { state });

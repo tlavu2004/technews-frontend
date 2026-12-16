@@ -118,13 +118,15 @@ const ContentCard = ({
   return (
     <>
       <div
-        className={`relative flex flex-col p-4 rounded-2xl w-full min-w-0 min-h-[320px] border bg-slate-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-white dark:border-gray-700 hover:border-gray-600 ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
-        onClick={handleSelect}
+        className={`relative flex flex-col p-4 rounded-2xl w-full min-w-0 min-h-[320px] border bg-slate-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-white dark:border-gray-700 hover:border-gray-600 ${reviewMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
+        onClick={event => {
+          if (selectionMode) return handleSelect();
+          if (reviewMode && event.target instanceof Element && !event.target.closest('a,button,input,[role="button"]')) {
+            navigate(previewUrl, { state });
+          }
+        }}
       >
-        <div className={`flex flex-col px-2 justify-between items-start flex-1 ${reviewMode ? 'cursor-pointer' : ''}`}
-          onClick={event => {
-            if (reviewMode && !selectionMode && !(event.target as Element).closest('a,button,input')) navigate(previewUrl, { state });
-          }}>
+        <div className="flex flex-col px-2 justify-between items-start flex-1">
           <div className='flex flex-col w-full'>
             <div className='flex flex-row items-center gap-4'>
               <div className='flex justify-center items-center size-8'>
@@ -183,7 +185,7 @@ const ContentCard = ({
             </div>
           </div>
         </div>
-        <div className='w-full cursor-pointer' onClick={handleNavigate}>
+        <div className='w-full cursor-pointer' onClick={reviewMode ? undefined : handleNavigate}>
           <PostImage src={Image} alt="" loading={lazyImage ? 'lazy' : 'eager'} decoding="async" className='rounded-xl object-cover w-full max-h-[160px]' />
         </div>
         {savingStatus && <p role="status">Updating review status…</p>}

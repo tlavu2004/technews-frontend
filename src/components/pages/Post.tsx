@@ -22,10 +22,11 @@ const decodeComments = arrayOf(decodeComment);
 
 const Post = () => {
     const { id } = useParams();
+    const { key } = useLocation();
     const [params] = useSearchParams();
     const preview = params.has('review') || params.get('revision') === '1';
     if (!id) return null;
-    return <PostDetail key={`${id}:${preview}:${params.get("review")}`} id={id} preview={preview} />;
+    return <PostDetail key={`${id}:${key}`} id={id} preview={preview} />;
 };
 
 const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
@@ -128,11 +129,11 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     userId={referenceId(authorId)}
                 />
                 <div className="text-gray-600 dark:text-gray-400">
-                    <DatePost post={post} />
+                    <DatePost showAuthor={false} post={post} />
                 </div>
                 <h1 className="break-words text-3xl font-bold">{title}</h1>
                 {post.status !== 'APPROVED' && !(canRestore && post.status === 'PENDING') && <p role="status">{post.status}</p>}
-                {stale && <p role="alert">This submission has changed. <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Open latest copy</Link></p>}
+                {stale && <p role="alert" className="rounded-xl border border-red-400 p-4 text-red-700 dark:text-red-300">Outdated version. <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Reload latest copy</Link></p>}
                 {canRestore && post.status === 'PENDING' && !stale && (preview
                     ? <PostReviewActions post={post} onReviewed={() => navigate('/admin/review-posts', { state })} />
                     : <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Open review preview</Link>)}

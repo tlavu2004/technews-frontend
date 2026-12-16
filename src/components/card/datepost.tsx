@@ -13,7 +13,7 @@ function readingMinutes(html: string) {
     return Math.ceil(words / 200);
 }
 
-export default function DatePost({ post }: { post: Post }) {
+export default function DatePost({ post, showAuthor = true }: { post: Post; showAuthor?: boolean }) {
     const minutes = useMemo(() => readingMinutes(post.content), [post.content]);
     const username = populated(post.authorId)?.username;
     const date = new Date(post.publishedAt || post.createdAt);
@@ -22,6 +22,6 @@ export default function DatePost({ post }: { post: Post }) {
             {post.publishedAt ? 'Published' : 'Created'} {dateFormat.format(date)}
         </time>}
         {minutes > 0 && <span>· {minutes} min read</span>}
-        {username && <span>· By @{username}</span>}
+        {showAuthor && username && <span>· By @{username}</span>}
     </p>;
 }

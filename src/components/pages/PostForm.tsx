@@ -323,10 +323,13 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                     </fieldset>
                 </form>
                 {reviewer && initialData?.status === 'PENDING' && (
-                    saving || uploadCount || thumbnail || title !== initialData.title || content !== initialData.content ||
-                    tagsEdited || newTag.trim() || selectedCategory !== (referenceId(initialData.categoryId) || '') || editorError
-                        ? <p role="status">Review is available only for a saved copy. Save changes and reopen the preview before reviewing.</p>
-                        : <PostReviewActions post={initialData} onReviewed={() => navigate('/admin/review-posts', { state })} />
+                    <div className="mt-5">
+                        <PostReviewActions post={initialData} editing
+                            dirty={Boolean(saving || uploadCount || thumbnail || title !== initialData.title ||
+                                content !== initialData.content || tagsEdited || newTag.trim() ||
+                                selectedCategory !== (referenceId(initialData.categoryId) || '') || editorError)}
+                            onReviewed={() => navigate('/admin/review-posts', { state })} />
+                    </div>
                 )}
             </div>
         </div>
