@@ -39,19 +39,61 @@ body.dark {
     text-decoration: underline;
 }
 
-.dark .article-content a {
-    color: #93c5fd;
-}
-
-.dark .article-content pre:not(.fancy-code) {
-    background: #1f2937;
-    color: #f3f4f6;
-}
-
 .ck-editor__editable {
     color: #111827;
     color-scheme: light;
 }
+
+/* CKEditor also mounts floating panels outside the editor container. */
+body.dark {
+    --ck-color-base-background: #111827;
+    --ck-color-base-foreground: #1f2937;
+    --ck-color-base-border: #475569;
+    --ck-color-base-text: #f1f5f9;
+    --ck-color-text: var(--ck-color-base-text);
+    --ck-color-toolbar-background: var(--ck-color-base-foreground);
+    --ck-color-toolbar-border: var(--ck-color-base-border);
+    --ck-color-panel-background: var(--ck-color-base-foreground);
+    --ck-color-panel-border: var(--ck-color-base-border);
+    --ck-color-dialog-background: var(--ck-color-panel-background);
+    --ck-color-dialog-form-header-border: var(--ck-color-base-border);
+    --ck-color-dropdown-panel-background: var(--ck-color-panel-background);
+    --ck-color-dropdown-panel-border: var(--ck-color-base-border);
+    --ck-color-list-background: var(--ck-color-panel-background);
+    --ck-color-list-button-hover-background: #374151;
+    --ck-color-list-button-on-background: #1d4ed8;
+    --ck-color-list-button-on-background-focus: #1e40af;
+    --ck-color-button-default-hover-background: #374151;
+    --ck-color-button-default-active-background: #475569;
+    --ck-color-button-on-background: #1e3a8a;
+    --ck-color-button-on-hover-background: #1e40af;
+    --ck-color-button-on-active-background: #1d4ed8;
+    --ck-color-button-on-color: #dbeafe;
+    --ck-color-input-background: var(--ck-color-base-background);
+    --ck-color-input-border: #64748b;
+    --ck-color-input-text: var(--ck-color-base-text);
+    --ck-color-engine-placeholder-text: #94a3b8;
+    --ck-color-image-caption-background: var(--ck-color-base-foreground);
+    --ck-color-image-caption-text: #cbd5e1;
+    --ck-color-selector-caption-background: var(--ck-color-base-foreground);
+    --ck-color-selector-caption-text: #cbd5e1;
+    --ck-color-link-default: #93c5fd;
+    --ck-color-focus-border: #60a5fa;
+}
+
+.dark .ck.ck-editor__editable {
+    color: var(--ck-color-text);
+    color-scheme: dark;
+}
+
+.dark .ck-content a { color: #93c5fd; }
+.dark .ck-content pre:not(.fancy-code) { background: #1f2937; color: #f3f4f6; }
+.dark .ck-content :is(h3.category, h3.document-subtitle) { color: #cbd5e1; }
+.dark .ck-content :is(span.marker, mark[class*="marker-"]) { color: #111827; }
+.dark .ck-content .pen-red { color: #fda4af; }
+.dark .ck-content .pen-green { color: #86efac; }
+.dark .ck-content .table table th { background: #334155; }
+.dark .ck-content .table table :is(th, td) { border-color: #64748b; }
 
 .main-container {
 	font-family: 'Lato';

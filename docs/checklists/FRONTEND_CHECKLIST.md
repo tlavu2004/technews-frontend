@@ -87,10 +87,10 @@ Mốc bàn giao local là BE #21 và FE #16. Nghiệm thu signed avatar trên de
 ### PR dự kiến theo thứ tự
 
 1. Improve the post review workflow and article metadata.
-2. Add System theme and dark mode to the post editor, sau đó Improve post form feedback.
+2. Add System theme, dark editor styling and post form feedback.
 3. Unify popover dismissal and update TechNews branding.
 4. Improve tag and category discovery.
-5. Improve comment workflows.
+5. Improve comment workflows. Cặp PR BE/FE dự kiến dùng nhánh `feat/comment-workflows`.
 6. Notify authors about moderation decisions, rồi Add notification deletion and retention.
 7. Improve moderation and media history navigation.
 8. Adopt GraphQL for the News Feed, rồi Adopt GraphQL for Post Detail and Comments.
@@ -100,11 +100,11 @@ Mốc bàn giao local là BE #21 và FE #16. Nghiệm thu signed avatar trên de
 ### Sau cặp PR đầu tiên
 
 - [x] Review Posts và thông tin bài. Mở preview từ vùng nội dung thẻ hoặc liên kết bàn phím. Manager/Admin duyệt bản PENDING đã lưu trong preview hoặc màn sửa. Chặn bản cũ, giữ lý do từ chối. Hiển thị ngày duyệt đầu đủ năm, dùng Created khi thiếu ngày duyệt, 200 từ/phút và By @username khi có tác giả.
-- [ ] Theme, editor và form. Header hiện lưu `darkMode` dạng enabled/disabled. Đề xuất giữ lựa chọn cũ, lưu Light/Dark/System và quan sát đổi theme hệ điều hành khi chọn System. Kiểm tra toolbar, menu, hộp thoại, editor và bài đã xuất bản ở cả hai theme. Dùng nền dịu và đủ tương phản cho Post Title. Rà lại thông báo “Uploading thumbnail and saving post…” và phản hồi đang gửi, thành công, lỗi. Form hiện dùng một request multipart cho thumbnail và bài, nên dùng trạng thái chung cho request này và trạng thái riêng cho upload ảnh editor.
+- [x] Theme, editor và form. Giữ lựa chọn enabled/disabled, mặc định System, hỗ trợ Light/Dark. Edge với Vite và CKEditor Cloud đã kiểm tra đổi theme hệ điều hành, toolbar, menu, hộp thoại link, Post Title và bài đọc mẫu. API giả lập cho tải ảnh editor, lưu kèm thumbnail hoặc không, lỗi lưu và khả năng thử lại. Chưa gửi file lên dịch vụ thật.
 - [ ] Popover và nhận diện. Kiểm kê bell, menu mobile, bộ lọc và gợi ý tag để thống nhất click ngoài, Escape và trả focus theo loại điều khiển. Kiểm tra bàn phím và click trong nội dung. Đổi tiêu đề “Vite + React”, favicon Vite và kiểm tra logo TechNews.
 - [ ] Tags và Categories. Các trang danh sách đã có trạng thái rỗng. Ưu tiên kiểm tra tìm và chọn trong lọc feed và form viết, sau đó đến danh sách duyệt taxonomy. Kiểm tra tìm kiếm, clear bộ lọc, không có kết quả và phân biệt với lỗi tải.
 - [ ] Danh sách dài. Thêm đóng/mở cho moderation history, avatar library và lịch sử Media settings. Kiểm tra bàn phím và trạng thái rỗng, chỉ tích hợp phân trang ở danh sách có nhu cầu và hợp đồng BE đã chốt.
-- [ ] Bình luận. Kiểm tra hai tài khoản và các vai trò được phép đọc, tạo, sửa, xóa, kể cả bài bị ẩn hoặc đang duyệt. Đối chiếu số bình luận, thông báo của tác giả và badge. Ghi bước tái hiện cho lỗi xác nhận được.
+- [ ] Bình luận. Ghi chú cho cả BE và FE, chờ chốt quyền khi bài bị ẩn. Đề xuất chỉ tác giả sửa bình luận của mình, Manager/Admin có thể xóa bình luận của người khác. Khi bài bị ẩn, khóa tạo và sửa, chỉ Manager/Admin được xóa. Thêm xác nhận xóa, phản hồi khi gửi và thử lại, tránh gọi API bình luận trong preview. Chưa đưa reply, reaction và phân trang vào phạm vi. Kiểm tra hai tài khoản và các vai trò được phép đọc, tạo, sửa, xóa, kể cả bài bị ẩn hoặc đang duyệt. Đối chiếu số bình luận, thông báo của tác giả và badge. Ghi bước tái hiện cho lỗi xác nhận được.
 - [ ] Thông báo kiểm duyệt và xóa thông báo. Sau khi chốt chính sách và API, kiểm tra nội dung, lý do, đích đến và cách badge cập nhật. Bao phủ quyền người nhận và lỗi khi đích đã mất quyền truy cập.
 - [ ] Tích hợp kỹ thuật sau khi chốt hợp đồng. Chuyển News Feed rồi chi tiết + bình luận sang GraphQL với hành vi đọc tương đương. Tích hợp kết quả Elasticsearch khi có bộ dữ liệu đối chiếu. Neo4j, Reputation, chỉnh sửa cộng đồng và đổi thưởng chờ quyết định nghiệp vụ và hợp đồng tương ứng.
 

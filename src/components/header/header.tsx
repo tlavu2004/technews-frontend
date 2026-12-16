@@ -1,3 +1,4 @@
+import { ThemeContext, themes } from '../../theme';
 import type { NavigationItem } from '../navigation/navigation_bar';
 import Notifications from '../pages/Notifications';
 import { fetchUnreadCount, streamNotificationChanges } from '../api/notifications';
@@ -8,7 +9,7 @@ import { Link, useLocation } from 'react-router-dom';
 import NavigationBar from '../navigation/navigation_bar';
 import ProfileButton from '../button/profilebutton';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBell, faPlus, faBars, faTimes, faMoon } from '@fortawesome/free-solid-svg-icons';
+import { faBell, faPlus, faBars, faTimes, faMoon, faSun, faDesktop } from '@fortawesome/free-solid-svg-icons';
 
 
 const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
@@ -19,14 +20,7 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
     const [badge, setBadge] = useState<{ recipientId: string; count: number }>();
     const unreadCount = badge && badge.recipientId === recipientId ? badge.count : 0;
     const [isOpen, setIsOpen] = useState(false);
-    const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('darkMode') === 'enabled');
-
-    const toggleDarkMode = () => {
-        const enabled = !isDarkMode;
-        localStorage.setItem('darkMode', enabled ? 'enabled' : 'disabled');
-        document.body.classList.toggle('dark', enabled);
-        setIsDarkMode(enabled);
-    };
+    const { theme, choose } = React.useContext(ThemeContext);
 
     useEffect(() => {
         if (!recipientId) return;
@@ -85,10 +79,14 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
         <header className='sticky top-0 z-50 flex items-center justify-between gap-2 border-b border-gray-300 bg-white px-3 py-2 dark:border-gray-700 dark:bg-[#0e1217]'>
             <Link to='/' aria-label='TechNews feed'><img src={Techlogo} alt='' className='h-7 w-auto' /></Link>
             <div className='flex items-center gap-2'>
-                <button type='button' aria-label='Dark mode' aria-pressed={isDarkMode} onClick={toggleDarkMode}
-                    className='grid size-10 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800'>
-                    <FontAwesomeIcon icon={faMoon} />
-                </button>
+                <label className="relative grid size-10 place-items-center rounded-xl bg-gray-100 hover:bg-gray-200 focus-within:ring-2 focus-within:ring-blue-500 dark:bg-gray-800 dark:hover:bg-gray-700"
+                    title={`Theme: ${themes[theme]}`}>
+                    <FontAwesomeIcon icon={{ system: faDesktop, light: faSun, dark: faMoon }[theme]} />
+                    <select aria-label="Theme" value={theme} onChange={event => choose(event.target.value)}
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                        {Object.entries(themes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                </label>
                 {isLoggedIn ? (
                     <>
                         <Link to='/create' aria-label='Create post' className='grid size-10 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800'>

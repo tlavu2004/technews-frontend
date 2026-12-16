@@ -216,7 +216,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         </div>
                     </section>
                     <div className='group flex flex-col items-stretch mt-6 w-full'>
-                        <div className='relative flex rounded-2xl flex-row items-center h-12 px-4 overflow-hidden border-l-2 dark:text-gray-100 border-gray-700 dark:bg-gray-700 bg-gray-100 text-black hover:border-l-2 dark:hover:border-white cursor-text group-hover:text-gray-400 dark:focus-within:text-white focus-within:ring-2 focus-within:ring-blue-500 dark:focus-within:border-white'>
+                        <div className='relative flex h-12 items-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-slate-950 focus-within:ring-2 focus-within:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-50'>
                             <input
                                 placeholder='Post Title*'
                                 aria-label='Post title'
@@ -224,12 +224,12 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                                 id='title'
                                 maxLength={maxTitleLength}
                                 size={1}
-                                className='self-stretch text-ellipsis dark:group-hover:placeholder-white focus:text-black dark:focus:text-white dark:focus:placeholder-white min-w-0 bg-transparent focus:outline-none w-full h-full px-2'
+                                className='h-full min-w-0 w-full bg-transparent px-2 text-ellipsis font-medium placeholder:text-slate-600 dark:placeholder:text-slate-300 focus:outline-none'
                                 required
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
                             />
-                            <div className='ml-2 font-bold'>
+                            <div className='ml-2 text-sm tabular-nums text-slate-600 dark:text-slate-300'>
                                 {maxTitleLength - title.length}
                             </div>
                         </div>
@@ -240,6 +240,9 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                             setEditorAttempt(value => value + 1);
                         }} /> : <CKEditor key={editorAttempt} initialData={content} onChange={setContent}
                             onUploadChange={onUploadChange} onError={onEditorError} disabled={saving} />}
+                        {uploadCount > 0 && <p role="status" className="rounded-b bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:bg-blue-950 dark:text-blue-200">
+                            Uploading {uploadCount} editor {uploadCount === 1 ? 'image' : 'images'}… Saving will be available when uploads finish.
+                        </p>}
                     </div>
                     <div className='relative flex flex-col mt-4'>
                         <label htmlFor='newTag' className='font-bold text-gray-700 dark:text-gray-300'>Tags</label>
@@ -306,13 +309,13 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                     <RequestFeedback error={Boolean(categoriesResource.error) && 'Could not load categories.'} onRetry={categoriesResource.retry}
                         loading={!categoriesResource.data && 'Loading categories…'} empty={categoriesResource.data?.length === 0 && 'No categories available.'} />
                     <RequestFeedback error={error} />
-                    {(saving || uploadCount > 0) && <p role='status' className='flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200'>
+                    {saving && <p role='status' className='flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200'>
                         <span aria-hidden='true' className='size-4 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin' />
-                        {resubmitting ? 'Submitting changes for review…' : saving && thumbnail ? 'Uploading thumbnail and saving post…' : saving ? 'Saving post…' : 'Uploading images from the editor…'}
+                        {resubmitting ? 'Submitting changes for review…' : thumbnail ? 'Uploading thumbnail and saving post…' : 'Saving post…'}
                     </p>}
                     <div className='relative mt-5 flex flex-wrap items-center justify-end gap-2'>
                         <button type='submit' disabled={saving || uploadCount > 0 || !categories.length || editorError} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>
-                            {saving ? 'Saving…' : postId ? 'Update Post' : 'Create Post'}
+                            {resubmitting ? 'Submitting…' : saving ? 'Saving…' : uploadCount ? 'Uploading…' : postId ? 'Update Post' : 'Create Post'}
                         </button>
                         {canResubmit && <button type="submit" value="resubmit"
                             disabled={saving || uploadCount > 0 || !categories.length || editorError}
