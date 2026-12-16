@@ -1,5 +1,7 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCheck, faLock, faPen } from '@fortawesome/free-solid-svg-icons';
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { API_ENDPOINTS } from '../../config';
 import { decodePost, type Post } from '../../domain';
 import { askForRejectionReason, askForSelfApprovalReason } from '../../utils/alert';
@@ -7,19 +9,20 @@ import { updatePostStatus } from '../api/post';
 import { useApiResource } from '../hook/useResource';
 import RequestFeedback from './RequestFeedback';
 
-export default function PostReviewActions({ post, onReviewed }: { post: Post; onReviewed: () => void }) {
+export default function PostReviewActions({ post, editing = false, dirty = false, onReviewed }: { post: Post; editing?: boolean; dirty?: boolean; onReviewed: () => void }) {
+    const { state } = useLocation();
     const { data: review, error, retry } = useApiResource(
         `${API_ENDPOINTS.POSTS}/${post._id}/working-copy`, decodePost, true,
     );
     const [busy, setBusy] = useState(false);
     const [failure, setFailure] = useState('');
     const lock = useRef(false);
-    const current = review?.status === 'PENDING' && review.revisionId === post.revisionId &&
+    const current = !!post.reviewVersion && review?.reviewVersion === post.reviewVersion && review.status === 'PENDING' && review.revisionId === post.revisionId &&
         review.title === post.title && review.content === post.content && review.thumbnail === post.thumbnail;
     const needsAnotherReviewer = review?.approvalEligibility === 'OTHER_REVIEWER_REQUIRED';
 
     const submit = async (status: 'APPROVED' | 'REJECTED') => {
-        if (!current || lock.current || (status === 'APPROVED' && needsAnotherReviewer)) return;
+        if (dirty || !current || lock.current || (status === 'APPROVED' && needsAnotherReviewer)) return;
         lock.current = true;
         setFailure('');
         try {
@@ -32,36 +35,71 @@ export default function PostReviewActions({ post, onReviewed }: { post: Post; on
                 reason = result.value.trim();
             }
             setBusy(true);
-            const result = await updatePostStatus(post._id, status, reason, post.revisionId);
+            const result = await updatePostStatus(post._id, status, reason, post.revisionId, post.reviewVersion);
             if (result.success) onReviewed();
-            else setFailure(result.message || 'Could not update the review.');
+            else {
+                setFailure(result.message || 'Could not update the review.');
+                retry();
+            }
         } finally {
             lock.current = false;
             setBusy(false);
         }
     };
 
+    const outdated = !!review && !current;
+    const blocked = busy ? 'Updating review status…' : outdated ? 'Reload the latest copy before reviewing.' :
+        dirty ? 'Save your changes before reviewing this submission.' :
+        error ? 'Could not load reviewer permissions.' : !review ? 'Checking reviewer permissions…' : '';
+    const approvalBlock = blocked || (needsAnotherReviewer ? 'Another reviewer must approve this submission.' : '');
+    const label = outdated ? 'Outdated version' : dirty ? 'Unsaved changes' : post.revisionId ? 'Pending revision' : 'Pending review';
+    const description = approvalBlock || (post.revisionId
+        ? 'Approving this revision replaces the published version.'
+        : null);
+    const button = 'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50';
+    const confirmLeave = (event: React.MouseEvent) => {
+        if (dirty && !window.confirm('Discard unsaved changes and return to the preview?')) event.preventDefault();
+    };
+
     return (
         <section aria-label="Review post" aria-busy={busy}
             className="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                    Pending review
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${outdated
+                    ? 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200'
+                    : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'}`}>
+                    {label}
                 </span>
-                <Link className="rounded px-2 py-1 text-sm font-medium text-gray-700 no-underline hover:bg-gray-200 focus-visible:outline focus-visible:outline-2 dark:text-gray-200 dark:hover:bg-gray-800"
-                    to="/admin/review-posts"><span aria-hidden="true">← </span>Back to Review Posts</Link>
+                <Link className="rounded px-2 py-1 text-sm font-medium hover:bg-gray-200 focus-visible:outline dark:hover:bg-gray-800"
+                    state={state} onClick={confirmLeave}
+                    to={editing ? `/post/${post._id}?review=${post.reviewVersion}` : '/admin/review-posts'}>
+                    <span aria-hidden="true">← </span>{editing ? 'Back to preview' : 'Back to Review Posts'}
+                </Link>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button type="button" disabled={!current || busy || needsAnotherReviewer} onClick={() => void submit('APPROVED')}
-                    className="rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50">Approve</button>
-                <button type="button" disabled={!current || busy} onClick={() => void submit('REJECTED')}
-                    className="rounded-md border border-red-700 px-4 py-2 font-medium text-red-700 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 dark:border-red-300 dark:text-red-300 dark:hover:bg-red-950">Reject</button>
+            {description && <p role="status" className="mt-3 text-sm text-gray-700 dark:text-gray-300">{description}</p>}
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+                {outdated ? <Link state={state} onClick={confirmLeave}
+                    to={`/post/${post._id}?revision=1`} className="font-medium underline">Reload latest copy</Link>
+                    : !editing && current && !busy && <Link state={state} to={`/edit/${post._id}?review=${post.reviewVersion}`}
+                        className={`${button} border border-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800`}>
+                        <FontAwesomeIcon icon={faPen} /> Edit post
+                    </Link>}
+                <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:w-auto">
+                    <span title={blocked || undefined} className={blocked ? 'cursor-not-allowed' : ''}>
+                        <button type="button" disabled={!!blocked} onClick={() => void submit('REJECTED')}
+                            className={`${button} w-full border border-red-700 text-red-700 enabled:hover:bg-red-700 enabled:hover:text-white dark:border-red-300 dark:text-red-300 dark:enabled:hover:text-white`}>
+                            {blocked && <FontAwesomeIcon icon={faLock} />} Reject
+                        </button>
+                    </span>
+                    <span title={approvalBlock || undefined} className={approvalBlock ? 'cursor-not-allowed' : ''}>
+                        <button type="button" disabled={!!approvalBlock} onClick={() => void submit('APPROVED')}
+                            className={`${button} w-full bg-green-700 text-white enabled:hover:bg-green-800`}>
+                            <FontAwesomeIcon icon={approvalBlock ? faLock : faCheck} /> Approve
+                        </button>
+                    </span>
+                </div>
             </div>
-            {needsAnotherReviewer && <p className="mt-2 text-sm">Another reviewer must approve this submission.</p>}
-            {review && !current && <p className="mt-2 text-sm">The review copy has changed. Reload the post before reviewing.</p>}
-            {busy && <p role="status" className="mt-2 text-sm">Updating review status…</p>}
-            <RequestFeedback error={failure || (Boolean(error) && 'Could not load reviewer permissions.')}
-                onRetry={error ? retry : undefined} loading={!review && 'Checking reviewer permissions…'} />
+            <RequestFeedback error={failure || Boolean(error) && 'Review unavailable.'} onRetry={error ? retry : undefined} />
         </section>
     );
 }

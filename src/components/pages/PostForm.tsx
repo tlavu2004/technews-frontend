@@ -1,3 +1,5 @@
+import { useLocation, useNavigate } from 'react-router-dom';
+import PostReviewActions from '../body/PostReviewActions';
 import { arrayOf, decodePostState, decodeTaxonomy, populated, referenceId, type Post, type PostState, type Taxonomy } from '../../domain';
 import { dataPayload, readApi } from '../api/response';
 import { apiFetch } from '../api/client';
@@ -14,9 +16,11 @@ import { showSuccessAlert } from '../../utils/alert';
 const decodeItems = arrayOf(decodeTaxonomy);
 type FormTag = Pick<Taxonomy, 'name'>;
 
-const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
-    postId?: string; initialData?: Post; canResubmit?: boolean; onSubmit: (post: PostState) => void;
+const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit }: {
+    postId?: string; initialData?: Post; reviewer?: boolean; canResubmit?: boolean; onSubmit: (post: PostState) => void;
 }) => {
+    const { state } = useLocation();
+    const navigate = useNavigate();
     const [title, setTitle] = useState(initialData?.title || '');
     const [editRevisionId, setEditRevisionId] = useState(initialData?.revisionId ?? '');
     const [content, setContent] = useState(initialData?.content || '');
@@ -117,6 +121,7 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
         formData.append('title', title);
         formData.append('content', content);
         formData.append('categoryId', selectedCategory);
+        if (initialData?.reviewVersion) formData.append('reviewVersion', initialData.reviewVersion);
         if (postId) formData.append('editRevisionId', editRevisionId);
         if (includeTags) formData.append('tags', JSON.stringify(submittedTags.map(tag => tag.name)));
         if (thumbnail) {
@@ -317,6 +322,15 @@ const PostForm = ({ postId, initialData, canResubmit = false, onSubmit }: {
                     </div>
                     </fieldset>
                 </form>
+                {reviewer && initialData?.status === 'PENDING' && (
+                    <div className="mt-5">
+                        <PostReviewActions post={initialData} editing
+                            dirty={Boolean(saving || uploadCount || thumbnail || title !== initialData.title ||
+                                content !== initialData.content || tagsEdited || newTag.trim() ||
+                                selectedCategory !== (referenceId(initialData.categoryId) || '') || editorError)}
+                            onReviewed={() => navigate('/admin/review-posts', { state })} />
+                    </div>
+                )}
             </div>
         </div>
     );

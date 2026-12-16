@@ -8,7 +8,7 @@ import { setEmergencyVisibility } from '../api/post';
 import { askForVisibilityReason } from '../../utils/alert';
 import { useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import UserCard from '../card/usercard';
 import PostImage, { applyPostImageFallback } from '../card/PostImage';
 import DatePost from '../card/datepost';
@@ -22,13 +22,18 @@ const decodeComments = arrayOf(decodeComment);
 
 const Post = () => {
     const { id } = useParams();
+    const { key } = useLocation();
     const [params] = useSearchParams();
-    const preview = params.get('revision') === '1';
+    const preview = params.has('review') || params.get('revision') === '1';
     if (!id) return null;
-    return <PostDetail key={`${id}:${preview}`} id={id} preview={preview} />;
+    return <PostDetail key={`${id}:${key}`} id={id} preview={preview} />;
 };
 
 const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
+    const { state } = useLocation();
+    const navigate = useNavigate();
+    const [params] = useSearchParams();
+    const expected = params.get('review');
     const [restoring, setRestoring] = useState(false);
     const [restoreError, setRestoreError] = useState('');
     const restoreLock = useRef(false);
@@ -68,7 +73,6 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
         thumbnail,
         authorId,
         tagsId,
-        createdAt,
         upvotesCount,
         totalCommentsCount,
     } = post;
@@ -76,6 +80,7 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
     const author = populated(authorId);
     const viewer = getSessionUser();
     const isAuthor = Boolean(viewer && viewer._id === referenceId(authorId));
+    const stale = expected !== null && expected !== post.reviewVersion;
     const canRestore = viewer?.role === 'ADMIN' || viewer?.role === 'MANAGER';
     const canViewHistory = isAuthor || canRestore;
 
@@ -111,8 +116,8 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     {restoreError && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{restoreError}</p>}
                 </div>}
                 {preview && <p role="status">
-                    {post.revisionId ? 'Revision preview.' : 'There is no separate revision.'}
-                    {' '}<Link className="underline" to={`/post/${id}`}>{post.isHidden ? 'View hidden post' : 'View published post'}</Link>
+                    {post.revisionId ? 'Revision preview.' : post.status === 'APPROVED' ? 'Published post.' : 'Submission preview.'}
+                    {post.revisionId && <Link className="ml-2 underline" to={`/post/${id}`}>{post.isHidden ? 'View hidden post' : 'View published post'}</Link>}
                 </p>}
                 <div className="relative rounded-xl overflow-hidden">
                     <PostImage src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
@@ -124,11 +129,14 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     userId={referenceId(authorId)}
                 />
                 <div className="text-gray-600 dark:text-gray-400">
-                    <DatePost Data={createdAt} PostStyle={true} />
+                    <DatePost showAuthor={false} post={post} />
                 </div>
                 <h1 className="break-words text-3xl font-bold">{title}</h1>
                 {post.status !== 'APPROVED' && !(canRestore && post.status === 'PENDING') && <p role="status">{post.status}</p>}
-                {canRestore && post.status === 'PENDING' && <PostReviewActions post={post} onReviewed={retry} />}
+                {stale && <p role="alert" className="rounded-xl border border-red-400 p-4 text-red-700 dark:text-red-300">Outdated version. <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Reload latest copy</Link></p>}
+                {canRestore && post.status === 'PENDING' && !stale && (preview
+                    ? <PostReviewActions post={post} onReviewed={() => navigate('/admin/review-posts', { state })} />
+                    : <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Open review preview</Link>)}
                 {post.status === 'REJECTED' && isAuthor &&
                     <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`}>Edit and resubmit</Link>}
                 {canViewHistory && <ModerationHistory postId={id}

@@ -1,19 +1,19 @@
-import type { PostState, PostStatus, Taxonomy } from '../../domain';
+import type { Post, PostState, PostStatus, Taxonomy } from '../../domain';
 import AvatarImage from './AvatarImage';
 import React, { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Tag from './tag';
 import DatePost from './datepost';
 import ControlCard from './controlcard';
 import PostImage from './PostImage';
 import { setEmergencyVisibility, updatePostStatus } from '../api/post';
-import { askForRejectionReason, askForSelfApprovalReason, askForVisibilityReason, showSuccessAlert, showDeniedAlert } from '../../utils/alert';
+import { askForVisibilityReason, showSuccessAlert, showDeniedAlert } from '../../utils/alert';
 
 const ContentCard = ({
   ID,
   Title = 'This is Title',
   Tags = [],
-  Date,
+  metadata,
   Image,
   lazyImage = false,
   CommentsCount,
@@ -32,7 +32,7 @@ const ContentCard = ({
   onDelete,
   onStatusChange
 }: {
-  ID: string; Title?: string; Tags?: Taxonomy[]; Date: string; Image?: string; lazyImage?: boolean;
+  ID: string; Title?: string; Tags?: Taxonomy[]; metadata: Post; Image?: string; lazyImage?: boolean;
   CommentsCount?: number; ReactionsCount?: number; UserProfileImage?: string; selectionMode?: boolean;
   onPostSelect?: (id: string) => void; isSelected?: boolean; isEditable?: boolean; Status?: PostStatus;
   showStatus?: boolean; reviewMode?: boolean;
@@ -40,19 +40,22 @@ const ContentCard = ({
   onDelete?: (id: string, title: string) => void; onStatusChange?: (post: PostState) => void;
 }) => {
   const navigate = useNavigate();
+  const { key } = useLocation();
+  const state = reviewMode ? { reviewKey: key } : undefined;
   const status = initialStatus;
-  const previewUrl = `/post/${ID}${revisionId ? '?revision=1' : ''}`;
+  const { reviewVersion } = metadata;
+  const query = reviewMode && status === 'PENDING' && reviewVersion ? '?review=' + reviewVersion : '';
+  const previewUrl = `/post/${ID}${query || (revisionId ? '?revision=1' : '')}`;
   const canReview = reviewMode && status !== 'APPROVED' && !(revisionId && status === 'REJECTED');
   const [savingStatus, setSavingStatus] = useState(false);
-  const [rejectionDraft, setRejectionDraft] = useState('');
   const reviewLock = useRef(false);
 
   const handleNavigate = () => {
     if (!selectionMode) {
       if (isEditable) {
-        navigate(`/edit/${ID}`);
+        navigate(`/edit/${ID}${query}`);
       } else {
-        navigate(previewUrl);
+        navigate(previewUrl, { state });
       }
     }
   };
@@ -63,27 +66,14 @@ const ContentCard = ({
     }
   };
 
-  const handleStatusChange = async (newStatus: PostStatus) => {
+  const returnToReview = async () => {
     if (reviewLock.current) return;
     reviewLock.current = true;
 
     try {
-      let reason;
-      if (newStatus === 'REJECTED') {
-        const dialog = await askForRejectionReason(Title, rejectionDraft);
-        if (!dialog.isConfirmed) return;
-        if (typeof dialog.value !== 'string') return;
-        reason = dialog.value.trim();
-        setRejectionDraft(reason);
-      } else if (newStatus === 'APPROVED' && approvalEligibility === 'REASON_REQUIRED') {
-        const dialog = await askForSelfApprovalReason();
-        if (!dialog.isConfirmed || typeof dialog.value !== 'string') return;
-        reason = dialog.value.trim();
-      }
       setSavingStatus(true);
-      const result = await updatePostStatus(ID, newStatus, reason, revisionId);
+      const result = await updatePostStatus(ID, 'PENDING');
       if (result.success) {
-        setRejectionDraft('');
         onStatusChange?.(result.data);
         showSuccessAlert('Success', 'Status updated successfully');
       } else {
@@ -128,10 +118,15 @@ const ContentCard = ({
   return (
     <>
       <div
-        className={`relative flex flex-col p-4 rounded-2xl w-full min-w-0 min-h-[320px] border bg-slate-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-white dark:border-gray-700 hover:border-gray-600 ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
-        onClick={handleSelect}
+        className={`relative flex flex-col p-4 rounded-2xl w-full min-w-0 min-h-[320px] border bg-slate-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-white dark:border-gray-700 hover:border-gray-600 ${reviewMode ? 'cursor-pointer' : ''} ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
+        onClick={event => {
+          if (selectionMode) return handleSelect();
+          if (reviewMode && event.target instanceof Element && !event.target.closest('a,button,input,[role="button"]')) {
+            navigate(previewUrl, { state });
+          }
+        }}
       >
-        <div className='flex flex-col px-2 justify-between items-start flex-1'>
+        <div className="flex flex-col px-2 justify-between items-start flex-1">
           <div className='flex flex-col w-full'>
             <div className='flex flex-row items-center gap-4'>
               <div className='flex justify-center items-center size-8'>
@@ -150,22 +145,16 @@ const ContentCard = ({
             {selectionMode ? (
               <p className='break-words text-xl font-bold'>{Title}</p>
             ) : (
-              <Link to={isEditable ? `/edit/${ID}` : previewUrl} className='break-words text-xl font-bold hover:underline'>{Title}</Link>
+              <Link state={state} to={isEditable ? `/edit/${ID}${query}` : previewUrl} className='break-words text-xl font-bold hover:underline focus-visible:underline focus-visible:outline'>{Title}</Link>
             )}
             {!selectionMode && (reviewMode || onDelete) && (
               <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm'>
-                <Link className='underline' to={previewUrl}>{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : 'View post'}</Link>
-                {revisionId && <Link className='underline' to={`/post/${ID}`}>{isHidden ? 'View hidden post' : 'View published post'}</Link>}
-                <Link className='underline' to={`/edit/${ID}`}>Edit post</Link>
+                <Link state={state} className='underline' to={previewUrl}>{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : 'View post'}</Link>
+                {revisionId && <Link state={state} className='underline' to={`/post/${ID}`}>{isHidden ? 'View hidden post' : 'View published post'}</Link>}
+                <Link state={state} className='underline' to={`/edit/${ID}${query}`}>Edit post</Link>
                 {onDelete && <button type='button' className='text-red-700 underline dark:text-red-300' onClick={() => onDelete(ID, Title)}>Delete post</button>}
-                {canReview && (
-                  <button type='button' className='rounded bg-green-700 px-2 py-1 text-white disabled:opacity-50' disabled={savingStatus || approvalEligibility === 'OTHER_REVIEWER_REQUIRED'} onClick={() => handleStatusChange('APPROVED')}>Approve</button>
-                )}
-                {canReview && status !== 'REJECTED' && (
-                  <button type='button' className='rounded border border-red-700 px-2 py-1 text-red-700 disabled:opacity-50 dark:text-red-300' disabled={savingStatus} onClick={() => handleStatusChange('REJECTED')}>Reject</button>
-                )}
                 {canReview && !revisionId && status !== 'PENDING' && (
-                  <button type='button' className='underline' disabled={savingStatus} onClick={() => handleStatusChange('PENDING')}>Return to review</button>
+                  <button type='button' className='underline' disabled={savingStatus} onClick={returnToReview}>Return to review</button>
                 )}
                 {canReview && approvalEligibility === 'OTHER_REVIEWER_REQUIRED' &&
                   <p className='w-full'>Another reviewer must approve this submission.</p>}
@@ -179,7 +168,7 @@ const ContentCard = ({
               {isHidden ? 'Revision · Review can continue while the post is hidden' : 'Revision · Published version is live'}
             </p>}
             {!selectionMode && showStatus && status === 'REJECTED' && (
-              <Link className='mt-2 inline-block text-sm underline' to={`${previewUrl}#moderation-history`}>View rejection reason</Link>
+              <Link state={state} className='mt-2 inline-block text-sm underline' to={`${previewUrl}#moderation-history`}>View rejection reason</Link>
             )}
           </div>
           <div className='flex flex-col items-start w-full'>
@@ -192,11 +181,11 @@ const ContentCard = ({
               )}
             </div>
             <div className='pb-2'>
-              <DatePost Data={Date} />
+              <DatePost post={metadata} />
             </div>
           </div>
         </div>
-        <div className='w-full cursor-pointer' onClick={handleNavigate}>
+        <div className='w-full cursor-pointer' onClick={reviewMode ? undefined : handleNavigate}>
           <PostImage src={Image} alt="" loading={lazyImage ? 'lazy' : 'eager'} decoding="async" className='rounded-xl object-cover w-full max-h-[160px]' />
         </div>
         {savingStatus && <p role="status">Updating review status…</p>}

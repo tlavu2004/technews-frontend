@@ -67,7 +67,29 @@ export const askForRejectionReason = (postTitle: string, reason = '') => Swal.fi
   title: 'Reject post',
   text: postTitle,
   input: 'textarea',
-  inputLabel: 'Reason for the author',
+  inputLabel: 'Reason for the author (required)',
+  customClass: {
+    ...reasonDialogOptions.customClass,
+    confirmButton: 'rounded bg-red-700 px-4 py-2 text-white enabled:hover:bg-red-800 disabled:pointer-events-none disabled:opacity-50',
+    cancelButton: 'rounded border border-current px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700',
+  },
+  reverseButtons: true,
+  didOpen: () => {
+    const input = Swal.getInput();
+    const confirm = Swal.getConfirmButton();
+    if (!input || !confirm) return;
+    const wrapper = document.createElement('span');
+    confirm.before(wrapper);
+    wrapper.append(confirm);
+    const syncReason = () => {
+      confirm.disabled = !input.value.trim();
+      wrapper.title = confirm.disabled ? 'Enter a rejection reason to continue.' : '';
+      wrapper.style.cursor = confirm.disabled ? 'not-allowed' : '';
+    };
+    input.setAttribute('aria-required', 'true');
+    input.addEventListener('input', syncReason);
+    syncReason();
+  },
   inputValue: reason,
   inputValidator: value => !value.trim() && 'Enter a rejection reason.',
   showCancelButton: true,
