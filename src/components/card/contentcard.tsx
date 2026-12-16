@@ -1,7 +1,7 @@
 import type { Post, PostState, PostStatus, Taxonomy } from '../../domain';
 import AvatarImage from './AvatarImage';
 import React, { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Tag from './tag';
 import DatePost from './datepost';
 import ControlCard from './controlcard';
@@ -40,6 +40,8 @@ const ContentCard = ({
   onDelete?: (id: string, title: string) => void; onStatusChange?: (post: PostState) => void;
 }) => {
   const navigate = useNavigate();
+  const { key } = useLocation();
+  const state = reviewMode ? { reviewKey: key } : undefined;
   const status = initialStatus;
   const { reviewVersion } = metadata;
   const query = reviewMode && status === 'PENDING' && reviewVersion ? '?review=' + reviewVersion : '';
@@ -53,7 +55,7 @@ const ContentCard = ({
       if (isEditable) {
         navigate(`/edit/${ID}${query}`);
       } else {
-        navigate(previewUrl);
+        navigate(previewUrl, { state });
       }
     }
   };
@@ -121,7 +123,7 @@ const ContentCard = ({
       >
         <div className={`flex flex-col px-2 justify-between items-start flex-1 ${reviewMode ? 'cursor-pointer' : ''}`}
           onClick={event => {
-            if (reviewMode && !selectionMode && !(event.target as Element).closest('a,button,input')) navigate(previewUrl);
+            if (reviewMode && !selectionMode && !(event.target as Element).closest('a,button,input')) navigate(previewUrl, { state });
           }}>
           <div className='flex flex-col w-full'>
             <div className='flex flex-row items-center gap-4'>
@@ -141,13 +143,13 @@ const ContentCard = ({
             {selectionMode ? (
               <p className='break-words text-xl font-bold'>{Title}</p>
             ) : (
-              <Link to={isEditable ? `/edit/${ID}${query}` : previewUrl} className='break-words text-xl font-bold hover:underline focus-visible:underline focus-visible:outline'>{Title}</Link>
+              <Link state={state} to={isEditable ? `/edit/${ID}${query}` : previewUrl} className='break-words text-xl font-bold hover:underline focus-visible:underline focus-visible:outline'>{Title}</Link>
             )}
             {!selectionMode && (reviewMode || onDelete) && (
               <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm'>
-                <Link className='underline' to={previewUrl}>{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : 'View post'}</Link>
-                {revisionId && <Link className='underline' to={`/post/${ID}`}>{isHidden ? 'View hidden post' : 'View published post'}</Link>}
-                <Link className='underline' to={`/edit/${ID}${query}`}>Edit post</Link>
+                <Link state={state} className='underline' to={previewUrl}>{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : 'View post'}</Link>
+                {revisionId && <Link state={state} className='underline' to={`/post/${ID}`}>{isHidden ? 'View hidden post' : 'View published post'}</Link>}
+                <Link state={state} className='underline' to={`/edit/${ID}${query}`}>Edit post</Link>
                 {onDelete && <button type='button' className='text-red-700 underline dark:text-red-300' onClick={() => onDelete(ID, Title)}>Delete post</button>}
                 {canReview && !revisionId && status !== 'PENDING' && (
                   <button type='button' className='underline' disabled={savingStatus} onClick={returnToReview}>Return to review</button>
@@ -164,7 +166,7 @@ const ContentCard = ({
               {isHidden ? 'Revision · Review can continue while the post is hidden' : 'Revision · Published version is live'}
             </p>}
             {!selectionMode && showStatus && status === 'REJECTED' && (
-              <Link className='mt-2 inline-block text-sm underline' to={`${previewUrl}#moderation-history`}>View rejection reason</Link>
+              <Link state={state} className='mt-2 inline-block text-sm underline' to={`${previewUrl}#moderation-history`}>View rejection reason</Link>
             )}
           </div>
           <div className='flex flex-col items-start w-full'>

@@ -1,7 +1,8 @@
 import { populated } from '../../domain';
-import type { StatusSelection } from '../hook/useFetchPosts';
+import type { PostFilters, StatusSelection } from '../hook/useFetchPosts';
 
 interface ListProps {
+  initialFilters?: PostFilters; onFiltersChange?: (filters: PostFilters) => void;
   width?: string; selectionMode?: boolean; onPostSelect?: (id: string) => void;
   onDelete?: (id: string, title: string) => void; selectedPosts?: string[]; authorId?: string | null;
   isEditable?: boolean; status?: StatusSelection; showStatus?: boolean; reviewMode?: boolean;
@@ -15,8 +16,8 @@ import RequestFeedback from './RequestFeedback';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 
-const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0, hiddenOnly = false, feedKey, pageSize }: ListProps) => {
-  const { data, page, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, filters } = useFetchPosts(1, {
+const ListContentCard = ({ initialFilters, onFiltersChange, width = 'w-full', selectionMode = false, onPostSelect, onDelete, selectedPosts = [], authorId = null, isEditable = false, status = 'APPROVED', showStatus = false, reviewMode = false, isBookmarked = false, reloadVersion = 0, hiddenOnly = false, feedKey, pageSize }: ListProps) => {
+  const { data, page, loading, error, hasMore, loadingMore, loadMore, applyFilters, refresh, retry, filters } = useFetchPosts(1, initialFilters ?? {
     sortField: 'createdAt',
     sortType: 'desc',
     startDate: '',
@@ -41,7 +42,7 @@ const ListContentCard = ({ width = 'w-full', selectionMode = false, onPostSelect
 
   return (
     <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 px-4 pb-4 sm:px-6 ${isFeed ? "" : "pt-4"} ${width}`}>
-      <Filter initialFilters={filters} onApplyFilters={applyFilters} sticky={isFeed} />
+      <Filter initialFilters={filters} onApplyFilters={next => { applyFilters(next); onFiltersChange?.(next); }} sticky={isFeed} />
       <div className='grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3' aria-busy={loading || loadingMore}>
         {data.map((da, index) => (
           <ContentCard

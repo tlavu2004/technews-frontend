@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { API_ENDPOINTS } from '../../config';
 import { decodePost, type Post } from '../../domain';
 import { askForRejectionReason, askForSelfApprovalReason } from '../../utils/alert';
@@ -8,6 +8,7 @@ import { useApiResource } from '../hook/useResource';
 import RequestFeedback from './RequestFeedback';
 
 export default function PostReviewActions({ post, onReviewed }: { post: Post; onReviewed: () => void }) {
+    const { state } = useLocation();
     const { data: review, error, retry } = useApiResource(
         `${API_ENDPOINTS.POSTS}/${post._id}/working-copy`, decodePost, true,
     );
@@ -52,7 +53,7 @@ export default function PostReviewActions({ post, onReviewed }: { post: Post; on
                     Pending review
                 </span>
                 <Link className="rounded px-2 py-1 text-sm font-medium text-gray-700 no-underline hover:bg-gray-200 focus-visible:outline focus-visible:outline-2 dark:text-gray-200 dark:hover:bg-gray-800"
-                    to="/admin/review-posts"><span aria-hidden="true">← </span>Back to Review Posts</Link>
+                    state={state} to="/admin/review-posts"><span aria-hidden="true">← </span>Back to Review Posts</Link>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
                 <button type="button" disabled={!current || busy || needsAnotherReviewer} onClick={() => void submit('APPROVED')}

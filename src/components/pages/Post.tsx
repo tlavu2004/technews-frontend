@@ -8,7 +8,7 @@ import { setEmergencyVisibility } from '../api/post';
 import { askForVisibilityReason } from '../../utils/alert';
 import { useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import UserCard from '../card/usercard';
 import PostImage, { applyPostImageFallback } from '../card/PostImage';
 import DatePost from '../card/datepost';
@@ -29,6 +29,7 @@ const Post = () => {
 };
 
 const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
+    const { state } = useLocation();
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const expected = params.get('review');
@@ -131,10 +132,10 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                 </div>
                 <h1 className="break-words text-3xl font-bold">{title}</h1>
                 {post.status !== 'APPROVED' && !(canRestore && post.status === 'PENDING') && <p role="status">{post.status}</p>}
-                {stale && <p role="alert">This submission has changed. <Link className="underline" to={`/post/${id}?revision=1`}>Open latest copy</Link></p>}
+                {stale && <p role="alert">This submission has changed. <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Open latest copy</Link></p>}
                 {canRestore && post.status === 'PENDING' && !stale && (preview
-                    ? <PostReviewActions post={post} onReviewed={() => navigate('/admin/review-posts')} />
-                    : <Link className="underline" to={`/post/${id}?revision=1`}>Open review preview</Link>)}
+                    ? <PostReviewActions post={post} onReviewed={() => navigate('/admin/review-posts', { state })} />
+                    : <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Open review preview</Link>)}
                 {post.status === 'REJECTED' && isAuthor &&
                     <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`}>Edit and resubmit</Link>}
                 {canViewHistory && <ModerationHistory postId={id}

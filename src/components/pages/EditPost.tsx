@@ -2,7 +2,7 @@ import { decodePost, referenceId } from '../../domain';
 import { getSessionUser } from '../api/session';
 import { HttpError, useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
-import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import PostForm from './PostForm';
 import { API_ENDPOINTS } from '../../config';
 
@@ -14,6 +14,7 @@ const EditPost = () => {
 
 const EditPostForm = ({ id }: { id: string }) => {
     const [params] = useSearchParams();
+    const { state } = useLocation();
     const navigate = useNavigate();
     const { data: initialData, error, retry } = useApiResource(`${API_ENDPOINTS.POSTS}/${id}/working-copy`, decodePost, true);
     const author = initialData?.authorId;
@@ -29,10 +30,10 @@ const EditPostForm = ({ id }: { id: string }) => {
 
     const expected = params.get('review');
     if (expected !== null && expected !== initialData.reviewVersion) {
-        return <p role="alert">This submission has changed. <Link className="underline" to={`/post/${id}?revision=1`}>Open latest copy</Link></p>;
+        return <p role="alert">This submission has changed. <Link state={state} className="underline" to={`/post/${id}?revision=1`}>Open latest copy</Link></p>;
     }
     const reviewer = user?.role === 'ADMIN' || user?.role === 'MANAGER';
-    const handlePostSubmit = () => navigate(reviewer ? `/post/${id}?revision=1` : '/my-post');
+    const handlePostSubmit = () => navigate(reviewer ? `/post/${id}?revision=1` : '/my-post', { state });
 
     return (
         <PostForm key={id} postId={id} initialData={initialData} reviewer={reviewer}

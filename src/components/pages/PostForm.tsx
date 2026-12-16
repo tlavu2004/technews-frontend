@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import PostReviewActions from '../body/PostReviewActions';
 import { arrayOf, decodePostState, decodeTaxonomy, populated, referenceId, type Post, type PostState, type Taxonomy } from '../../domain';
 import { dataPayload, readApi } from '../api/response';
@@ -19,6 +19,7 @@ type FormTag = Pick<Taxonomy, 'name'>;
 const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit }: {
     postId?: string; initialData?: Post; reviewer?: boolean; canResubmit?: boolean; onSubmit: (post: PostState) => void;
 }) => {
+    const { state } = useLocation();
     const navigate = useNavigate();
     const [title, setTitle] = useState(initialData?.title || '');
     const [editRevisionId, setEditRevisionId] = useState(initialData?.revisionId ?? '');
@@ -325,7 +326,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                     saving || uploadCount || thumbnail || title !== initialData.title || content !== initialData.content ||
                     tagsEdited || newTag.trim() || selectedCategory !== (referenceId(initialData.categoryId) || '') || editorError
                         ? <p role="status">Review is available only for a saved copy. Save changes and reopen the preview before reviewing.</p>
-                        : <PostReviewActions post={initialData} onReviewed={() => navigate('/admin/review-posts')} />
+                        : <PostReviewActions post={initialData} onReviewed={() => navigate('/admin/review-posts', { state })} />
                 )}
             </div>
         </div>
