@@ -46,7 +46,6 @@ const LICENSE_KEY =
 const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }: { onChange: (content: string) => void; initialData: string; onUploadChange: (delta: number) => void; disabled?: boolean; onError: () => void }) => {
     const editorContainerRef = useRef<HTMLDivElement>(null);
     const editorRef = useRef<HTMLDivElement>(null);
-    const startingContent = useRef(initialData);
     const [isLayoutReady, setIsLayoutReady] = useState(false);
     const cloud = useCKEditorCloud({ version: '44.1.0' });
     useEffect(() => {
@@ -327,7 +326,6 @@ const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }: 
                         'resizeImage'
                     ]
                 },
-                initialData: startingContent.current || '<p>Type or paste your content here!</p>',
                 licenseKey: LICENSE_KEY,
                 link: {
                     addTargetToExternalLinks: true,

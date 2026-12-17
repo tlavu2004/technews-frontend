@@ -30,14 +30,14 @@ const CategoryPage = lazy(() => import('../pages/CategoryPage'));
 const Notifications = lazy(() => import('../pages/Notifications'));
 const Welcome = lazy(() => import('../pages/Welcome'));
 
-const AppRouter = () => {
-    const ProtectedRoute = ({ children, roles }: { children: React.ReactNode; roles?: readonly Role[] }) => {
-        const user = getSessionUser();
-        if (!user) return <Navigate to="/login" replace />;
-        if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
-        return children;
-    };
+const ProtectedRoute = ({ children, roles }: { children: React.ReactNode; roles?: readonly Role[] }) => {
+    const user = getSessionUser();
+    if (!user) return <Navigate to="/login" replace />;
+    if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
+    return children;
+};
 
+const AppRouter = () => {
     return (
         <Router>
             <Suspense fallback={<div className="mx-auto max-w-4xl p-4"><RequestFeedback loading="Loading page…" /></div>}>
