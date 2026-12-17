@@ -1,3 +1,6 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faEye, faPen, faFolderOpen, faTags } from '@fortawesome/free-solid-svg-icons';
+import DOMPurify from 'dompurify';
 import { usePostDraft } from './usePostDraft';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PostReviewActions from '../body/PostReviewActions';
@@ -22,6 +25,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
 }) => {
     const { state } = useLocation();
     const navigate = useNavigate();
+    const [previewing, setPreviewing] = useState(false);
     const [title, setTitle] = useState(initialData?.title || '');
     const [editRevisionId, setEditRevisionId] = useState(initialData?.revisionId ?? '');
     const [content, setContent] = useState(initialData?.content || '');
@@ -66,6 +70,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         setTagsEdited(data.tagsEdited);
         setNewTag(data.newTag);
         if (data.hasThumbnail) setThumbnailError('Choose the thumbnail again. Files are not saved in drafts.');
+        setPreviewing(false);
         draft.resume();
     }
     const maxTitleLength = 250;
@@ -77,12 +82,12 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         return () => URL.revokeObjectURL(url);
     }, [thumbnail]);
 
-    const tagsWithInput = () => {
-        const input = newTag.trim();
+    const tagsWithInput = (items = tags, value = newTag) => {
+        const input = value.trim();
         const name = tagOptions.find(tag => tag.name.toLowerCase() === input.toLowerCase())?.name ?? input;
-        return name && !tags.some(tag => tag.name.toLowerCase() === name.toLowerCase())
-            ? [...tags, { name }]
-            : tags;
+        return name && !items.some(tag => tag.name.toLowerCase() === name.toLowerCase())
+            ? [...items, { name }]
+            : items;
     };
 
     const handleAddTag = () => {
@@ -113,7 +118,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         e.preventDefault();
         const submitter = e.nativeEvent instanceof SubmitEvent ? e.nativeEvent.submitter : null;
         const shouldResubmit = canResubmit && submitter?.getAttribute('value') === 'resubmit';
-        if (savingLock.current || uploads.current > 0) return;
+        if (previewing || savingLock.current || uploads.current > 0) return;
         setError('');
         if (!title.trim() || !content.trim()) {
             setError('Add a title and post content before saving.');
@@ -187,23 +192,75 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         }
     };
 
+    const pending = draft.pending;
+    const previewTitle = pending?.title ?? title;
+    const previewContent = pending?.content ?? content;
+    const previewImage = pending ? (pending.hasThumbnail ? undefined : initialData?.thumbnail) : thumbnailSrc;
+    const previewTags = previewing ? tagsWithInput(pending?.tags, pending?.newTag) : [];
+    const previewCategory = categories.find(category => category._id === (pending?.selectedCategory ?? selectedCategory))?.name;
+    const article = previewing && <article id="post-preview" className="mt-5 space-y-4">
+        {previewImage && <PostImage src={previewImage} alt="Post thumbnail" className="h-44 w-full rounded-xl object-cover sm:h-72" />}
+        {previewTitle.trim() ? <h2 className="break-words text-3xl font-bold">{previewTitle.trim()}</h2> :
+            <p className="flex items-center gap-2 text-sm font-medium text-amber-800 dark:text-amber-300">
+                <FontAwesomeIcon icon={faPen} /> No title added yet
+            </p>}
+        {(previewCategory || previewTags.length > 0) && (
+            <dl className="flex flex-wrap gap-x-6 gap-y-3 border-b border-gray-200 pb-4 text-sm dark:border-gray-700">
+                {previewCategory && <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <dt className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                        <FontAwesomeIcon icon={faFolderOpen} /> Category
+                    </dt>
+                    <dd className="max-w-full break-words rounded-md bg-blue-50 px-2 py-1 font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">{previewCategory}</dd>
+                </div>}
+                {previewTags.length > 0 && <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <dt className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                        <FontAwesomeIcon icon={faTags} /> Tags
+                    </dt>
+                    {previewTags.map(tag => <dd key={tag.name} className="max-w-full break-all rounded-full bg-gray-100 px-3 py-1 dark:bg-gray-800">#{tag.name}</dd>)}
+                </div>}
+            </dl>
+        )}
+        {!previewContent.trim() ? <p className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-600 dark:border-gray-600 dark:text-gray-300">
+            Add content in the editor to see it here.
+        </p> : <div className="main-container ck-content article-content min-w-0 w-full overflow-x-auto"
+            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(previewContent, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style'], ADD_TAGS: ['oembed'], ADD_ATTR: ['url'] }) }} />}
+    </article>;
+
     if (draft.pending) return (
-        <section aria-labelledby="restore-heading" className="mx-auto my-10 max-w-lg p-4">
+        <section aria-labelledby="restore-heading" className={previewing ? "mx-auto w-full max-w-4xl p-4 sm:p-6" : "mx-auto my-10 max-w-lg p-4"}>
             <div className="rounded-xl border border-gray-300 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-900">
                 <h1 id="restore-heading" className="text-xl font-bold">Restore unsaved draft?</h1>
-                <p className="my-4 break-words">{draft.pending.title.trim() || <em className="text-sm text-gray-600 dark:text-gray-300">No title added yet</em>}</p>
+                <p hidden={previewing} className="my-4 break-words">{draft.pending.title.trim() || <em className="text-sm text-gray-600 dark:text-gray-300">No title added yet</em>}</p>
                 <p className="my-4 text-sm text-gray-600 dark:text-gray-300">This draft is saved in this tab. {draft.pending.hasThumbnail && 'Select your thumbnail again after restoring.'}</p>
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                    <button type="button" className="rounded-lg border px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={draft.discard}>Discard</button>
+                    <button type="button" aria-controls={previewing ? "post-preview" : undefined} aria-expanded={previewing} onClick={() => setPreviewing(!previewing)}
+                        className="mr-auto inline-flex items-center gap-2 rounded-lg border border-blue-400 px-3 py-2 text-blue-700 hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-gray-800">
+                        <FontAwesomeIcon icon={faEye} /> {previewing ? 'Hide preview' : 'Preview draft'}
+                    </button>
+                    <button type="button" className="rounded-lg border px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={() => { setPreviewing(false); draft.discard(); }}>Discard</button>
                     <button type="button" className="rounded-lg bg-blue-700 px-4 py-2 text-white hover:bg-blue-800" onClick={restoreDraft}>Restore</button>
                 </div>
             </div>
+            {article}
         </section>
     );
 
     return (
         <div className='mx-auto w-full max-w-4xl p-4 sm:p-6'>
-            <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>{postId ? 'Edit Post' : 'Create Post'}</h1>
+            <div className={`flex flex-wrap items-center justify-between gap-3 ${previewing ? 'rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900' : ''}`}>
+                {previewing ? <h1 className="flex items-center gap-2 text-sm font-semibold text-blue-800 dark:text-blue-200">
+                    <FontAwesomeIcon icon={faEye} /> Preview
+                </h1> : <h1 className="text-2xl font-bold">{postId ? 'Edit Post' : 'Create Post'}</h1>}
+                <button type="button" aria-controls={previewing ? "post-preview" : undefined} aria-expanded={previewing}
+                    disabled={saving || uploadCount > 0 || editorError}
+                    onClick={() => setPreviewing(!previewing)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-blue-600 px-4 py-2 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-400 dark:text-blue-200 dark:hover:bg-gray-800">
+                    <FontAwesomeIcon icon={previewing ? faPen : faEye} />
+                    {previewing ? 'Back to editor' : 'Preview post'}
+                </button>
+            </div>
+            {article}
+            <div hidden={previewing}>
             {draft.warning && <p role="alert">{draft.warning}</p>}
             {initialData?.revisionId && <p className="mt-2">
                 {initialData.isHidden ? 'You are editing a revision of a hidden post.' : 'You are editing a revision. The published version stays live during review.'}
@@ -368,6 +425,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                             onReviewed={() => navigate('/admin/review-posts', { state })} />
                     </div>
                 )}
+            </div>
             </div>
         </div>
     );
