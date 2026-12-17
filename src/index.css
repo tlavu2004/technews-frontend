@@ -86,10 +86,9 @@ body.dark {
     color-scheme: dark;
 }
 
-/* Use a mid-tone caret at the boundary between bright marker ink and a dark canvas. */
-.ck-editor__editable { caret-color: #1d4ed8; }
-.dark .ck-editor__editable { caret-color: #f8fafc; }
-.dark .ck-editor__editable :is(mark[class*="marker-"], span.marker) { caret-color: #4285ff; }
+.ck-editor__editable { caret-color: #000; }
+.dark .ck-editor__editable { caret-color: #fff; }
+.ck-editor__editable :is(mark[class*="marker-"], span.marker) { caret-color: inherit; }
 
 .dark .ck-content a { color: #93c5fd; }
 .dark .ck-content pre:not(.fancy-code) { background: #1f2937; color: #f3f4f6; }

@@ -74,7 +74,10 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         setPreviewing(false);
         draft.resume();
     }
-    const maxTitleLength = 250;
+    // Let IMEs finish replacing characters before enforcing the limit on submission.
+    const normalizedTitle = title.normalize('NFC');
+    const remaining = 250 - normalizedTitle.length;
+    const titleTooLong = remaining < 0;
 
     useEffect(() => {
         if (!thumbnail) return;
@@ -119,7 +122,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         e.preventDefault();
         const submitter = e.nativeEvent instanceof SubmitEvent ? e.nativeEvent.submitter : null;
         const shouldResubmit = canResubmit && submitter?.getAttribute('value') === 'resubmit';
-        if (previewing || savingLock.current || uploads.current > 0) return;
+        if (titleTooLong || previewing || savingLock.current || uploads.current > 0) return;
         setError('');
         if (!title.trim() || !content.trim()) {
             setError('Add a title and post content before saving.');
@@ -141,7 +144,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     
         // Tạo FormData
         const formData = new FormData();
-        formData.append('title', title);
+        formData.append('title', normalizedTitle);
         formData.append('content', content);
         formData.append('categoryId', selectedCategory);
         if (initialData?.reviewVersion) formData.append('reviewVersion', initialData.reviewVersion);
@@ -312,21 +315,34 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                     <div className='flex flex-col mt-4 w-full'>
                         <label htmlFor='title' className={fieldLabel}>Post title <span aria-hidden='true'>*</span></label>
                         <div className='relative flex h-12 items-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-slate-950 focus-within:ring-2 focus-within:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-50'>
-                            <input
-                                placeholder='Enter a title'
-                                name='title'
-                                id='title'
-                                maxLength={maxTitleLength}
-                                size={1}
-                                className='h-full min-w-0 w-full bg-transparent px-2 text-ellipsis font-medium placeholder:text-slate-600 dark:placeholder:text-slate-300 focus:outline-none'
-                                required
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                            />
-                            <div className='ml-2 text-sm tabular-nums text-slate-600 dark:text-slate-300'>
-                                {maxTitleLength - title.length}
+                            <div className="h-full min-w-0 flex-1 overflow-x-auto overflow-y-hidden [scroll-padding-inline:8px] [scrollbar-width:none]">
+                                <input
+                                    placeholder='Enter a title'
+                                    name='title'
+                                    id='title'
+                                    aria-invalid={titleTooLong}
+                                    aria-describedby={titleTooLong ? 'title-limit' : 'title-count'}
+                                    size={1}
+                                    className='h-full w-full supports-[field-sizing:content]:w-auto supports-[field-sizing:content]:min-w-full [field-sizing:content] bg-transparent px-2 caret-black dark:caret-white font-medium placeholder:text-slate-600 dark:placeholder:text-slate-300 focus:outline-none'
+                                    required
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    onInput={({ currentTarget: input }) => {
+                                        // Keep the trailing padding visible when the browser scrolls to the caret.
+                                        const viewport = input.parentElement;
+                                        if (viewport && input.selectionStart === input.value.length) {
+                                            viewport.scrollLeft = viewport.scrollWidth;
+                                        }
+                                    }}
+                                />
                             </div>
+                            <span id="title-count" className={`ml-2 min-w-[7ch] shrink-0 text-right text-sm tabular-nums ${titleTooLong ? 'font-semibold text-red-700 dark:text-red-300' : 'text-slate-600 dark:text-slate-300'}`}>
+                                {normalizedTitle.length}/250
+                            </span>
                         </div>
+                        {titleTooLong && <p id="title-limit" role="status" className="mt-2 text-sm text-red-700 dark:text-red-300">
+                            Remove {-remaining} {remaining === -1 ? 'character' : 'characters'} before saving.
+                        </p>}
                     </div>
                     <section aria-labelledby="content-heading" className="mt-4">
                         <h2 id="content-heading" className={fieldLabel}>Post content <span aria-hidden="true">*</span></h2>
@@ -409,11 +425,11 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         {resubmitting ? 'Submitting changes for review…' : thumbnail ? 'Uploading thumbnail and saving post…' : 'Saving post…'}
                     </p>}
                     <div className='relative mt-5 flex flex-wrap items-center justify-end gap-2'>
-                        <button type='submit' disabled={saving || uploadCount > 0 || !categories.length || editorError} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>
+                        <button type='submit' disabled={titleTooLong || saving || uploadCount > 0 || !categories.length || editorError} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>
                             {resubmitting ? 'Submitting…' : saving ? 'Saving…' : uploadCount ? 'Uploading…' : postId ? 'Update Post' : 'Create Post'}
                         </button>
                         {canResubmit && <button type="submit" value="resubmit"
-                            disabled={saving || uploadCount > 0 || !categories.length || editorError}
+                            disabled={titleTooLong || saving || uploadCount > 0 || !categories.length || editorError}
                             className="rounded bg-blue-700 px-5 py-2 font-bold text-white disabled:opacity-60">
                             Save and resubmit for review
                         </button>}
