@@ -59,7 +59,8 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const [selectedCategory, setSelectedCategory] = useState(referenceId(initialData?.categoryId) || '');
     const draft = usePostDraft(postId, initialData?.reviewVersion, {
         title, content, selectedCategory, newTag, tags, tagsEdited, hasThumbnail: !!thumbnail,
-    }, saving || uploadCount > 0);
+    }, saving || uploadCount > 0, thumbnail);
+    const previewFile = draft.pending ? draft.storedFile : thumbnail;
 
     function restoreDraft() {
         const data = draft.pending;
@@ -70,7 +71,8 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         setTags(data.tags);
         setTagsEdited(data.tagsEdited);
         setNewTag(data.newTag);
-        if (data.hasThumbnail) setThumbnailError('Choose the thumbnail again. Files are not saved in drafts.');
+        if (draft.storedFile) setThumbnail(draft.storedFile);
+        else if (data.hasThumbnail) setThumbnailError('Thumbnail unavailable. Please select it again.');
         setPreviewing(false);
         draft.resume();
     }
@@ -80,11 +82,11 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const titleTooLong = remaining < 0;
 
     useEffect(() => {
-        if (!thumbnail) return;
-        const url = URL.createObjectURL(thumbnail);
+        if (!previewFile) return;
+        const url = URL.createObjectURL(previewFile);
         setPreview(url);
         return () => URL.revokeObjectURL(url);
-    }, [thumbnail]);
+    }, [previewFile]);
 
     const tagsWithInput = (items = tags, value = newTag) => {
         const input = value.trim();
@@ -199,7 +201,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const pending = draft.pending;
     const previewTitle = pending?.title ?? title;
     const previewContent = pending?.content ?? content;
-    const previewImage = pending ? (pending.hasThumbnail ? undefined : initialData?.thumbnail) : thumbnailSrc;
+    const previewImage = pending ? (pending.hasThumbnail ? preview : initialData?.thumbnail) : thumbnailSrc;
     const previewTags = previewing ? tagsWithInput(pending?.tags, pending?.newTag) : [];
     const previewCategory = categories.find(category => category._id === (pending?.selectedCategory ?? selectedCategory))?.name;
     const article = previewing && <article id="post-preview" className="mt-5 space-y-4">
@@ -235,14 +237,14 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
             <div className="rounded-xl border border-gray-300 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-900">
                 <h1 id="restore-heading" className="text-xl font-bold">Restore unsaved draft?</h1>
                 <p hidden={previewing} className="my-4 break-words">{draft.pending.title.trim() || <em className="text-sm text-gray-600 dark:text-gray-300">No title added yet</em>}</p>
-                <p className="my-4 text-sm text-gray-600 dark:text-gray-300">This draft is saved in this tab. {draft.pending.hasThumbnail && 'Select your thumbnail again after restoring.'}</p>
+                <p className="my-4 text-sm text-gray-600 dark:text-gray-300">This draft is saved in this tab. {draft.loadingFile ? 'Loading thumbnail…' : draft.pending.hasThumbnail && !draft.storedFile && 'Thumbnail unavailable. Select it again after restoring.'}</p>
                 <div className="flex flex-wrap items-center justify-end gap-2">
                     <button type="button" aria-controls={previewing ? "post-preview" : undefined} aria-expanded={previewing} onClick={() => setPreviewing(!previewing)}
                         className="mr-auto inline-flex items-center gap-2 rounded-lg border border-blue-400 px-3 py-2 text-blue-700 hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-gray-800">
                         <FontAwesomeIcon icon={faEye} /> {previewing ? 'Hide preview' : 'Preview draft'}
                     </button>
                     <button type="button" className="rounded-lg border px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={() => { setPreviewing(false); draft.discard(); }}>Discard</button>
-                    <button type="button" className="rounded-lg bg-blue-700 px-4 py-2 text-white hover:bg-blue-800" onClick={restoreDraft}>Restore</button>
+                    <button type="button" className="rounded-lg bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50" disabled={draft.loadingFile} onClick={restoreDraft}>Restore</button>
                 </div>
             </div>
             {article}
