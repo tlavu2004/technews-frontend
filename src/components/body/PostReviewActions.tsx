@@ -9,7 +9,7 @@ import { updatePostStatus } from '../api/post';
 import { useApiResource } from '../hook/useResource';
 import RequestFeedback from './RequestFeedback';
 
-export default function PostReviewActions({ post, editing = false, dirty = false, onReviewed }: { post: Post; editing?: boolean; dirty?: boolean; onReviewed: () => void }) {
+export default function PostReviewActions({ post, editing = false, dirty = false, onDiscard, onReviewed }: { post: Post; editing?: boolean; dirty?: boolean; onDiscard?: () => void; onReviewed: () => void }) {
     const { state } = useLocation();
     const { data: review, error, retry } = useApiResource(
         `${API_ENDPOINTS.POSTS}/${post._id}/working-copy`, decodePost, true,
@@ -58,7 +58,9 @@ export default function PostReviewActions({ post, editing = false, dirty = false
         : null);
     const button = 'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50';
     const confirmLeave = (event: React.MouseEvent) => {
-        if (dirty && !window.confirm('Discard unsaved changes and return to the preview?')) event.preventDefault();
+        if (!dirty || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (!window.confirm('Discard unsaved changes and return to the preview?')) event.preventDefault();
+        else onDiscard?.();
     };
 
     return (

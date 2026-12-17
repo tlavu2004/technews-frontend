@@ -1,3 +1,4 @@
+import { usePostDraft } from './usePostDraft';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PostReviewActions from '../body/PostReviewActions';
 import { arrayOf, decodePostState, decodeTaxonomy, populated, referenceId, type Post, type PostState, type Taxonomy } from '../../domain';
@@ -51,6 +52,22 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const categoriesResource = useApiResource(API_ENDPOINTS.CATEGORIES, decodeItems);
     const categories = categoriesResource.data ?? [];
     const [selectedCategory, setSelectedCategory] = useState(referenceId(initialData?.categoryId) || '');
+    const draft = usePostDraft(postId, initialData?.reviewVersion, {
+        title, content, selectedCategory, newTag, tags, tagsEdited, hasThumbnail: !!thumbnail,
+    }, saving || uploadCount > 0);
+
+    function restoreDraft() {
+        const data = draft.pending;
+        if (!data) return;
+        setTitle(data.title);
+        setContent(data.content);
+        setSelectedCategory(data.selectedCategory);
+        setTags(data.tags);
+        setTagsEdited(data.tagsEdited);
+        setNewTag(data.newTag);
+        if (data.hasThumbnail) setThumbnailError('Choose the thumbnail again. Files are not saved in drafts.');
+        draft.resume();
+    }
     const maxTitleLength = 250;
 
     useEffect(() => {
@@ -150,6 +167,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                     setError(`Post saved. ${submitted?.message || 'Could not resubmit for review. Try again.'}`);
                     return;
                 }
+                draft.complete();
                 await showSuccessAlert('Post resubmitted', 'Your changes have been sent for review.');
                 onSubmit(submitted.data);
                 return;
@@ -157,6 +175,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
             const message = result.data.revisionId && result.data.status === 'PENDING'
                 ? result.data.isHidden ? 'Revision saved for review. The post remains hidden.' : 'Revision saved for review. The published version is still live.'
                 : result.data.status === 'PENDING' ? 'Post saved and pending review.' : `Post saved. Status: ${result.data.status}.`;
+            draft.complete();
             await showSuccessAlert(postId ? 'Post updated' : 'Post created', message);
             onSubmit(result.data);
         } catch {
@@ -168,9 +187,24 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         }
     };
 
+    if (draft.pending) return (
+        <section aria-labelledby="restore-heading" className="mx-auto my-10 max-w-lg p-4">
+            <div className="rounded-xl border border-gray-300 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-900">
+                <h1 id="restore-heading" className="text-xl font-bold">Restore unsaved draft?</h1>
+                <p className="my-4 break-words">{draft.pending.title.trim() || <em className="text-sm text-gray-600 dark:text-gray-300">No title added yet</em>}</p>
+                <p className="my-4 text-sm text-gray-600 dark:text-gray-300">This draft is saved in this tab. {draft.pending.hasThumbnail && 'Select your thumbnail again after restoring.'}</p>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    <button type="button" className="rounded-lg border px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={draft.discard}>Discard</button>
+                    <button type="button" className="rounded-lg bg-blue-700 px-4 py-2 text-white hover:bg-blue-800" onClick={restoreDraft}>Restore</button>
+                </div>
+            </div>
+        </section>
+    );
+
     return (
         <div className='mx-auto w-full max-w-4xl p-4 sm:p-6'>
             <h1 className='text-2xl font-bold text-gray-800 dark:text-white'>{postId ? 'Edit Post' : 'Create Post'}</h1>
+            {draft.warning && <p role="alert">{draft.warning}</p>}
             {initialData?.revisionId && <p className="mt-2">
                 {initialData.isHidden ? 'You are editing a revision of a hidden post.' : 'You are editing a revision. The published version stays live during review.'}
             </p>}
@@ -327,7 +361,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 </form>
                 {reviewer && initialData?.status === 'PENDING' && (
                     <div className="mt-5">
-                        <PostReviewActions post={initialData} editing
+                        <PostReviewActions post={initialData} editing onDiscard={draft.complete}
                             dirty={Boolean(saving || uploadCount || thumbnail || title !== initialData.title ||
                                 content !== initialData.content || tagsEdited || newTag.trim() ||
                                 selectedCategory !== (referenceId(initialData.categoryId) || '') || editorError)}
