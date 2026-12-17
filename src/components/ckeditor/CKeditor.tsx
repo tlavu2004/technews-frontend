@@ -6,6 +6,25 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { CKEditor as CKEditorComponent, useCKEditorCloud } from '@ckeditor/ckeditor5-react';
 import { API_ENDPOINTS } from '../../config';
 
+function isInsideHighlight(container: HTMLElement) {
+    const selection = container.ownerDocument.getSelection();
+    const node = selection?.anchorNode;
+    if (!selection?.isCollapsed || !node || !container.contains(node)) return false;
+
+    const element = node instanceof Element ? node : node.parentElement;
+    const marker = element?.closest('mark[class*="marker-"], span.marker');
+    if (!marker || !marker.closest('.ck-editor__editable')) return false;
+
+    // A marker can contain several text nodes, e.g. when only part is bold.
+    const range = container.ownerDocument.createRange();
+    range.selectNodeContents(marker);
+    range.setEnd(node, selection.anchorOffset);
+    if (!range.toString()) return false;
+    range.selectNodeContents(marker);
+    range.setStart(node, selection.anchorOffset);
+    return range.toString().length > 0;
+}
+
 function configureImageUpload(editor: Editor, onUploadChange: (delta: number) => void) {
     editor.plugins.get('FileRepository').createUploadAdapter = (loader) => {
         const controller = new AbortController();
@@ -47,6 +66,21 @@ const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }: 
     const editorContainerRef = useRef<HTMLDivElement>(null);
     const editorRef = useRef<HTMLDivElement>(null);
     const [isLayoutReady, setIsLayoutReady] = useState(false);
+    useEffect(() => {
+        const container = editorRef.current;
+        if (!container) return;
+        const updateCaret = () => {
+            container.classList.toggle('caret-inside-highlight', isInsideHighlight(container));
+        };
+        const doc = container.ownerDocument;
+        doc.addEventListener('selectionchange', updateCaret);
+        container.addEventListener('input', updateCaret);
+        return () => {
+            doc.removeEventListener('selectionchange', updateCaret);
+            container.removeEventListener('input', updateCaret);
+        };
+    }, []);
+
     const cloud = useCKEditorCloud({ version: '44.1.0' });
     useEffect(() => {
         if (cloud.status === 'error') onError();

@@ -89,6 +89,11 @@ body.dark {
     color-scheme: dark;
 }
 
+/* Keep the native caret. Only the interior of a bright marker needs dark ink. */
+.editor-container__editor .ck-editor__editable { caret-color: #000; }
+.dark .editor-container__editor .ck-editor__editable { caret-color: #fff; }
+.dark .editor-container__editor .caret-inside-highlight .ck-editor__editable { caret-color: #000; }
+
 .dark .ck-content a { color: #93c5fd; }
 .dark .ck-content pre:not(.fancy-code) { background: #1f2937; color: #f3f4f6; }
 .dark .ck-content :is(h3.category, h3.document-subtitle) { color: #cbd5e1; }
