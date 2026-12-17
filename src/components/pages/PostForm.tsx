@@ -17,6 +17,7 @@ import CKEditor from '../ckeditor/CKeditor';
 import { API_ENDPOINTS } from '../../config';
 import { showSuccessAlert } from '../../utils/alert';
 
+const fieldLabel = 'mb-2 block font-bold text-gray-700 dark:text-gray-300';
 const decodeItems = arrayOf(decodeTaxonomy);
 type FormTag = Pick<Taxonomy, 'name'>;
 
@@ -205,7 +206,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 <FontAwesomeIcon icon={faPen} /> No title added yet
             </p>}
         {(previewCategory || previewTags.length > 0) && (
-            <dl className="flex flex-wrap gap-x-6 gap-y-3 border-b border-gray-200 pb-4 text-sm dark:border-gray-700">
+            <dl className="flex flex-col gap-3 border-b border-gray-200 pb-4 text-sm dark:border-gray-700">
                 {previewCategory && <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <dt className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
                         <FontAwesomeIcon icon={faFolderOpen} /> Category
@@ -266,51 +267,53 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 {initialData.isHidden ? 'You are editing a revision of a hidden post.' : 'You are editing a revision. The published version stays live during review.'}
             </p>}
             {postId && <div className="mt-4 space-y-3">
-                <ModerationHistory postId={postId}
+                <ModerationHistory postId={postId} formLabel={fieldLabel}
                     rejectionReason={initialData?.status === 'REJECTED' ? initialData.rejectionReason : undefined} />
             </div>}
             <div className='mt-5 w-full min-w-0'>
                 <form onSubmit={handleSubmit} aria-busy={saving} className='flex flex-col gap-4'>
                     <fieldset disabled={saving} className='flex min-w-0 flex-col gap-4'>
-                    <section aria-labelledby="thumbnail-title" className="flex flex-col gap-4 rounded-xl border border-gray-300 p-4 dark:border-gray-700 sm:flex-row sm:items-center">
-                        <div className="flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:w-60">
-                            {thumbnailSrc
-                                ? <PostImage src={thumbnailSrc} alt="Thumbnail preview" className="size-full object-cover" />
-                                : <span>No thumbnail selected</span>}
-                        </div>
-                        <div className="min-w-0 space-y-2">
-                            <h2 id="thumbnail-title" className="font-semibold">Post thumbnail</h2>
-                            <p id="thumbnail-hint" className="text-sm text-gray-600 dark:text-gray-300">
-                                {thumbnail ? 'The selected image will upload when you save.' : 'JPEG or PNG.'}
-                            </p>
-                            {thumbnail && <p role="status" className="break-all text-sm font-medium">{thumbnail.name}</p>}
-                            <input ref={thumbnailInput} type="file" name="thumbnail" accept="image/png,image/jpeg"
-                                hidden onChange={handleThumbnailChange} />
-                            <div className="flex flex-wrap items-center gap-2">
-                                <button ref={chooseThumbnail} type="button"
-                                    aria-describedby={thumbnailError ? 'thumbnail-hint thumbnail-error' : 'thumbnail-hint'}
-                                    onClick={() => thumbnailInput.current?.click()}
-                                    className="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
-                                    {thumbnail || thumbnailSrc ? 'Change thumbnail' : 'Choose thumbnail'}
-                                </button>
-                                {thumbnail && <button type="button"
-                                    onClick={() => {
-                                        setThumbnail(null);
-                                        setThumbnailError('');
-                                        chooseThumbnail.current?.focus();
-                                    }}
-                                    className="rounded-md border border-gray-400 px-3 py-2 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
-                                    {initialData?.thumbnail ? 'Keep current thumbnail' : 'Clear selection'}
-                                </button>}
+                    <section aria-labelledby="thumbnail-title">
+                        <h2 id="thumbnail-title" className={fieldLabel}>Post thumbnail</h2>
+                        <div className="flex flex-col gap-4 rounded-xl border border-gray-300 p-4 dark:border-gray-700 sm:flex-row sm:items-center">
+                            <div className="flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:w-60">
+                                {thumbnailSrc
+                                    ? <PostImage src={thumbnailSrc} alt="Thumbnail preview" className="size-full object-cover" />
+                                    : <span>No thumbnail selected</span>}
                             </div>
-                            {thumbnailError && <p id="thumbnail-error" role="alert" className="text-sm text-red-700 dark:text-red-300">{thumbnailError}</p>}
+                            <div className="min-w-0 space-y-2">
+                                <p id="thumbnail-hint" className="text-sm text-gray-600 dark:text-gray-300">
+                                    {thumbnail ? 'The selected image will upload when you save.' : 'JPEG or PNG.'}
+                                </p>
+                                {thumbnail && <p role="status" className="break-all text-sm font-medium">{thumbnail.name}</p>}
+                                <input ref={thumbnailInput} type="file" name="thumbnail" accept="image/png,image/jpeg"
+                                    hidden onChange={handleThumbnailChange} />
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <button ref={chooseThumbnail} type="button"
+                                        aria-describedby={thumbnailError ? 'thumbnail-hint thumbnail-error' : 'thumbnail-hint'}
+                                        onClick={() => thumbnailInput.current?.click()}
+                                        className="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
+                                        {thumbnail || thumbnailSrc ? 'Change thumbnail' : 'Choose thumbnail'}
+                                    </button>
+                                    {thumbnail && <button type="button"
+                                        onClick={() => {
+                                            setThumbnail(null);
+                                            setThumbnailError('');
+                                            chooseThumbnail.current?.focus();
+                                        }}
+                                        className="rounded-md border border-gray-400 px-3 py-2 text-sm font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
+                                        {initialData?.thumbnail ? 'Keep current thumbnail' : 'Clear selection'}
+                                    </button>}
+                                </div>
+                                {thumbnailError && <p id="thumbnail-error" role="alert" className="text-sm text-red-700 dark:text-red-300">{thumbnailError}</p>}
+                            </div>
                         </div>
                     </section>
-                    <div className='group flex flex-col items-stretch mt-6 w-full'>
+                    <div className='flex flex-col mt-4 w-full'>
+                        <label htmlFor='title' className={fieldLabel}>Post title <span aria-hidden='true'>*</span></label>
                         <div className='relative flex h-12 items-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-slate-950 focus-within:ring-2 focus-within:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-50'>
                             <input
-                                placeholder='Post Title*'
-                                aria-label='Post title'
+                                placeholder='Enter a title'
                                 name='title'
                                 id='title'
                                 maxLength={maxTitleLength}
@@ -325,7 +328,8 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                             </div>
                         </div>
                     </div>
-                    <div className='relative flex flex-col rounded dark:bg-gray-700 bg-white mt-4'>
+                    <section aria-labelledby="content-heading" className="mt-4">
+                        <h2 id="content-heading" className={fieldLabel}>Post content <span aria-hidden="true">*</span></h2>
                         {editorError ? <RequestFeedback error='Could not load the post editor.' onRetry={() => {
                             setEditorError(false);
                             setEditorAttempt(value => value + 1);
@@ -334,9 +338,9 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         {uploadCount > 0 && <p role="status" className="rounded-b bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:bg-blue-950 dark:text-blue-200">
                             Uploading {uploadCount} editor {uploadCount === 1 ? 'image' : 'images'}… Saving will be available when uploads finish.
                         </p>}
-                    </div>
+                    </section>
                     <div className='relative flex flex-col mt-4'>
-                        <label htmlFor='newTag' className='font-bold text-gray-700 dark:text-gray-300'>Tags</label>
+                        <label htmlFor='newTag' className={fieldLabel}>Tags</label>
                         <div className='tags-input flex flex-row items-center'>
                             <input
                                 type='text'
@@ -379,7 +383,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         </div>
                     </div>
                     <div className='relative flex flex-col mt-4'>
-                        <label htmlFor='category' className='font-bold text-gray-700 dark:text-gray-300'>Category</label>
+                        <label htmlFor='category' className={fieldLabel}>Category</label>
                         <select
                             id='category'
                             required
