@@ -1,3 +1,4 @@
+import { formatFileSize, useThumbnailPreview } from './useThumbnailPreview';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen, faFolderOpen, faTags } from '@fortawesome/free-solid-svg-icons';
 import DOMPurify from 'dompurify';
@@ -10,7 +11,7 @@ import { apiFetch } from '../api/client';
 import { resubmitPost } from '../api/post';
 import ModerationHistory from '../body/ModerationHistory';
 import PostImage from '../card/PostImage';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
 import CKEditor from '../ckeditor/CKeditor';
@@ -31,7 +32,6 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const [editRevisionId, setEditRevisionId] = useState(initialData?.revisionId ?? '');
     const [content, setContent] = useState(initialData?.content || '');
     const [thumbnail, setThumbnail] = useState<File | null>(null);
-    const [image, setImage] = useState<{ file: File; url: string }>();
     const [thumbnailError, setThumbnailError] = useState('');
     const thumbnailInput = useRef<HTMLInputElement>(null);
     const chooseThumbnail = useRef<HTMLButtonElement>(null);
@@ -80,17 +80,11 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const remaining = 250 - normalizedTitle.length;
     const titleTooLong = remaining < 0;
 
-    useEffect(() => {
-        if (!previewFile) {
-            setImage(undefined);
-            return;
-        }
-        const url = URL.createObjectURL(previewFile);
-        setImage({ file: previewFile, url });
-        return () => URL.revokeObjectURL(url);
-    }, [previewFile]);
-    const preview = image?.file === previewFile ? image.url : undefined;
+    const image = useThumbnailPreview(previewFile);
+    const preview = image?.url;
     const thumbnailSrc = thumbnail ? preview : initialData?.thumbnail;
+    const thumbnailIssue = image?.error || thumbnailError;
+    const thumbnailBlocked = !!thumbnail && !preview;
 
     const tagsWithInput = (items = tags, value = newTag) => {
         const input = value.trim();
@@ -116,10 +110,6 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = '';
         if (!file) return;
-        if (file.type !== 'image/jpeg' && file.type !== 'image/png') {
-            setThumbnailError('Choose a JPEG or PNG image.');
-            return;
-        }
         setThumbnailError('');
         setThumbnail(file);
     };
@@ -128,7 +118,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         e.preventDefault();
         const submitter = e.nativeEvent instanceof SubmitEvent ? e.nativeEvent.submitter : null;
         const shouldResubmit = canResubmit && submitter?.getAttribute('value') === 'resubmit';
-        if (titleTooLong || previewing || savingLock.current || uploads.current > 0) return;
+        if (thumbnailBlocked || titleTooLong || previewing || savingLock.current || uploads.current > 0) return;
         setError('');
         if (!title.trim() || !content.trim()) {
             setError('Add a title and post content before saving.');
@@ -283,23 +273,28 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 <form onSubmit={handleSubmit} aria-busy={saving} className='flex flex-col gap-4'>
                     <fieldset disabled={saving} className='flex min-w-0 flex-col gap-4'>
                     <section aria-labelledby="thumbnail-title">
-                        <h2 id="thumbnail-title" className={fieldLabel}>Post thumbnail</h2>
+                        <h2 id="thumbnail-title" className={fieldLabel}>Post thumbnail{!postId && ' *'}</h2>
                         <div className="flex flex-col gap-4 rounded-xl border border-gray-300 p-4 dark:border-gray-700 sm:flex-row sm:items-center">
                             <div className="flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:w-60">
                                 {thumbnailSrc
                                     ? <PostImage src={thumbnailSrc} alt="Thumbnail preview" className="size-full object-cover" />
-                                    : <span>No thumbnail selected</span>}
+                                    : <span>{!thumbnail ? 'No thumbnail selected' : image?.error ? 'Preview unavailable' : 'Checking image…'}</span>}
                             </div>
                             <div className="min-w-0 space-y-2">
+                                {thumbnail && <div role="status">
+                                    <p className="break-all text-sm font-semibold">{thumbnail.name}</p>
+                                    <p className="text-sm tabular-nums text-gray-700 dark:text-gray-200">
+                                        {[thumbnail.type.split('/')[1]?.toUpperCase(), formatFileSize(thumbnail.size), image?.dimensions].filter(Boolean).join(' · ')}
+                                    </p>
+                                </div>}
                                 <p id="thumbnail-hint" className="text-sm text-gray-600 dark:text-gray-300">
-                                    {thumbnail ? 'The selected image will upload when you save.' : 'JPEG or PNG.'}
+                                    JPEG or PNG · Up to 10 MiB and 25 MP
                                 </p>
-                                {thumbnail && <p role="status" className="break-all text-sm font-medium">{thumbnail.name}</p>}
                                 <input ref={thumbnailInput} type="file" name="thumbnail" accept="image/png,image/jpeg"
                                     hidden onChange={handleThumbnailChange} />
                                 <div className="flex flex-wrap items-center gap-2">
                                     <button ref={chooseThumbnail} type="button"
-                                        aria-describedby={thumbnailError ? 'thumbnail-hint thumbnail-error' : 'thumbnail-hint'}
+                                        aria-describedby={thumbnailIssue ? 'thumbnail-hint thumbnail-error' : 'thumbnail-hint'}
                                         onClick={() => thumbnailInput.current?.click()}
                                         className="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
                                         {thumbnail || thumbnailSrc ? 'Change thumbnail' : 'Choose thumbnail'}
@@ -314,7 +309,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                                         {initialData?.thumbnail ? 'Keep current thumbnail' : 'Clear selection'}
                                     </button>}
                                 </div>
-                                {thumbnailError && <p id="thumbnail-error" role="alert" className="text-sm text-red-700 dark:text-red-300">{thumbnailError}</p>}
+                                {thumbnailIssue && <p id="thumbnail-error" role="alert" className="text-sm text-red-700 dark:text-red-300">{thumbnailIssue}</p>}
                             </div>
                         </div>
                     </section>
@@ -431,11 +426,11 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         {resubmitting ? 'Submitting changes for review…' : thumbnail ? 'Uploading thumbnail and saving post…' : 'Saving post…'}
                     </p>}
                     <div className='relative mt-5 flex flex-wrap items-center justify-end gap-2'>
-                        <button type='submit' disabled={titleTooLong || saving || uploadCount > 0 || !categories.length || editorError} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>
+                        <button type='submit' disabled={thumbnailBlocked || titleTooLong || saving || uploadCount > 0 || !categories.length || editorError} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>
                             {resubmitting ? 'Submitting…' : saving ? 'Saving…' : uploadCount ? 'Uploading…' : postId ? 'Update Post' : 'Create Post'}
                         </button>
                         {canResubmit && <button type="submit" value="resubmit"
-                            disabled={titleTooLong || saving || uploadCount > 0 || !categories.length || editorError}
+                            disabled={thumbnailBlocked || titleTooLong || saving || uploadCount > 0 || !categories.length || editorError}
                             className="rounded bg-blue-700 px-5 py-2 font-bold text-white disabled:opacity-60">
                             Save and resubmit for review
                         </button>}
