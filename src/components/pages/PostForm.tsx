@@ -31,11 +31,10 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const [editRevisionId, setEditRevisionId] = useState(initialData?.revisionId ?? '');
     const [content, setContent] = useState(initialData?.content || '');
     const [thumbnail, setThumbnail] = useState<File | null>(null);
-    const [preview, setPreview] = useState<string>();
+    const [image, setImage] = useState<{ file: File; url: string }>();
     const [thumbnailError, setThumbnailError] = useState('');
     const thumbnailInput = useRef<HTMLInputElement>(null);
     const chooseThumbnail = useRef<HTMLButtonElement>(null);
-    const thumbnailSrc = thumbnail ? preview : initialData?.thumbnail;
     const [saving, setSaving] = useState(false);
     const [resubmitting, setResubmitting] = useState(false);
     const savingLock = useRef(false);
@@ -82,11 +81,16 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const titleTooLong = remaining < 0;
 
     useEffect(() => {
-        if (!previewFile) return;
+        if (!previewFile) {
+            setImage(undefined);
+            return;
+        }
         const url = URL.createObjectURL(previewFile);
-        setPreview(url);
+        setImage({ file: previewFile, url });
         return () => URL.revokeObjectURL(url);
     }, [previewFile]);
+    const preview = image?.file === previewFile ? image.url : undefined;
+    const thumbnailSrc = thumbnail ? preview : initialData?.thumbnail;
 
     const tagsWithInput = (items = tags, value = newTag) => {
         const input = value.trim();
