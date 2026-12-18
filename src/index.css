@@ -36,6 +36,39 @@ body.dark {
     padding: 0.625rem 1rem;
 }
 
+/* Published CKEditor HTML stores the language on code, not the editor's pre. */
+.article-content pre > code.language-plaintext::before { content: "Plain text"; }
+.article-content pre > code.language-c::before { content: "C"; }
+.article-content pre > code.language-cs::before { content: "C#"; }
+.article-content pre > code.language-cpp::before { content: "C++"; }
+.article-content pre > code.language-css::before { content: "CSS"; }
+.article-content pre > code.language-diff::before { content: "Diff"; }
+.article-content pre > code.language-html::before { content: "HTML"; }
+.article-content pre > code.language-java::before { content: "Java"; }
+.article-content pre > code.language-javascript::before { content: "JavaScript"; }
+.article-content pre > code.language-php::before { content: "PHP"; }
+.article-content pre > code.language-python::before { content: "Python"; }
+.article-content pre > code.language-ruby::before { content: "Ruby"; }
+.article-content pre > code.language-typescript::before { content: "TypeScript"; }
+.article-content pre > code.language-xml::before { content: "XML"; }
+
+.article-content pre > code::before {
+    display: block;
+    width: fit-content;
+    margin: 0 0 0.5rem auto;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.25rem;
+    font: 600 0.75rem/1.5 system-ui, sans-serif;
+    background: #dbe3ed;
+    color: #334155;
+    user-select: none;
+}
+
+.dark .article-content pre > code::before {
+    background: #475569;
+    color: #f8fafc;
+}
+
 .article-content pre {
     max-width: 100%;
     overflow-x: auto;
