@@ -32,6 +32,10 @@ body.dark {
     min-height: 0;
 }
 
+.ck-content figure.table table :is(th, td) {
+    padding: 0.625rem 1rem;
+}
+
 .article-content pre {
     max-width: 100%;
     overflow-x: auto;
@@ -154,7 +158,18 @@ body.dark {
 .dark .ck-content .pen-red { color: #fda4af; }
 .dark .ck-content .pen-green { color: #86efac; }
 .dark .ck-content .table table th { background: #334155; }
-.dark .ck-content .table table :is(th, td) { border-color: #64748b; }
+.dark .ck-content .table table :is(th, td) {
+    border-color: #64748b;
+    color: #f1f5f9;
+    --ck-color-selector-focused-cell-background: #334155;
+    --ck-table-selected-cell-background: rgb(59 130 246 / 35%);
+}
+
+.dark .ck-content .table :is(th, td)::selection,
+.dark .ck-content .table :is(th, td) ::selection {
+    background-color: #1d4ed8;
+    color: #fff;
+}
 
 .main-container {
 	font-family: 'Lato';
