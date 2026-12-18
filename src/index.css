@@ -37,9 +37,64 @@ body.dark {
     overflow-x: auto;
 }
 
-.article-content a {
+.editor-container .ck-source-editing-area textarea {
+    background-color: var(--ck-color-base-background, #fff);
+    color: #111827;
+    caret-color: #000;
+    color-scheme: light;
+}
+
+.dark .editor-container .ck-source-editing-area textarea {
+    background-color: #111827;
+    color: #f1f5f9;
+    caret-color: #fff;
+    color-scheme: dark;
+}
+
+/* Restore block styles reset by Tailwind in both editable and rendered articles. */
+.ck-content :is(h1, h2, h3, h4, h5, h6) {
+    margin-block: 1em 0.5em;
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+.ck-content h1 { font-size: 2rem; }
+.ck-content h2 { font-size: 1.75rem; }
+.ck-content h3 { font-size: 1.5rem; }
+.ck-content h4 { font-size: 1.25rem; }
+.ck-content h5 { font-size: 1.125rem; }
+.ck-content h6 { font-size: 1rem; }
+.ck-content :is(h4, h5, h6) { font-weight: 600; }
+
+.ck-content :is(p, ul, ol, blockquote) { margin-block: 0.75em; }
+.ck-content ul:not(.todo-list) { list-style-type: disc; }
+.ck-content ol { list-style-type: decimal; }
+.ck-content :is(ul, ol):not(.todo-list) { padding-inline-start: 1.75em; }
+.ck-content li > :is(p, ul, ol) { margin-block: 0; }
+
+.ck-content blockquote {
+    border-inline-start: 4px solid #94a3b8;
+    padding-inline-start: 1em;
+}
+
+.ck-content a {
     color: #1d4ed8;
     text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.ck-content .image > figcaption {
+    --ck-color-image-caption-background: #e5e7eb;
+    --ck-color-image-caption-text: #1f2937;
+    --ck-color-widget-editable-focus-background: #f3f4f6;
+    --ck-color-image-caption-highlighted-background: var(--ck-color-widget-editable-focus-background);
+}
+
+.dark .ck-content .image > figcaption {
+    --ck-color-image-caption-background: #303640;
+    --ck-color-image-caption-text: #e2e8f0;
+    --ck-color-widget-editable-focus-background: #414b5b;
+    color: var(--ck-color-image-caption-text);
 }
 
 .ck-editor__editable {
@@ -76,8 +131,6 @@ body.dark {
     --ck-color-input-border: #64748b;
     --ck-color-input-text: var(--ck-color-base-text);
     --ck-color-engine-placeholder-text: #94a3b8;
-    --ck-color-image-caption-background: var(--ck-color-base-foreground);
-    --ck-color-image-caption-text: #cbd5e1;
     --ck-color-selector-caption-background: var(--ck-color-base-foreground);
     --ck-color-selector-caption-text: #cbd5e1;
     --ck-color-link-default: #93c5fd;
