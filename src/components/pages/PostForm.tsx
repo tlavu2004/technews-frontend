@@ -38,7 +38,9 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const [thumbnailError, setThumbnailError] = useState('');
     const thumbnailInput = useRef<HTMLInputElement>(null);
     const chooseThumbnail = useRef<HTMLButtonElement>(null);
-    const [saving, setSaving] = useState(false);
+    const [savePhase, setSavePhase] = useState<'idle' | 'saving' | 'confirmed'>('idle');
+    const saving = savePhase !== 'idle';
+    const showProgress = savePhase === 'saving';
     const [resubmitting, setResubmitting] = useState(false);
     const savingLock = useRef(false);
     const [uploadCount, setUploadCount] = useState(0);
@@ -139,7 +141,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
             return;
         }
         savingLock.current = true;
-        setSaving(true);
+        setSavePhase('saving');
     
         // Tạo FormData
         const formData = new FormData();
@@ -176,6 +178,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                     return;
                 }
                 draft.complete();
+                setSavePhase('confirmed');
                 await showSuccessAlert('Post resubmitted', 'Your changes have been sent for review.');
                 onSubmit(submitted.data);
                 return;
@@ -184,13 +187,14 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 ? result.data.isHidden ? 'Revision saved for review. The post remains hidden.' : 'Revision saved for review. The published version is still live.'
                 : result.data.status === 'PENDING' ? 'Post saved and pending review.' : `Post saved. Status: ${result.data.status}.`;
             draft.complete();
+            setSavePhase('confirmed');
             await showSuccessAlert(postId ? 'Post updated' : 'Post created', message);
             onSubmit(result.data);
         } catch {
             setError('Could not save the post. Your changes are still here. Try again.');
         } finally {
             savingLock.current = false;
-            setSaving(false);
+            setSavePhase('idle');
             setResubmitting(false);
         }
     };
@@ -273,7 +277,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                     rejectionReason={initialData?.status === 'REJECTED' ? initialData.rejectionReason : undefined} />
             </div>}
             <div className='mt-5 w-full min-w-0'>
-                <form onSubmit={handleSubmit} aria-busy={saving} className='flex flex-col gap-4'>
+                <form onSubmit={handleSubmit} aria-busy={showProgress} className='flex flex-col gap-4'>
                     <fieldset disabled={saving} className='flex min-w-0 flex-col gap-4'>
                     <section aria-labelledby="thumbnail-title">
                         <h2 id="thumbnail-title" className={fieldLabel}>Post thumbnail <span aria-hidden="true">*</span></h2>
@@ -402,13 +406,13 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         loading={!categoriesResource.data && 'Loading categories…'} empty={categoriesResource.data?.length === 0 && 'No categories available.'} />
                     <PostCompletion fields={fields} />
                     <RequestFeedback error={error} />
-                    {saving && <p role='status' className='flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200'>
+                    {showProgress && <p role='status' className='flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200'>
                         <span aria-hidden='true' className='size-4 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin' />
                         {resubmitting ? 'Submitting changes for review…' : thumbnail ? 'Uploading thumbnail and saving post…' : 'Saving post…'}
                     </p>}
                     <div className='relative mt-5 flex flex-wrap items-center justify-end gap-2'>
                         <button type='submit' disabled={submitBlocked} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>
-                            {resubmitting ? 'Submitting…' : saving ? 'Saving…' : uploadCount ? 'Uploading…' : postId ? 'Update Post' : 'Create Post'}
+                            {showProgress && resubmitting ? 'Submitting…' : showProgress ? 'Saving…' : uploadCount ? 'Uploading…' : postId ? 'Update Post' : 'Create Post'}
                         </button>
                         {canResubmit && <button type="submit" value="resubmit"
                             disabled={submitBlocked}
