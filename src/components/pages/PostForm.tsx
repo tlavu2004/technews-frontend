@@ -1,3 +1,4 @@
+import PostTagPicker from './PostTagPicker';
 import { formatFileSize, useThumbnailPreview } from './useThumbnailPreview';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen, faFolderOpen, faTags } from '@fortawesome/free-solid-svg-icons';
@@ -94,8 +95,8 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
             : items;
     };
 
-    const handleAddTag = () => {
-        const updated = tagsWithInput();
+    const handleAddTag = (name: string) => {
+        const updated = tagsWithInput(tags, name);
         if (updated !== tags) setTagsEdited(true);
         setTags(updated);
         setNewTag('');
@@ -358,34 +359,11 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                     </section>
                     <div className='relative flex flex-col mt-4'>
                         <label htmlFor='newTag' className={fieldLabel}>Tags</label>
-                        <div className='tags-input flex flex-row items-center'>
-                            <input
-                                type='text'
-                                id='newTag'
-                                list='available-post-tags'
-                                placeholder='Find or add a tag'
-                                onKeyDown={event => {
-                                    if (event.key === 'Enter') {
-                                        event.preventDefault();
-                                        handleAddTag();
-                                    }
-                                }}
-                                value={newTag}
-                                onChange={(e) => setNewTag(e.target.value)}
-                                className='flex-1 p-2 border border-gray-300 dark:border-gray-600 rounded-l bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100'
-                            />
-                            <datalist id='available-post-tags'>
-                                {tagOptions.filter(option => !tags.some(tag => tag.name === option.name)).map(tag => (
-                                    <option key={tag._id} value={tag.name} />
-                                ))}
-                            </datalist>
-                            <button type='button' disabled={!newTag.trim()} onClick={handleAddTag} className='p-2 bg-blue-700 text-white rounded-r hover:bg-blue-600 dark:bg-blue-700 dark:hover:bg-blue-800'>
-                                Add Tag
-                            </button>
-                        </div>
+                        <PostTagPicker options={tagOptions} selected={tags} input={newTag}
+                            onInput={setNewTag} onAdd={handleAddTag} disabled={saving} />
                         <div className='tags-list flex flex-wrap gap-2 mt-2'>
                             {tags.map(tag => (
-                                <div key={tag.name} className='tag-item flex gap-3 items-center pl-[12px] bg-gray-200 dark:bg-gray-700 rounded text-gray-900 dark:text-gray-100'>
+                                <div key={tag.name} className='tag-item max-w-full break-all flex gap-3 items-center pl-[12px] bg-gray-200 dark:bg-gray-700 rounded text-gray-900 dark:text-gray-100'>
                                     {tag.name}
                                     <button type='button' aria-label={`Remove tag ${tag.name}`} onClick={() => handleRemoveTag(tag)} className='py-[2px] px-[4px] h-full rounded font-bold dark:bg-white bg-gray-700 text-[#FC538d] dark:text-red-400 hover:text-red-600 dark:hover:text-red-500'>
                                         x
