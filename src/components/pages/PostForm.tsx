@@ -1,3 +1,5 @@
+import PostCompletion from './PostCompletion';
+import { hasPostContent } from './hasPostContent';
 import PostTagPicker from './PostTagPicker';
 import { formatFileSize, useThumbnailPreview } from './useThumbnailPreview';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -12,7 +14,7 @@ import { apiFetch } from '../api/client';
 import { resubmitPost } from '../api/post';
 import ModerationHistory from '../body/ModerationHistory';
 import PostImage from '../card/PostImage';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useApiResource } from '../hook/useResource';
 import RequestFeedback from '../body/RequestFeedback';
 import CKEditor from '../ckeditor/CKeditor';
@@ -87,6 +89,15 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const thumbnailIssue = image?.error || thumbnailError;
     const thumbnailBlocked = !!thumbnail && !preview;
 
+    const contentReady = useMemo(() => hasPostContent(content), [content]);
+    const fields = [
+        { name: 'Post thumbnail', valid: !!thumbnailSrc && !thumbnailBlocked, selector: '#choose-thumbnail' },
+        { name: 'Post title', valid: !!normalizedTitle.trim() && !titleTooLong, selector: '#title' },
+        { name: 'Post content', valid: contentReady, selector: '.ck-source-editing-area textarea, .ck-editor__main > [contenteditable="true"]' },
+        { name: 'Category', valid: categories.some(category => category._id === selectedCategory), selector: '#category' },
+    ];
+    const submitBlocked = fields.some(field => !field.valid) || saving || uploadCount > 0 || editorError;
+
     const tagsWithInput = (items = tags, value = newTag) => {
         const input = value.trim();
         const name = tagOptions.find(tag => tag.name.toLowerCase() === input.toLowerCase())?.name ?? input;
@@ -119,17 +130,8 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         e.preventDefault();
         const submitter = e.nativeEvent instanceof SubmitEvent ? e.nativeEvent.submitter : null;
         const shouldResubmit = canResubmit && submitter?.getAttribute('value') === 'resubmit';
-        if (thumbnailBlocked || titleTooLong || previewing || savingLock.current || uploads.current > 0) return;
+        if (submitBlocked || previewing || savingLock.current) return;
         setError('');
-        if (!title.trim() || !content.trim()) {
-            setError('Add a title and post content before saving.');
-            return;
-        }
-        if (!postId && !thumbnail) {
-            setThumbnailError('Choose a thumbnail for your post.');
-            chooseThumbnail.current?.focus();
-            return;
-        }
         const submittedTags = tagsWithInput();
         const includeTags = !postId || tagsEdited || submittedTags !== tags;
         if (includeTags && initialData?.tagsId.some(tag => typeof tag === 'string')) {
@@ -274,7 +276,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 <form onSubmit={handleSubmit} aria-busy={saving} className='flex flex-col gap-4'>
                     <fieldset disabled={saving} className='flex min-w-0 flex-col gap-4'>
                     <section aria-labelledby="thumbnail-title">
-                        <h2 id="thumbnail-title" className={fieldLabel}>Post thumbnail{!postId && ' *'}</h2>
+                        <h2 id="thumbnail-title" className={fieldLabel}>Post thumbnail <span aria-hidden="true">*</span></h2>
                         <div className="flex flex-col gap-4 rounded-xl border border-gray-300 p-4 dark:border-gray-700 sm:flex-row sm:items-center">
                             <div className="flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:w-60">
                                 {thumbnailSrc
@@ -294,7 +296,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                                 <input ref={thumbnailInput} type="file" name="thumbnail" accept="image/png,image/jpeg"
                                     hidden onChange={handleThumbnailChange} />
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <button ref={chooseThumbnail} type="button"
+                                    <button id="choose-thumbnail" ref={chooseThumbnail} type="button"
                                         aria-describedby={thumbnailIssue ? 'thumbnail-hint thumbnail-error' : 'thumbnail-hint'}
                                         onClick={() => thumbnailInput.current?.click()}
                                         className="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
@@ -378,7 +380,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         </div>
                     </div>
                     <div className='relative flex flex-col mt-4'>
-                        <label htmlFor='category' className={fieldLabel}>Category</label>
+                        <label htmlFor='category' className={fieldLabel}>Category <span aria-hidden="true">*</span></label>
                         <select
                             id='category'
                             required
@@ -398,17 +400,18 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         loading={!tagsResource.data && 'Loading tag suggestions…'} />
                     <RequestFeedback error={Boolean(categoriesResource.error) && 'Could not load categories.'} onRetry={categoriesResource.retry}
                         loading={!categoriesResource.data && 'Loading categories…'} empty={categoriesResource.data?.length === 0 && 'No categories available.'} />
+                    <PostCompletion fields={fields} />
                     <RequestFeedback error={error} />
                     {saving && <p role='status' className='flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200'>
                         <span aria-hidden='true' className='size-4 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin' />
                         {resubmitting ? 'Submitting changes for review…' : thumbnail ? 'Uploading thumbnail and saving post…' : 'Saving post…'}
                     </p>}
                     <div className='relative mt-5 flex flex-wrap items-center justify-end gap-2'>
-                        <button type='submit' disabled={thumbnailBlocked || titleTooLong || saving || uploadCount > 0 || !categories.length || editorError} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>
+                        <button type='submit' disabled={submitBlocked} className='btn inline-flex cursor-pointer select-none flex-row items-center border no-underline shadow-none transition duration-200 ease-in-out justify-center font-bold h-10 px-5 rounded bg-blue-700 text-white ml-auto w-full tablet:mt-0 tablet:w-32 laptop:flex disabled:cursor-not-allowed disabled:opacity-60'>
                             {resubmitting ? 'Submitting…' : saving ? 'Saving…' : uploadCount ? 'Uploading…' : postId ? 'Update Post' : 'Create Post'}
                         </button>
                         {canResubmit && <button type="submit" value="resubmit"
-                            disabled={thumbnailBlocked || titleTooLong || saving || uploadCount > 0 || !categories.length || editorError}
+                            disabled={submitBlocked}
                             className="rounded bg-blue-700 px-5 py-2 font-bold text-white disabled:opacity-60">
                             Save and resubmit for review
                         </button>}
