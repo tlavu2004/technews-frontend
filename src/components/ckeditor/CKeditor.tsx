@@ -2,7 +2,7 @@ import type { Editor, EditorConfig } from 'ckeditor5';
 import { decodeUpload } from '../../domain';
 import { readApi } from '../api/response';
 import { apiFetch } from '../api/client';
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { CKEditor as CKEditorComponent, useCKEditorCloud } from '@ckeditor/ckeditor5-react';
 import { API_ENDPOINTS } from '../../config';
 
@@ -13,16 +13,7 @@ function isInsideHighlight(container: HTMLElement) {
 
     const element = node instanceof Element ? node : node.parentElement;
     const marker = element?.closest('mark[class*="marker-"], span.marker');
-    if (!marker || !marker.closest('.ck-editor__editable')) return false;
-
-    // A marker can contain several text nodes, e.g. when only part is bold.
-    const range = container.ownerDocument.createRange();
-    range.selectNodeContents(marker);
-    range.setEnd(node, selection.anchorOffset);
-    if (!range.toString()) return false;
-    range.selectNodeContents(marker);
-    range.setStart(node, selection.anchorOffset);
-    return range.toString().length > 0;
+    return !!marker?.closest('.ck-editor__editable');
 }
 
 function configureImageUpload(editor: Editor, onUploadChange: (delta: number) => void) {
@@ -63,9 +54,7 @@ const LICENSE_KEY =
     'eyJhbGciOiJFUzI1NiJ9.eyJleHAiOjE3Njc5MTY3OTksImp0aSI6IjFhMDIzZDA5LTUwZmYtNDQ4Zi04ZDA0LTViZDdiODZlZDA1YyIsInVzYWdlRW5kcG9pbnQiOiJodHRwczovL3Byb3h5LWV2ZW50LmNrZWRpdG9yLmNvbSIsImRpc3RyaWJ1dGlvbkNoYW5uZWwiOlsiY2xvdWQiLCJkcnVwYWwiXSwiZmVhdHVyZXMiOlsiRFJVUCJdLCJ2YyI6IjdhZjQ3NTliIn0.ecMukZfOzw76OzGxJLavvJ4fKSY0pEoT_k1JKQxKdITkoyjDFgjDaF4jj_lFcl7tu7FqHIfR3Cf7oulF4WZSeQ';
 
 const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }: { onChange: (content: string) => void; initialData: string; onUploadChange: (delta: number) => void; disabled?: boolean; onError: () => void }) => {
-    const editorContainerRef = useRef<HTMLDivElement>(null);
     const editorRef = useRef<HTMLDivElement>(null);
-    const [isLayoutReady, setIsLayoutReady] = useState(false);
     useEffect(() => {
         const container = editorRef.current;
         if (!container) return;
@@ -86,24 +75,9 @@ const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }: 
         if (cloud.status === 'error') onError();
     }, [cloud.status, onError]);
 
-    useEffect(() => {
-        setIsLayoutReady(true);
-
-        const handleResize = () => {
-            if (editorContainerRef.current) {
-                editorContainerRef.current.style.width = '100%';
-            }
-        };
-
-        window.addEventListener('resize', handleResize);
-
-        return () => {
-            window.removeEventListener('resize', handleResize);
-        };
-    }, []);
 
     const { ClassicEditor, editorConfig } = useMemo(() => {
-        if (cloud.status !== 'success' || !isLayoutReady) {
+        if (cloud.status !== 'success') {
             return {};
         }
 
@@ -439,14 +413,13 @@ const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }: 
                 }
             } satisfies EditorConfig
         };
-    }, [cloud, isLayoutReady, onUploadChange]);
+    }, [cloud, onUploadChange]);
 
     return (
         <div className="min-w-0 w-full">
             {!ClassicEditor && cloud.status !== 'error' && <p role="status">Loading editor…</p>}
             <div
                 className="editor-container editor-container_classic-editor editor-container_include-style w-full"
-                ref={editorContainerRef}
             >
                 <div className="editor-container__editor text-black w-full">
                     <div ref={editorRef}>

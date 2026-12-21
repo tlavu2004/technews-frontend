@@ -179,7 +179,12 @@ body.dark {
     color-scheme: dark;
 }
 
-/* Keep the native caret. Only the interior of a bright marker needs dark ink. */
+/* Keep the native caret on the marker background at both text boundaries. */
+.editor-container .ck-editor__editable :is(mark[class*="marker-"], span.marker) {
+    padding-inline: 2px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
 .editor-container__editor .ck-editor__editable { caret-color: #000; }
 .dark .editor-container__editor .ck-editor__editable { caret-color: #fff; }
 .dark .editor-container__editor .caret-inside-highlight .ck-editor__editable { caret-color: #000; }
@@ -220,24 +225,28 @@ body.dark {
 	background: transparent;
 }
 
-.editor-container_classic-editor .editor-container__editor {
+.editor-container {
+    --editor-limit: 70dvh;
+    --editor-min: min(400px, var(--editor-limit));
+    min-width: 0;
     width: 100%;
-    max-width: 100%;
 }
 
-@media (min-width: 640px) {
-    .editor-container_classic-editor .editor-container__editor {
-        max-width: 640px; /* max-width cho màn hình nhỏ */
-    }
+@media (max-width: 639px) {
+    .editor-container { --editor-min: min(280px, var(--editor-limit)); }
 }
 
-@media (min-width: 1280px) {
-    .editor-container_classic-editor .editor-container__editor {
-        max-width: 1280px; /* max-width cho màn hình rất lớn */
-    }
+.editor-container .ck-editor__main > :is(.ck-editor__editable, .ck-source-editing-area) {
+    min-height: var(--editor-min);
+    max-height: var(--editor-limit);
+    overflow: auto;
+    scroll-padding-block: 1rem;
 }
 
-
+.editor-container .ck-source-editing-area textarea {
+    min-height: 100%;
+    overflow-y: auto;
+}
 
 .ck-content h3.category {
 	font-family: 'Oswald';
