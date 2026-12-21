@@ -1,4 +1,4 @@
-import { readThumbnail, replaceThumbnail } from './draftThumbnail';
+import { newThumbnailId, readThumbnail, replaceThumbnail } from './draftThumbnail';
 import { useEffect, useRef, useState } from 'react';
 import { getSessionUser } from '../api/session';
 
@@ -12,7 +12,8 @@ function readDraft(key: string): Draft | null {
         const data = JSON.parse(sessionStorage.getItem(key) ?? 'null');
         if (data && [data.title, data.content, data.selectedCategory, data.newTag].every(v => typeof v === 'string')
             && Array.isArray(data.tags) && data.tags.every((t: Draft['tags'][number]) => typeof t?.name === 'string')
-            && typeof data.tagsEdited === 'boolean' && typeof data.hasThumbnail === 'boolean') return data;
+            && typeof data.tagsEdited === 'boolean' && typeof data.hasThumbnail === 'boolean'
+            && (data.thumbnailId === undefined || typeof data.thumbnailId === 'string')) return data;
     } catch { /* Storage may be unavailable or contain an obsolete format. */ }
     return null;
 }
@@ -32,7 +33,7 @@ export function usePostDraft(postId: string | undefined, version: string | undef
     useEffect(() => {
         if (!pending?.thumbnailId) return;
         let active = true;
-        readThumbnail(JSON.stringify([key, pending.thumbnailId])).catch(() => null).then(file => {
+        readThumbnail(key, pending.thumbnailId).catch(() => null).then(file => {
             if (!active) return;
             fileRef.current = file;
             setStoredFile(file);
@@ -46,7 +47,7 @@ export function usePostDraft(postId: string | undefined, version: string | undef
     function clear() {
         try { sessionStorage.removeItem(key); } catch { setWarning('Could not clear the local draft.'); }
         if (imageId.current) {
-            void replaceThumbnail(JSON.stringify([key, imageId.current])).catch(() => setImageWarning('Could not remove the local thumbnail.'));
+            void replaceThumbnail(key, imageId.current).catch(() => setImageWarning('Could not remove the local thumbnail.'));
             imageId.current = undefined;
         }
         fileRef.current = null;
@@ -59,12 +60,12 @@ export function usePostDraft(postId: string | undefined, version: string | undef
         if (pending || saved.current) return;
         const previous = imageId.current;
         if (thumbnail !== fileRef.current || (!thumbnail && previous)) {
-            const next = thumbnail ? crypto.getRandomValues(new Uint32Array(4)).join('-') : undefined;
+            const next = thumbnail ? newThumbnailId() : undefined;
             imageId.current = next;
             fileRef.current = thumbnail;
             setWriting(true);
             setImageWarning('');
-            void replaceThumbnail(previous && JSON.stringify([key, previous]), next && JSON.stringify([key, next]), thumbnail)
+            void replaceThumbnail(key, previous, next && thumbnail ? { id: next, file: thumbnail } : undefined)
                 .catch(() => {
                     if (imageId.current === next) setImageWarning('Thumbnail storage unavailable. Select the image again after reloading.');
                 })
