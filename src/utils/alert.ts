@@ -11,9 +11,10 @@ const baseSwalOptions = {
   buttonsStyling: false,
 };
 
-export const showSuccessAlert = (title: string, text: string) => {
+export const showSuccessAlert = (title: string, text: string, allowOutsideClick = true) => {
   return Swal.fire({
     ...baseSwalOptions,
+    allowOutsideClick,
     icon: 'success',
     title: title,
     text: text,

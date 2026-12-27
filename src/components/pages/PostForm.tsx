@@ -21,15 +21,16 @@ import CKEditor from '../ckeditor/CKeditor';
 import { API_ENDPOINTS } from '../../config';
 import { showSuccessAlert } from '../../utils/alert';
 
+const requiredMark = <span aria-hidden="true" className="text-red-600 dark:text-red-400">*</span>;
 const fieldLabel = 'mb-2 block font-bold text-gray-700 dark:text-gray-300';
 const decodeItems = arrayOf(decodeTaxonomy);
 type FormTag = Pick<Taxonomy, 'name'>;
 
-const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit }: {
 function tagNames(tags: FormTag[]) {
     return JSON.stringify(tags.map(tag => tag.name.trim().toLowerCase()).sort());
 }
 
+const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit }: {
     postId?: string; initialData?: Post; reviewer?: boolean; canResubmit?: boolean; onSubmit: (post: PostState) => void;
 }) => {
     const { state } = useLocation();
@@ -181,7 +182,7 @@ function tagNames(tags: FormTag[]) {
                 }
                 draft.complete();
                 setSavePhase('confirmed');
-                await showSuccessAlert('Post resubmitted', 'Your changes have been sent for review.');
+                await showSuccessAlert('Post resubmitted', 'Your changes have been sent for review.', false);
                 onSubmit(submitted.data);
                 return;
             }
@@ -190,7 +191,7 @@ function tagNames(tags: FormTag[]) {
                 : result.data.status === 'PENDING' ? 'Post saved and pending review.' : `Post saved. Status: ${result.data.status}.`;
             draft.complete();
             setSavePhase('confirmed');
-            await showSuccessAlert(postId ? 'Post updated' : 'Post created', message);
+            await showSuccessAlert(postId ? 'Post updated' : 'Post created', message, false);
             onSubmit(result.data);
         } catch {
             setError('Could not save the post. Your changes are still here. Try again.');
@@ -278,11 +279,12 @@ function tagNames(tags: FormTag[]) {
                 <ModerationHistory postId={postId} formLabel={fieldLabel}
                     rejectionReason={initialData?.status === 'REJECTED' ? initialData.rejectionReason : undefined} />
             </div>}
-            <div className='mt-5 w-full min-w-0'>
+            <p className="mt-5 text-sm text-gray-600 dark:text-gray-300">Fields marked with {requiredMark} are required.</p>
+            <div className='mt-3 w-full min-w-0'>
                 <form onSubmit={handleSubmit} aria-busy={showProgress} className='flex flex-col gap-4'>
                     <fieldset disabled={saving} className='flex min-w-0 flex-col gap-4'>
                     <section aria-labelledby="thumbnail-title">
-                        <h2 id="thumbnail-title" className={fieldLabel}>Post thumbnail <span aria-hidden="true">*</span></h2>
+                        <h2 id="thumbnail-title" className={fieldLabel}>Post thumbnail {requiredMark}</h2>
                         <div className="flex flex-col gap-4 rounded-xl border border-gray-300 p-4 dark:border-gray-700 sm:flex-row sm:items-center">
                             <div className="flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:w-60">
                                 {thumbnailSrc
@@ -305,7 +307,7 @@ function tagNames(tags: FormTag[]) {
                                     <button id="choose-thumbnail" ref={chooseThumbnail} type="button"
                                         aria-describedby={thumbnailIssue ? 'thumbnail-hint thumbnail-error' : 'thumbnail-hint'}
                                         onClick={() => thumbnailInput.current?.click()}
-                                        className="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
+                                        className="rounded-md bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus:ring-4 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-blue-300 dark:focus:ring-offset-gray-900 disabled:opacity-60">
                                         {thumbnail || thumbnailSrc ? 'Change thumbnail' : 'Choose thumbnail'}
                                     </button>
                                     {thumbnail && <button type="button"
@@ -323,7 +325,7 @@ function tagNames(tags: FormTag[]) {
                         </div>
                     </section>
                     <div className='flex flex-col mt-4 w-full'>
-                        <label htmlFor='title' className={fieldLabel}>Post title <span aria-hidden='true'>*</span></label>
+                        <label htmlFor='title' className={fieldLabel}>Post title {requiredMark}</label>
                         <div className='relative flex h-12 items-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-slate-950 focus-within:ring-2 focus-within:ring-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-50'>
                             <div className="h-full min-w-0 flex-1 overflow-x-auto overflow-y-hidden [scroll-padding-inline:8px] [scrollbar-width:none]">
                                 <input
@@ -355,7 +357,7 @@ function tagNames(tags: FormTag[]) {
                         </p>}
                     </div>
                     <section aria-labelledby="content-heading" className="mt-4">
-                        <h2 id="content-heading" className={fieldLabel}>Post content <span aria-hidden="true">*</span></h2>
+                        <h2 id="content-heading" className={fieldLabel}>Post content {requiredMark}</h2>
                         {editorError ? <RequestFeedback error='Could not load the post editor.' onRetry={() => {
                             setEditorError(false);
                             setEditorAttempt(value => value + 1);
@@ -385,7 +387,7 @@ function tagNames(tags: FormTag[]) {
                         </div>
                     </div>
                     <div className='relative flex flex-col mt-4'>
-                        <label htmlFor='category' className={fieldLabel}>Category <span aria-hidden="true">*</span></label>
+                        <label htmlFor='category' className={fieldLabel}>Category {requiredMark}</label>
                         <select
                             id='category'
                             required
