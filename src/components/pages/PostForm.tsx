@@ -26,6 +26,10 @@ const decodeItems = arrayOf(decodeTaxonomy);
 type FormTag = Pick<Taxonomy, 'name'>;
 
 const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit }: {
+function tagNames(tags: FormTag[]) {
+    return JSON.stringify(tags.map(tag => tag.name.trim().toLowerCase()).sort());
+}
+
     postId?: string; initialData?: Post; reviewer?: boolean; canResubmit?: boolean; onSubmit: (post: PostState) => void;
 }) => {
     const { state } = useLocation();
@@ -53,8 +57,9 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const [editorError, setEditorError] = useState(false);
     const [editorAttempt, setEditorAttempt] = useState(0);
     const onEditorError = useCallback(() => setEditorError(true), []);
-    const [tags, setTags] = useState<FormTag[]>(initialData?.tagsId.flatMap(tag => populated(tag) ?? []) ?? []);
-    const [tagsEdited, setTagsEdited] = useState(false);
+    const [initialTags, setInitialTags] = useState<FormTag[]>(() => initialData?.tagsId.flatMap(tag => populated(tag) ?? []) ?? []);
+    const [tags, setTags] = useState(initialTags);
+    const tagsEdited = tagNames(tags) !== tagNames(initialTags);
     const tagsResource = useApiResource(API_ENDPOINTS.TAGS, decodeItems);
     const tagOptions = tagsResource.data ?? [];
     const [newTag, setNewTag] = useState('');
@@ -62,7 +67,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const categories = categoriesResource.data ?? [];
     const [selectedCategory, setSelectedCategory] = useState(referenceId(initialData?.categoryId) || '');
     const draft = usePostDraft(postId, initialData?.reviewVersion, {
-        title, content, selectedCategory, newTag, tags, tagsEdited, hasThumbnail: !!thumbnail,
+        title, content, selectedCategory, newTag, tags: tagsEdited ? tags : initialTags, tagsEdited, hasThumbnail: !!thumbnail,
     }, saving || uploadCount > 0, thumbnail);
     const previewFile = draft.pending ? draft.storedFile : thumbnail;
 
@@ -73,7 +78,6 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         setContent(data.content);
         setSelectedCategory(data.selectedCategory);
         setTags(data.tags);
-        setTagsEdited(data.tagsEdited);
         setNewTag(data.newTag);
         if (draft.storedFile) setThumbnail(draft.storedFile);
         else if (data.hasThumbnail) setThumbnailError('Thumbnail unavailable. Please select it again.');
@@ -110,14 +114,12 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
 
     const handleAddTag = (name: string) => {
         const updated = tagsWithInput(tags, name);
-        if (updated !== tags) setTagsEdited(true);
         setTags(updated);
         setNewTag('');
     };
 
     const handleRemoveTag = (tagToRemove: FormTag) => {
         setTags(tags.filter(tag => tag.name !== tagToRemove.name));
-        setTagsEdited(true);
     };
 
     const handleThumbnailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -167,7 +169,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 return;
             }
             setTags(submittedTags);
-            setTagsEdited(false);
+            setInitialTags(submittedTags);
             setNewTag('');
             setEditRevisionId(result.data.revisionId ?? '');
             if (shouldResubmit && postId) {
@@ -369,17 +371,16 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                             onInput={setNewTag} onAdd={handleAddTag} disabled={saving} />
                         <div className='tags-list flex flex-wrap gap-2 mt-2'>
                             {tags.map(tag => (
-                                <div key={tag.name} className='tag-item max-w-full break-all flex gap-3 items-center pl-[12px] bg-gray-200 dark:bg-gray-700 rounded text-gray-900 dark:text-gray-100'>
-                                    {tag.name}
-                                    <button type='button' aria-label={`Remove tag ${tag.name}`} onClick={() => handleRemoveTag(tag)} className='py-[2px] px-[4px] h-full rounded font-bold dark:bg-white bg-gray-700 text-[#FC538d] dark:text-red-400 hover:text-red-600 dark:hover:text-red-500'>
-                                        x
+                                <div key={tag.name} className="inline-flex max-w-full items-center gap-1 rounded-full border border-blue-200 bg-blue-50 py-1 pl-3 pr-1 text-sm font-medium text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
+                                    <span className="min-w-0 break-all">#{tag.name}</span>
+                                    <button type='button' aria-label={`Remove tag ${tag.name}`} onClick={() => handleRemoveTag(tag)} className="grid size-6 shrink-0 place-items-center rounded-full text-lg leading-none hover:bg-red-100 hover:text-red-800 focus-visible:ring-2 dark:hover:bg-red-950 dark:hover:text-red-200">
+                                        &times;
                                     </button>
                                 </div>
                             ))}
                             {tags.length > 0 && <button type='button' className='text-sm underline' onClick={() => {
                                 setTags([]);
                                 setNewTag('');
-                                setTagsEdited(true);
                             }}>Clear tags</button>}
                         </div>
                     </div>

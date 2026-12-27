@@ -22,6 +22,10 @@ export default function PostTagPicker({ options, selected, input, onInput, onAdd
                 if (canAdd) onAdd(input);
             }}>
             <CreatableSelect
+                onKeyDown={event => {
+                    if (!event.nativeEvent.isComposing && !input.trim() &&
+                        (event.key === ' ' || event.key === 'Enter')) event.preventDefault();
+                }}
                 inputId="newTag"
                 className="min-w-0 flex-1"
                 unstyled
