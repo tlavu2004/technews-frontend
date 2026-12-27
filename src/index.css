@@ -181,6 +181,7 @@ body.dark {
 
 /* Keep the native caret on the marker background at both text boundaries. */
 .editor-container .ck-editor__editable :is(mark[class*="marker-"], span.marker) {
+    caret-color: #000;
     padding-inline: 2px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;

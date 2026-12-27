@@ -12,8 +12,23 @@ function isInsideHighlight(container: HTMLElement) {
     if (!selection?.isCollapsed || !node || !container.contains(node)) return false;
 
     const element = node instanceof Element ? node : node.parentElement;
-    const marker = element?.closest('mark[class*="marker-"], span.marker');
-    return !!marker?.closest('.ck-editor__editable');
+    const editable = element?.closest('.ck-editor__editable');
+    if (!editable) return false;
+    const marker = 'mark[class*="marker-"], span.marker';
+    if (element?.closest(marker)) return true;
+
+    // The same visual start can be anchored in the parent or the preceding text.
+    const offset = selection.anchorOffset;
+    if (node.nodeType === Node.TEXT_NODE && offset < (node.textContent?.length ?? 0)) return false;
+    let next: Node | null = node.childNodes[offset] ?? null;
+    for (let current: Node | null = node; !next && current && current !== editable; current = current.parentNode) {
+        next = current.nextSibling;
+    }
+    while (next instanceof Element) {
+        if (next.matches(marker)) return true;
+        next = next.firstChild;
+    }
+    return false;
 }
 
 function configureImageUpload(editor: Editor, onUploadChange: (delta: number) => void) {
