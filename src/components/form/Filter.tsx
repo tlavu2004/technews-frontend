@@ -162,21 +162,25 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
       </form>
       {activeFilters.length > 0 && (
         <div className='-mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700'>
-          <span className='font-medium text-gray-700 dark:text-gray-300'>Applied filters</span>
-          <ul aria-label='Applied filters' className='flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-2'>
-            {activeFilters.map(({ label, values }) => (
-              <li key={label} className='flex min-w-0 flex-wrap items-center gap-1.5'>
-                <span className='font-medium text-gray-600 dark:text-gray-300'>{label}</span>
-                {values.map(item => <span key={item.value}
-                  className='max-w-full break-words rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'>
-                  {item.label}
-                </span>)}
-              </li>
-            ))}
-          </ul>
-          <button type='button' className='ml-auto flex shrink-0 items-center gap-1.5 rounded px-2 py-1 font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 dark:text-gray-200 dark:hover:bg-gray-800' onClick={clearFilters}>
-            <FontAwesomeIcon icon={faXmark} aria-hidden='true' /> Clear filters
-          </button>
+          <div className='flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2'>
+            <span className='font-medium text-gray-700 dark:text-gray-300'>Applied filters:</span>
+            <ul aria-label='Applied filters' className='flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-2'>
+              {activeFilters.map(({ label, values }) => (
+                <li key={label} className='flex min-w-0 flex-wrap items-center gap-1.5'>
+                  <span className='font-medium text-gray-600 dark:text-gray-300'>{label}:</span>
+                  {values.map(item => <span key={item.value}
+                    className='max-w-full break-words rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'>
+                    {item.label}
+                  </span>)}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className='flex w-full justify-end border-t border-gray-200 pt-2 dark:border-gray-700 sm:w-auto sm:self-stretch sm:items-center sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0'>
+            <button type='button' className='ml-auto flex shrink-0 items-center gap-1.5 rounded px-2 py-1 font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 dark:text-gray-200 dark:hover:bg-gray-800' onClick={clearFilters}>
+              <FontAwesomeIcon icon={faXmark} aria-hidden='true' /> Clear filters
+            </button>
+          </div>
         </div>
       )}
     </>

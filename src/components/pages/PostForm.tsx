@@ -5,11 +5,12 @@ import CategoryPicker from '../form/CategoryPicker';
 import { taxonomyKey } from '../form/taxonomy';
 import { formatFileSize, useThumbnailPreview } from './useThumbnailPreview';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faPen, faFolderOpen, faTags } from '@fortawesome/free-solid-svg-icons';
+import { faEye, faPen } from '@fortawesome/free-solid-svg-icons';
 import DOMPurify from 'dompurify';
 import { usePostDraft } from './usePostDraft';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PostReviewActions from '../body/PostReviewActions';
+import PostTaxonomy from '../body/PostTaxonomy';
 import { arrayOf, decodePostState, decodeTaxonomy, populated, referenceId, type Post, type PostState, type Taxonomy } from '../../domain';
 import { dataPayload, readApi } from '../api/response';
 import { apiFetch } from '../api/client';
@@ -211,22 +212,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
             <p className="flex items-center gap-2 text-sm font-medium text-amber-800 dark:text-amber-300">
                 <FontAwesomeIcon icon={faPen} /> No title added yet
             </p>}
-        {(previewCategory || previewTags.length > 0) && (
-            <dl className="flex flex-col gap-3 border-b border-gray-200 pb-4 text-sm dark:border-gray-700">
-                {previewCategory && <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <dt className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                        <FontAwesomeIcon icon={faFolderOpen} /> Category
-                    </dt>
-                    <dd className="max-w-full break-words rounded-md bg-blue-50 px-2 py-1 font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">{previewCategory}</dd>
-                </div>}
-                {previewTags.length > 0 && <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <dt className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                        <FontAwesomeIcon icon={faTags} /> Tags
-                    </dt>
-                    {previewTags.map(tag => <dd key={tag.name} className="max-w-full break-all rounded-full bg-gray-100 px-3 py-1 dark:bg-gray-800">#{tag.name}</dd>)}
-                </div>}
-            </dl>
-        )}
+        <PostTaxonomy category={previewCategory ? { name: previewCategory } : undefined} tags={previewTags} />
         {!previewContent.trim() ? <p className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-600 dark:border-gray-600 dark:text-gray-300">
             Add content in the editor to see it here.
         </p> : <div className="main-container ck-content article-content min-w-0 w-full overflow-x-auto"

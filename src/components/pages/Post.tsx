@@ -12,7 +12,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import UserCard from '../card/usercard';
 import PostImage, { applyPostImageFallback } from '../card/PostImage';
 import DatePost from '../card/datepost';
-import Tag from '../card/tag';
+import PostTaxonomy from '../body/PostTaxonomy';
 import ControlCard from '../card/controlcard';
 import UserComment from '../comment/user_comment';
 import ListComment from '../comment/listcomment';
@@ -134,6 +134,16 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     <DatePost showAuthor={false} post={post} />
                 </div>
                 <h1 className="break-words text-3xl font-bold">{title}</h1>
+                <PostTaxonomy category={category && {
+                    name: category.name,
+                    to: publicTaxonomyLinks && category.isActive ? '/categories/' + category._id : undefined,
+                }} tags={tagsId.flatMap(item => {
+                    const tag = populated(item);
+                    return tag ? [{
+                        id: tag._id, name: tag.name,
+                        to: publicTaxonomyLinks && tag.isActive ? '/tags/' + tag._id : undefined,
+                    }] : [];
+                })} />
                 {post.status !== 'APPROVED' && !(canRestore && post.status === 'PENDING') && <p role="status">{post.status}</p>}
                 {stale && <p role="alert" className="rounded-xl border border-red-400 p-4 text-red-700 dark:text-red-300">Outdated version. <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Reload latest copy</Link></p>}
                 {canRestore && post.status === 'PENDING' && !stale && (preview
@@ -143,18 +153,6 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`}>Edit and resubmit</Link>}
                 {canViewHistory && <ModerationHistory postId={id}
                     rejectionReason={post.status === 'REJECTED' ? post.rejectionReason : undefined} />}
-                <div className="flex flex-wrap gap-2">
-                    {category && <Tag tagName={category.name} PostStyle
-                        to={publicTaxonomyLinks && category.isActive ? '/categories/' + category._id : undefined} />}
-                    {tagsId.flatMap(tag => populated(tag) ?? []).map((tag) => (
-                        <Tag
-                            key={tag._id}
-                            tagName={`#${tag.name}`}
-                            PostStyle={true}
-                            to={publicTaxonomyLinks && tag.isActive ? '/tags/' + tag._id : undefined}
-                        />
-                    ))}
-                </div>
                 <div
                     className="main-container ck-content article-content mt-4 min-w-0 w-full overflow-x-auto"
                     onErrorCapture={event => {
