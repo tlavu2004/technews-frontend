@@ -1,12 +1,12 @@
 import type { Taxonomy } from '../../domain';
 import type { StylesConfig } from 'react-select';
 import type { FilterOption, PostFilters } from '../hook/useFetchPosts';
-import { decodeTaxonomyList, rankTaxonomy } from './taxonomy';
+import { decodeTaxonomyList, rankTaxonomy, taxonomyKey } from './taxonomy';
 import RequestFeedback from '../body/RequestFeedback';
 import { useApiResource } from '../hook/useResource';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFilter, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { faFilter, faChevronDown, faChevronUp, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { API_ENDPOINTS } from '../../config';
 
 const Select = lazy(async () => {
@@ -27,63 +27,9 @@ function filterLabels(filters: PostFilters) {
   ].filter(filter => filter.value);
 }
 
-const customStyles: StylesConfig<FilterOption, true> = {
-    control: (provided, state) => ({
-      ...provided,
-      backgroundColor: 'var(--filter-surface)',
-      borderColor: state.isFocused ? '#3b82f6' : 'var(--filter-border)',
-      color: 'var(--filter-text)',
-      '&:hover': {
-        borderColor: '#3b82f6',
-      },
-    }),
-    menu: (provided) => ({
-      ...provided,
-      position: 'relative',
-      top: 'auto',
-      bottom: 'auto',
-      backgroundColor: 'var(--filter-surface)',
-      color: 'var(--filter-text)',
-    }),
-    multiValue: (provided) => ({
-      ...provided,
-      backgroundColor: 'var(--filter-selection)',
-      color: 'var(--filter-text)',
-    }),
-    multiValueLabel: (provided) => ({
-      ...provided,
-      color: 'var(--filter-text)',
-    }),
-    multiValueRemove: (provided) => ({
-      ...provided,
-      color: 'var(--filter-text)',
-      ':hover': {
-        backgroundColor: '#3b82f6',
-        color: 'var(--filter-text)',
-      },
-    }),
-    placeholder: (provided) => ({
-      ...provided,
-      color: 'var(--filter-placeholder)',
-    }),
-    input: (provided) => ({
-      ...provided,
-      color: 'var(--filter-text)',
-    }),
-    singleValue: (provided) => ({
-      ...provided,
-      color: 'var(--filter-text)',
-    }),
-    option: (provided, state) => ({
-      ...provided,
-      backgroundColor: state.isFocused ? '#3b82f6' : 'var(--filter-surface)',
-      color: state.isFocused ? '#fff' : 'var(--filter-text)',
-      '&:hover': {
-        backgroundColor: '#3b82f6',
-        color: 'var(--filter-text)',
-      },
-    }),
-  };
+const menuStyles: StylesConfig<FilterOption, true> = {
+  menu: base => ({ ...base, position: 'relative', top: 'auto', bottom: 'auto' }),
+};
 
 const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy }: { initialFilters: PostFilters; onApplyFilters: (filters: PostFilters) => void; sticky?: boolean; fixedTaxonomy?: 'tag' | 'category' }) => {
   const [optionsRequested, setOptionsRequested] = useState(false);
@@ -215,16 +161,17 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
         </div>
       </form>
       {activeFilters.length > 0 && (
-        <div className='-mt-2 flex flex-wrap items-center gap-2 text-sm'>
-          <ul aria-label='Applied filters' className='flex min-w-0 flex-wrap gap-2'>
+        <div className='-mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700'>
+          <span className='font-medium text-gray-700 dark:text-gray-300'>Applied filters</span>
+          <ul aria-label='Applied filters' className='flex min-w-0 flex-wrap gap-1.5'>
             {activeFilters.map(({ key, label, value }) => (
-              <li key={key} className='max-w-full break-words rounded-md bg-gray-100 px-2.5 py-1 text-gray-800 dark:bg-gray-800 dark:text-gray-100'>
-                <span className='font-medium text-gray-600 dark:text-gray-300'>{label}: </span>{value}
+              <li key={key} className='max-w-full break-words rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'>
+                <span className='mr-1 font-semibold'>{label}</span>{value}
               </li>
             ))}
           </ul>
-          <button type='button' className='rounded px-2 py-1 underline underline-offset-2 hover:bg-gray-100 dark:hover:bg-gray-800' onClick={clearFilters}>
-            Clear filters
+          <button type='button' className='flex items-center gap-1.5 rounded px-2 py-1 font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 dark:text-gray-200 dark:hover:bg-gray-800' onClick={clearFilters}>
+            <FontAwesomeIcon icon={faXmark} aria-hidden='true' /> Clear filters
           </button>
         </div>
       )}
@@ -239,21 +186,43 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const id = 'post-' + label.toLowerCase();
-  const options = rankTaxonomy(resource.data ?? [], query).map(item => ({ value: item._id, label: item.name }));
+  const key = taxonomyKey(query);
+  const shortQuery = key && Array.from(key).length < 3;
+  const candidates = resource.data ?? [];
+  const options = rankTaxonomy(shortQuery ? candidates.filter(item => taxonomyKey(item.name) === key) : candidates, query)
+    .map(item => ({ value: item._id, label: item.name }));
+  const selectedIds = new Set(selected.map(item => item.value));
+  const tags = label === 'Tags';
   return (
-    <div>
+    <div className='grid min-w-0 gap-1'>
       <label htmlFor={id} className="text-sm font-medium">{label}</label>
-      <Select isMulti inputId={id} options={options} value={selected} onChange={onChange}
+      <Select isMulti unstyled inputId={id} classNamePrefix="feed-taxonomy" options={options} value={selected} onChange={onChange}
         onInputChange={setQuery} onMenuOpen={() => setMenuOpen(true)} onMenuClose={() => setMenuOpen(false)}
-        onKeyDown={event => { if (event.key === 'Escape' && menuOpen) event.stopPropagation(); }} filterOption={null} styles={customStyles}
-        placeholder={'Select ' + label.toLowerCase()} tabSelectsValue={false} maxMenuHeight={160}
+        onKeyDown={event => { if (event.key === 'Escape' && menuOpen) event.stopPropagation(); }} filterOption={null} styles={menuStyles}
+        placeholder={'Find ' + label.toLowerCase()} tabSelectsValue={false} maxMenuHeight={160}
         hideSelectedOptions={false} isLoading={!resource.data && !resource.error}
-        noOptionsMessage={() => resource.error ? 'Options could not be loaded.' :
-          resource.data?.length ? 'No matching ' + label.toLowerCase() + '.' : 'No ' + label.toLowerCase() + ' available.'}
-        formatOptionLabel={(option, meta) => meta.context === 'value' ? option.label : (
-          <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="inline-grid size-4 place-items-center rounded border">
-              {selected.some(item => item.value === option.value) ? '✓' : ''}
+        noOptionsMessage={() => resource.error ? 'Options could not be loaded.' : !candidates.length
+          ? 'No ' + label.toLowerCase() + ' available.' : shortQuery
+          ? 'Type 3 characters to see partial matches.' : 'No matching ' + label.toLowerCase() + '.'}
+        classNames={{
+          control: state => 'min-h-11 rounded-lg border bg-white p-1.5 dark:bg-gray-800 ' +
+            (state.isFocused ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-300 dark:border-gray-600'),
+          valueContainer: () => 'min-w-0 gap-1.5',
+          input: () => 'min-w-0 max-w-full px-1',
+          placeholder: () => 'px-1 text-gray-500 dark:text-gray-400',
+          multiValue: () => 'max-w-full items-center rounded-full border border-blue-200 bg-blue-50 pl-2 pr-1 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100',
+          multiValueRemove: () => 'ml-1 rounded-full p-1 hover:bg-red-100 hover:text-red-800 dark:hover:bg-red-950 dark:hover:text-red-200',
+          dropdownIndicator: () => 'px-1.5 text-gray-500 dark:text-gray-400',
+          menu: () => 'm-0 overflow-hidden rounded-lg border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-800',
+          option: state => 'break-words px-3 py-2 ' + (state.isFocused ? 'bg-blue-100 dark:bg-gray-700' : ''),
+          noOptionsMessage: () => 'p-2 text-sm',
+          loadingMessage: () => 'p-2 text-sm',
+        }}
+        formatOptionLabel={(option, meta) => meta.context === 'value' ? (tags ? '#' : '') + option.label : (
+          <span className='flex items-center gap-2'>
+            <span aria-hidden='true' className={'grid size-4 shrink-0 place-items-center rounded border text-xs ' +
+              (selectedIds.has(option.value) ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-400')}>
+              {selectedIds.has(option.value) && '✓'}
             </span>
             {option.label}
           </span>
