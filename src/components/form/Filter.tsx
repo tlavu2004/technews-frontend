@@ -1,7 +1,7 @@
 import type { Taxonomy } from '../../domain';
 import type { StylesConfig } from 'react-select';
 import type { FilterOption, PostFilters } from '../hook/useFetchPosts';
-import { decodeTaxonomyList, rankTaxonomy, taxonomyKey } from './taxonomy';
+import { decodeTaxonomyList, rankTaxonomy, taxonomyKey, taxonomyName } from './taxonomy';
 import RequestFeedback from '../body/RequestFeedback';
 import { useApiResource } from '../hook/useResource';
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
@@ -185,6 +185,7 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
 }) {
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [navigated, setNavigated] = useState(false);
   const id = 'post-' + label.toLowerCase();
   const key = taxonomyKey(query);
   const shortQuery = key && Array.from(key).length < 3;
@@ -193,13 +194,48 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
     .map(item => ({ value: item._id, label: item.name }));
   const selectedIds = new Set(selected.map(item => item.value));
   const tags = label === 'Tags';
+  const topMatch = options[0];
+  const prefix = topMatch?.label.slice(0, query.length) ?? '';
+  const suffix = menuOpen && !navigated && key && query === taxonomyName(query) && taxonomyKey(prefix) === key
+    ? topMatch?.label.slice(query.length) ?? '' : '';
   return (
     <div className='grid min-w-0 gap-1'>
       <label htmlFor={id} className="text-sm font-medium">{label}</label>
-      <Select isMulti unstyled inputId={id} classNamePrefix="feed-taxonomy" options={options} value={selected} onChange={onChange}
-        onInputChange={setQuery} onMenuOpen={() => setMenuOpen(true)} onMenuClose={() => setMenuOpen(false)}
-        onKeyDown={event => { if (event.key === 'Escape' && menuOpen) event.stopPropagation(); }} filterOption={null} styles={menuStyles}
-        placeholder={'Find ' + label.toLowerCase()} tabSelectsValue={false} maxMenuHeight={160}
+      <Select isMulti unstyled inputId={id} classNamePrefix="feed-taxonomy" options={options} value={selected} onChange={items => { onChange(items); setNavigated(true); }}
+        inputValue={query} onInputChange={(value, { action }) => {
+          if (action !== 'input-change') return;
+          setQuery(value);
+          setNavigated(false);
+        }}
+        onMenuOpen={() => setMenuOpen(true)} onMenuClose={() => {
+          setMenuOpen(false);
+          setNavigated(false);
+          setQuery('');
+        }}
+        onKeyDown={event => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Escape' && menuOpen) event.stopPropagation();
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') setNavigated(true);
+          if (event.key === 'Enter' && menuOpen && !options.length) event.preventDefault();
+          if (event.key === 'Enter' && suffix && topMatch) {
+            event.preventDefault();
+            onChange(selectedIds.has(topMatch.value) ? selected.filter(item => item.value !== topMatch.value) : [...selected, topMatch]);
+            setNavigated(true);
+          }
+        }} filterOption={null} styles={{
+          ...menuStyles,
+          input: base => !suffix ? base : {
+            ...base,
+            '&::after': { content: 'attr(data-value)' },
+            '&::before': {
+              content: JSON.stringify(suffix), gridArea: '1 / 3', alignSelf: 'center',
+              justifySelf: 'start', whiteSpace: 'pre', backgroundColor: '#1d4ed8', color: '#fff',
+              pointerEvents: 'none',
+            },
+          },
+        }}
+        placeholder={'Find ' + label.toLowerCase()} tabSelectsValue={false} closeMenuOnSelect={false}
+        blurInputOnSelect={false} maxMenuHeight={160}
         hideSelectedOptions={false} isLoading={!resource.data && !resource.error}
         noOptionsMessage={() => resource.error ? 'Options could not be loaded.' : !candidates.length
           ? 'No ' + label.toLowerCase() + ' available.' : shortQuery
