@@ -84,13 +84,13 @@ Mốc bàn giao local là BE #21 và FE #16. Nghiệm thu signed avatar trên de
 - [x] Nghiệm thu local trên Edge và kiểm tra thủ công của người dùng bao phủ retry, đổi bộ lọc khi đang tải, trang cuối, thanh Search/Filter sticky, dropdown và bố cục mobile. Typecheck, lint và build qua.
 - [ ] Nghiệm thu News Feed trên môi trường dev đã triển khai.
 
-### PR dự kiến theo thứ tự
+### Lộ trình PR theo thứ tự
 
-1. Improve the post review workflow and article metadata.
-2. Add System theme and dark mode to the post editor, sau đó Improve post form feedback.
+1. Review Posts và metadata · Đã hoàn tất BE #24 và FE #19.
+2. Theme, CKEditor và form · Đang thực hiện FE #20.
 3. Unify popover dismissal and update TechNews branding.
 4. Improve tag and category discovery.
-5. Improve comment workflows.
+5. Improve comment workflows. Cặp PR BE/FE dự kiến dùng nhánh `feat/comment-workflows`.
 6. Notify authors about moderation decisions, rồi Add notification deletion and retention.
 7. Improve moderation and media history navigation.
 8. Adopt GraphQL for the News Feed, rồi Adopt GraphQL for Post Detail and Comments.
@@ -100,11 +100,51 @@ Mốc bàn giao local là BE #21 và FE #16. Nghiệm thu signed avatar trên de
 ### Sau cặp PR đầu tiên
 
 - [x] Review Posts và thông tin bài. Mở preview từ vùng nội dung thẻ hoặc liên kết bàn phím. Manager/Admin duyệt bản PENDING đã lưu trong preview hoặc màn sửa. Chặn bản cũ, giữ lý do từ chối. Hiển thị ngày duyệt đầu đủ năm, dùng Created khi thiếu ngày duyệt, 200 từ/phút và By @username khi có tác giả.
-- [ ] Theme, editor và form. Header hiện lưu `darkMode` dạng enabled/disabled. Đề xuất giữ lựa chọn cũ, lưu Light/Dark/System và quan sát đổi theme hệ điều hành khi chọn System. Kiểm tra toolbar, menu, hộp thoại, editor và bài đã xuất bản ở cả hai theme. Dùng nền dịu và đủ tương phản cho Post Title. Rà lại thông báo “Uploading thumbnail and saving post…” và phản hồi đang gửi, thành công, lỗi. Form hiện dùng một request multipart cho thumbnail và bài, nên dùng trạng thái chung cho request này và trạng thái riêng cho upload ảnh editor.
+
+### [FE #20](https://github.com/tlavu2004/technews-frontend/pull/20) · Theme, CKEditor và form bài viết
+
+`[x]` đã kiểm tra local · `[~]` còn xử lý trong FE #20 · `[ ]` để PR sau. Trạng thái phản ánh kết quả kiểm thử, không biểu thị đã merge. PR này chỉ sửa FE, giữ nguyên API BE.
+
+#### Đã nghiệm thu local · Mục 1–19
+
+- [x] System, Light và Dark. Giữ lựa chọn enabled/disabled cũ và theo thay đổi của hệ điều hành khi chọn System.
+- [x] CKEditor và form. Kiểm tra toolbar, Source, tương phản tiêu đề, giới hạn 250 ký tự và nhập tiếng Việt.
+- [x] Preview khi tạo/sửa và trước khi Restore. F5 trong cùng tab giữ nội dung và thumbnail qua sessionStorage và IndexedDB. Discard hoặc lưu thành công dọn bản nháp.
+- [x] Thumbnail JPEG/PNG. Hiện dung lượng và độ phân giải, kiểm tra 10 MiB và 25 MP tại FE, tránh dùng lại URL blob đã thu hồi.
+- [x] Phân biệt upload ảnh trong editor với gửi multipart kèm thumbnail. Khóa gửi lặp khi chờ, giữ dữ liệu và cho thử lại khi lỗi mạng. Tạo bài thành công trả 201.
+- [x] Mục 18–19. Đối chiếu Editor, Preview và bài sau duyệt. Kiểm tra heading, định dạng chữ, danh sách, trích dẫn, ảnh và caption, bảng, nhãn ngôn ngữ code, highlight và liên kết. Đã xem Light/Dark và mẫu mobile 374px.
+
+#### FE #20 · Đã triển khai và kiểm thử local, chờ review
+
+Edge với form React và API, popup, vùng nhập CKEditor giả lập đã kiểm tra nháp IndexedDB, gợi ý tag, tiến độ, retry và khóa gửi. Dùng CSS bản build với HTML mẫu CKEditor ở 375×704, 1119×704, 1440×900 và 740×380 để đo kích thước và màu caret. Cần xem lại trên CKEditor Cloud và API thật khi review, đặc biệt thao tác đặt caret bằng chuột và phím mũi tên.
+
+- [x] Căn khung Post content với các trường khác khi thay đổi chiều rộng hoặc mở DevTools.
+- [x] Cho CKEditor tự tăng chiều cao đến giới hạn theo viewport rồi cuộn bên trong, giữ toolbar dễ truy cập.
+- [x] Điều chỉnh vùng đệm và màu caret ở đầu, giữa, cuối và ngoài highlight vàng trong cả hai theme.
+- [x] Thay datalist bằng bộ chọn Tags hỗ trợ tìm kiếm và tạo mới trên form tạo/sửa. Kiểm tra gợi ý, chọn, thêm và xóa tag.
+- [x] Post completion 4/4. Đánh dấu * cho thumbnail, tiêu đề, nội dung và danh mục. Khi sửa, tính cả ảnh và danh mục hiện có. Tags tùy chọn. Cho phép đi tới trường thiếu, chặn gửi thiếu dữ liệu nhưng vẫn cho preview và lưu nháp.
+- [x] Khi lưu thành công, tắt tiến trình upload và Saving… trước popup. Giữ khóa gửi đến khi đóng popup, mở khóa khi thất bại.
+- [x] Refactor giới hạn trong các file draft mới, đặc biệt `draftThumbnail.ts`. Kiểm tra lại lưu, thay ảnh, Restore, Discard và dọn ảnh sau khi gửi.
+
+#### Để PR sau
+
+- [ ] Chuẩn hóa tên file FE theo loại component, hook và utility. Tách refactor diện rộng khỏi phần draft của FE #20.
+- [ ] Thêm thao tác hiện/ẩn mật khẩu trên các form xác thực.
+- [ ] Làm lại logo và đồng bộ tên tab, favicon trong PR nhận diện.
+- [ ] Improve comment workflows theo phạm vi Bình luận bên dưới, dùng nhánh `feat/comment-workflows` cho FE và BE.
+- [ ] Chốt phạm vi i18n, ngôn ngữ mặc định và cách dịch thông báo từ API.
+- [ ] Chuẩn hóa route FE cho tạo, sửa và đọc bài. Giữ chuyển hướng từ đường dẫn cũ. `/create` là route FE, API tạo bài vẫn là `POST /api/v1/posts`.
+- [ ] Cải thiện bố cục và thao tác trên thẻ bài viết.
+- [ ] Giữ draft sau khi đóng tab. Chốt thời hạn, cách ly tài khoản, logout và xung đột nhiều tab trước khi chuyển metadata sang IndexedDB.
+- [ ] Đồng bộ popup thành công của Approve/Reject với luồng gửi bài, giữ xử lý lỗi revision cũ.
+- [ ] BE rà lại giới hạn multipart hiện tại 5 GiB cho ảnh bài viết, đối chiếu giới hạn Cloudinary và trả lỗi upload cụ thể. Giữ riêng chính sách avatar.
+
+### Backlog còn lại
+
 - [ ] Popover và nhận diện. Kiểm kê bell, menu mobile, bộ lọc và gợi ý tag để thống nhất click ngoài, Escape và trả focus theo loại điều khiển. Kiểm tra bàn phím và click trong nội dung. Đổi tiêu đề “Vite + React”, favicon Vite và kiểm tra logo TechNews.
 - [ ] Tags và Categories. Các trang danh sách đã có trạng thái rỗng. Ưu tiên kiểm tra tìm và chọn trong lọc feed và form viết, sau đó đến danh sách duyệt taxonomy. Kiểm tra tìm kiếm, clear bộ lọc, không có kết quả và phân biệt với lỗi tải.
 - [ ] Danh sách dài. Thêm đóng/mở cho moderation history, avatar library và lịch sử Media settings. Kiểm tra bàn phím và trạng thái rỗng, chỉ tích hợp phân trang ở danh sách có nhu cầu và hợp đồng BE đã chốt.
-- [ ] Bình luận. Kiểm tra hai tài khoản và các vai trò được phép đọc, tạo, sửa, xóa, kể cả bài bị ẩn hoặc đang duyệt. Đối chiếu số bình luận, thông báo của tác giả và badge. Ghi bước tái hiện cho lỗi xác nhận được.
+- [ ] Bình luận. Ghi chú cho cả BE và FE, chờ chốt quyền khi bài bị ẩn. Đề xuất chỉ tác giả sửa bình luận của mình, Manager/Admin có thể xóa bình luận của người khác. Khi bài bị ẩn, khóa tạo và sửa, chỉ Manager/Admin được xóa. Thêm xác nhận xóa, phản hồi khi gửi và thử lại, tránh gọi API bình luận trong preview. Chưa đưa reply, reaction và phân trang vào phạm vi. Kiểm tra hai tài khoản và các vai trò được phép đọc, tạo, sửa, xóa, kể cả bài bị ẩn hoặc đang duyệt. Đối chiếu số bình luận, thông báo của tác giả và badge. Ghi bước tái hiện cho lỗi xác nhận được.
 - [ ] Thông báo kiểm duyệt và xóa thông báo. Sau khi chốt chính sách và API, kiểm tra nội dung, lý do, đích đến và cách badge cập nhật. Bao phủ quyền người nhận và lỗi khi đích đã mất quyền truy cập.
 - [ ] Tích hợp kỹ thuật sau khi chốt hợp đồng. Chuyển News Feed rồi chi tiết + bình luận sang GraphQL với hành vi đọc tương đương. Tích hợp kết quả Elasticsearch khi có bộ dữ liệu đối chiếu. Neo4j, Reputation, chỉnh sửa cộng đồng và đổi thưởng chờ quyết định nghiệp vụ và hợp đồng tương ứng.
 

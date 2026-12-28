@@ -9,7 +9,7 @@ import { updatePostStatus } from '../api/post';
 import { useApiResource } from '../hook/useResource';
 import RequestFeedback from './RequestFeedback';
 
-export default function PostReviewActions({ post, editing = false, dirty = false, onReviewed }: { post: Post; editing?: boolean; dirty?: boolean; onReviewed: () => void }) {
+export default function PostReviewActions({ post, editing = false, dirty = false, onDiscard, onReviewed }: { post: Post; editing?: boolean; dirty?: boolean; onDiscard?: () => void; onReviewed: () => void }) {
     const { state } = useLocation();
     const { data: review, error, retry } = useApiResource(
         `${API_ENDPOINTS.POSTS}/${post._id}/working-copy`, decodePost, true,
@@ -58,19 +58,21 @@ export default function PostReviewActions({ post, editing = false, dirty = false
         : null);
     const button = 'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50';
     const confirmLeave = (event: React.MouseEvent) => {
-        if (dirty && !window.confirm('Discard unsaved changes and return to the preview?')) event.preventDefault();
+        if (!dirty || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (!window.confirm('Discard unsaved changes and return to the preview?')) event.preventDefault();
+        else onDiscard?.();
     };
 
     return (
         <section aria-label="Review post" aria-busy={busy}
             className="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${outdated
+                <span className={`rounded-lg px-3 py-1 text-sm font-semibold ${outdated
                     ? 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200'
                     : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'}`}>
                     {label}
                 </span>
-                <Link className="rounded px-2 py-1 text-sm font-medium hover:bg-gray-200 focus-visible:outline dark:hover:bg-gray-800"
+                <Link className="inline-flex items-center gap-2 rounded-lg border border-gray-400 px-3 py-1 text-sm font-medium transition-colors hover:bg-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:hover:bg-gray-800"
                     state={state} onClick={confirmLeave}
                     to={editing ? `/post/${post._id}?review=${post.reviewVersion}` : '/admin/review-posts'}>
                     <span aria-hidden="true">← </span>{editing ? 'Back to preview' : 'Back to Review Posts'}

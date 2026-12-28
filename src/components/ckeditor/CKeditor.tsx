@@ -2,9 +2,34 @@ import type { Editor, EditorConfig } from 'ckeditor5';
 import { decodeUpload } from '../../domain';
 import { readApi } from '../api/response';
 import { apiFetch } from '../api/client';
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { CKEditor as CKEditorComponent, useCKEditorCloud } from '@ckeditor/ckeditor5-react';
 import { API_ENDPOINTS } from '../../config';
+
+function isInsideHighlight(container: HTMLElement) {
+    const selection = container.ownerDocument.getSelection();
+    const node = selection?.anchorNode;
+    if (!selection?.isCollapsed || !node || !container.contains(node)) return false;
+
+    const element = node instanceof Element ? node : node.parentElement;
+    const editable = element?.closest('.ck-editor__editable');
+    if (!editable) return false;
+    const marker = 'mark[class*="marker-"], span.marker';
+    if (element?.closest(marker)) return true;
+
+    // The same visual start can be anchored in the parent or the preceding text.
+    const offset = selection.anchorOffset;
+    if (node.nodeType === Node.TEXT_NODE && offset < (node.textContent?.length ?? 0)) return false;
+    let next: Node | null = node.childNodes[offset] ?? null;
+    for (let current: Node | null = node; !next && current && current !== editable; current = current.parentNode) {
+        next = current.nextSibling;
+    }
+    while (next instanceof Element) {
+        if (next.matches(marker)) return true;
+        next = next.firstChild;
+    }
+    return false;
+}
 
 function configureImageUpload(editor: Editor, onUploadChange: (delta: number) => void) {
     editor.plugins.get('FileRepository').createUploadAdapter = (loader) => {
@@ -44,33 +69,30 @@ const LICENSE_KEY =
     'eyJhbGciOiJFUzI1NiJ9.eyJleHAiOjE3Njc5MTY3OTksImp0aSI6IjFhMDIzZDA5LTUwZmYtNDQ4Zi04ZDA0LTViZDdiODZlZDA1YyIsInVzYWdlRW5kcG9pbnQiOiJodHRwczovL3Byb3h5LWV2ZW50LmNrZWRpdG9yLmNvbSIsImRpc3RyaWJ1dGlvbkNoYW5uZWwiOlsiY2xvdWQiLCJkcnVwYWwiXSwiZmVhdHVyZXMiOlsiRFJVUCJdLCJ2YyI6IjdhZjQ3NTliIn0.ecMukZfOzw76OzGxJLavvJ4fKSY0pEoT_k1JKQxKdITkoyjDFgjDaF4jj_lFcl7tu7FqHIfR3Cf7oulF4WZSeQ';
 
 const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }: { onChange: (content: string) => void; initialData: string; onUploadChange: (delta: number) => void; disabled?: boolean; onError: () => void }) => {
-    const editorContainerRef = useRef<HTMLDivElement>(null);
     const editorRef = useRef<HTMLDivElement>(null);
-    const startingContent = useRef(initialData);
-    const [isLayoutReady, setIsLayoutReady] = useState(false);
+    useEffect(() => {
+        const container = editorRef.current;
+        if (!container) return;
+        const updateCaret = () => {
+            container.classList.toggle('caret-inside-highlight', isInsideHighlight(container));
+        };
+        const doc = container.ownerDocument;
+        doc.addEventListener('selectionchange', updateCaret);
+        container.addEventListener('input', updateCaret);
+        return () => {
+            doc.removeEventListener('selectionchange', updateCaret);
+            container.removeEventListener('input', updateCaret);
+        };
+    }, []);
+
     const cloud = useCKEditorCloud({ version: '44.1.0' });
     useEffect(() => {
         if (cloud.status === 'error') onError();
     }, [cloud.status, onError]);
 
-    useEffect(() => {
-        setIsLayoutReady(true);
-
-        const handleResize = () => {
-            if (editorContainerRef.current) {
-                editorContainerRef.current.style.width = '100%';
-            }
-        };
-
-        window.addEventListener('resize', handleResize);
-
-        return () => {
-            window.removeEventListener('resize', handleResize);
-        };
-    }, []);
 
     const { ClassicEditor, editorConfig } = useMemo(() => {
-        if (cloud.status !== 'success' || !isLayoutReady) {
+        if (cloud.status !== 'success') {
             return {};
         }
 
@@ -327,7 +349,6 @@ const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }: 
                         'resizeImage'
                     ]
                 },
-                initialData: startingContent.current || '<p>Type or paste your content here!</p>',
                 licenseKey: LICENSE_KEY,
                 link: {
                     addTargetToExternalLinks: true,
@@ -407,14 +428,13 @@ const CKEditor = ({ onChange, initialData, onUploadChange, disabled, onError }: 
                 }
             } satisfies EditorConfig
         };
-    }, [cloud, isLayoutReady, onUploadChange]);
+    }, [cloud, onUploadChange]);
 
     return (
         <div className="min-w-0 w-full">
             {!ClassicEditor && cloud.status !== 'error' && <p role="status">Loading editor…</p>}
             <div
                 className="editor-container editor-container_classic-editor editor-container_include-style w-full"
-                ref={editorContainerRef}
             >
                 <div className="editor-container__editor text-black w-full">
                     <div ref={editorRef}>
