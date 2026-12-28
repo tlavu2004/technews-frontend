@@ -4,7 +4,7 @@ import type { FilterOption, PostFilters } from '../hook/useFetchPosts';
 import { decodeTaxonomyList, rankTaxonomy, taxonomyKey, taxonomyName } from './taxonomy';
 import RequestFeedback from '../body/RequestFeedback';
 import { useApiResource } from '../hook/useResource';
-import { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFilter, faChevronDown, faChevronUp, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { API_ENDPOINTS } from '../../config';
@@ -19,12 +19,12 @@ function filterLabels(filters: PostFilters) {
   const dates = startDate && endDate ? `${startDate} – ${endDate}` : startDate ? `From ${startDate}` : endDate ? `Through ${endDate}` : '';
   const sort = sortField === 'views' ? 'Most viewed' : sortType === 'asc' ? 'Oldest first' : '';
   return [
-    { key: 'search', label: 'Search', value: searchQuery },
-    { key: 'sort', label: 'Sort', value: sort },
-    { key: 'dates', label: 'Date', value: dates },
-    ...selectedTags.map(tag => ({ key: `tag-${tag.value}`, label: 'Tag', value: tag.label })),
-    ...selectedCategories.map(category => ({ key: `category-${category.value}`, label: 'Category', value: category.label })),
-  ].filter(filter => filter.value);
+    { label: 'Search', values: searchQuery ? [{ value: 'search', label: searchQuery }] : [] },
+    { label: 'Sort', values: sort ? [{ value: 'sort', label: sort }] : [] },
+    { label: 'Date', values: dates ? [{ value: 'dates', label: dates }] : [] },
+    { label: selectedTags.length === 1 ? 'Tag' : 'Tags', values: selectedTags },
+    { label: selectedCategories.length === 1 ? 'Category' : 'Categories', values: selectedCategories },
+  ].filter(group => group.values.length);
 }
 
 const menuStyles: StylesConfig<FilterOption, true> = {
@@ -161,16 +161,20 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
         </div>
       </form>
       {activeFilters.length > 0 && (
-        <div className='-mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700'>
+        <div className='-mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700'>
           <span className='font-medium text-gray-700 dark:text-gray-300'>Applied filters</span>
-          <ul aria-label='Applied filters' className='flex min-w-0 flex-wrap gap-1.5'>
-            {activeFilters.map(({ key, label, value }) => (
-              <li key={key} className='max-w-full break-words rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'>
-                <span className='mr-1 font-semibold'>{label}</span>{value}
+          <ul aria-label='Applied filters' className='flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-2'>
+            {activeFilters.map(({ label, values }) => (
+              <li key={label} className='flex min-w-0 flex-wrap items-center gap-1.5'>
+                <span className='font-medium text-gray-600 dark:text-gray-300'>{label}</span>
+                {values.map(item => <span key={item.value}
+                  className='max-w-full break-words rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100'>
+                  {item.label}
+                </span>)}
               </li>
             ))}
           </ul>
-          <button type='button' className='flex items-center gap-1.5 rounded px-2 py-1 font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 dark:text-gray-200 dark:hover:bg-gray-800' onClick={clearFilters}>
+          <button type='button' className='ml-auto flex shrink-0 items-center gap-1.5 rounded px-2 py-1 font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 dark:text-gray-200 dark:hover:bg-gray-800' onClick={clearFilters}>
             <FontAwesomeIcon icon={faXmark} aria-hidden='true' /> Clear filters
           </button>
         </div>
@@ -184,14 +188,18 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
   onChange: (options: readonly FilterOption[]) => void;
 }) {
   const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [navigated, setNavigated] = useState(false);
   const id = 'post-' + label.toLowerCase();
   const key = taxonomyKey(query);
-  const shortQuery = key && Array.from(key).length < 3;
-  const candidates = resource.data ?? [];
-  const options = rankTaxonomy(shortQuery ? candidates.filter(item => taxonomyKey(item.name) === key) : candidates, query)
-    .map(item => ({ value: item._id, label: item.name }));
+  const searchKey = taxonomyKey(search);
+  const shortQuery = searchKey && Array.from(searchKey).length < 3;
+  const options = useMemo(() => {
+    const candidates = resource.data ?? [];
+    return rankTaxonomy(shortQuery ? candidates.filter(item => taxonomyKey(item.name) === searchKey) : candidates, search)
+      .map(item => ({ value: item._id, label: item.name }));
+  }, [resource.data, search, searchKey, shortQuery]);
   const selectedIds = new Set(selected.map(item => item.value));
   const tags = label === 'Tags';
   const topMatch = options[0];
@@ -201,16 +209,24 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
   return (
     <div className='grid min-w-0 gap-1'>
       <label htmlFor={id} className="text-sm font-medium">{label}</label>
-      <Select isMulti unstyled inputId={id} classNamePrefix="feed-taxonomy" options={options} value={selected} onChange={items => { onChange(items); setNavigated(true); }}
+      <Select isMulti unstyled inputId={id} classNamePrefix="feed-taxonomy" options={options} value={selected} onChange={(items, { action }) => {
+          onChange(items);
+          if (action === 'select-option' || action === 'deselect-option') {
+            setQuery('');
+            setNavigated(true);
+          }
+        }}
         inputValue={query} onInputChange={(value, { action }) => {
           if (action !== 'input-change') return;
           setQuery(value);
+          setSearch(value);
           setNavigated(false);
         }}
         onMenuOpen={() => setMenuOpen(true)} onMenuClose={() => {
           setMenuOpen(false);
           setNavigated(false);
           setQuery('');
+          setSearch('');
         }}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing) return;
@@ -220,6 +236,7 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
           if (event.key === 'Enter' && suffix && topMatch) {
             event.preventDefault();
             onChange(selectedIds.has(topMatch.value) ? selected.filter(item => item.value !== topMatch.value) : [...selected, topMatch]);
+            setQuery('');
             setNavigated(true);
           }
         }} filterOption={null} styles={{
@@ -237,7 +254,7 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
         placeholder={'Find ' + label.toLowerCase()} tabSelectsValue={false} closeMenuOnSelect={false}
         blurInputOnSelect={false} maxMenuHeight={160}
         hideSelectedOptions={false} isLoading={!resource.data && !resource.error}
-        noOptionsMessage={() => resource.error ? 'Options could not be loaded.' : !candidates.length
+        noOptionsMessage={() => resource.error ? 'Options could not be loaded.' : !resource.data?.length
           ? 'No ' + label.toLowerCase() + ' available.' : shortQuery
           ? 'Type 3 characters to see partial matches.' : 'No matching ' + label.toLowerCase() + '.'}
         classNames={{
