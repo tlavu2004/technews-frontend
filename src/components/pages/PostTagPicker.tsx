@@ -1,63 +1,121 @@
-import CreatableSelect from 'react-select/creatable';
+import { useState } from 'react';
+import Select from 'react-select';
 
+type Tag = { name: string };
 type Props = {
-    options: { name: string }[];
-    selected: { name: string }[];
+    options: Tag[];
+    selected: Tag[];
     input: string;
     onInput: (value: string) => void;
-    onAdd: (name: string) => void;
+    onChange: (tags: Tag[]) => void;
     disabled: boolean;
 };
 
-export default function PostTagPicker({ options, selected, input, onInput, onAdd, disabled }: Props) {
-    const names = new Set(selected.map(tag => tag.name.toLowerCase()));
-    const canAdd = !!input.trim() && !names.has(input.trim().toLowerCase());
+const key = (name: string) => name.trim().normalize('NFC').toLowerCase();
+export const validTag = (name: string) => Array.from(key(name)).length >= 2;
+
+export default function PostTagPicker({ options, selected, input, onInput, onChange, disabled }: Props) {
+    const [open, setOpen] = useState(false);
+    const [lastSearch, setLastSearch] = useState('');
+    const query = key(input);
+    const search = query || lastSearch;
+    const showMatches = Array.from(search).length >= 3;
+    const names = new Set(selected.map(tag => key(tag.name)));
+    const canAdd = validTag(input) && !names.has(query);
+    const exact = options.find(tag => key(tag.name) === query);
+    const rank = (tag: Tag) => key(tag.name) === search ? 0 : key(tag.name).startsWith(search) ? 1 : 2;
+    const matches = showMatches ? options
+        .filter(tag => !names.has(key(tag.name)) && key(tag.name).includes(search))
+        .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)) : [];
+    const add = () => {
+        if (!canAdd) return;
+        onChange([...selected, exact ?? { name: input.trim() }]);
+        setLastSearch('');
+        onInput('');
+    };
+
     return (
-        <div className="flex items-stretch text-gray-900 dark:text-gray-100"
-            onKeyDown={event => {
-                // Let the picker handle Enter first, then prevent implicit form submission.
-                if (event.key !== 'Enter' || event.target !== event.currentTarget.querySelector('input') ||
-                    event.nativeEvent.isComposing || event.defaultPrevented) return;
-                event.preventDefault();
-                if (canAdd) onAdd(input);
-            }}>
-            <CreatableSelect
-                onKeyDown={event => {
-                    if (!event.nativeEvent.isComposing && !input.trim() &&
-                        (event.key === ' ' || event.key === 'Enter')) event.preventDefault();
-                }}
-                inputId="newTag"
-                className="min-w-0 flex-1"
-                unstyled
-                isDisabled={disabled}
-                value={null}
-                inputValue={input}
-                onInputChange={(text, action) => {
-                    if (action.action === 'input-change') onInput(text);
-                }}
-                options={options.filter(tag => !names.has(tag.name.toLowerCase()))
-                    .map(tag => ({ label: tag.name, value: tag.name }))}
-                onChange={option => { if (option) onAdd(option.value); }}
-                createOptionPosition="first"
-                onCreateOption={onAdd}
-                isValidNewOption={text => canAdd && !options.some(tag => tag.name.toLowerCase() === text.trim().toLowerCase())}
-                formatCreateLabel={text => `Add “${text.trim()}”`}
-                placeholder="Find or add a tag"
-                noOptionsMessage={() => canAdd ? 'No matching tags' : input.trim() ? 'Tag already added' : 'Type to add a tag'}
-                menuPlacement="auto"
-                tabSelectsValue={false}
-                classNames={{
-                    control: state => `h-full rounded-l border bg-white px-2 dark:bg-gray-800 ${state.isFocused ? 'border-blue-500' : 'border-gray-300 dark:border-gray-600'}`,
-                    placeholder: () => 'text-gray-500 dark:text-gray-400',
-                    menu: () => 'my-1 overflow-hidden rounded-lg border border-gray-300 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800',
-                    option: state => `break-all px-3 py-2 ${state.isFocused ? 'bg-blue-700 text-white' : ''}`,
-                    noOptionsMessage: () => 'p-2',
-                }}
-            />
-            <button type="button" disabled={!canAdd || disabled} onClick={() => onAdd(input)}
-                className="shrink-0 rounded-r bg-blue-700 p-2 text-white hover:bg-blue-600 disabled:opacity-60">
-                Add Tag
-            </button>
+        <div className="text-gray-900 dark:text-gray-100">
+            <div className="flex items-start gap-2">
+                <Select<Tag, true>
+                    inputId="newTag"
+                    isMulti unstyled isClearable={false} isDisabled={disabled}
+                    className="min-w-0 flex-1"
+                    value={selected}
+                    inputValue={input}
+                    getOptionLabel={tag => tag.name}
+                    getOptionValue={tag => key(tag.name)}
+                    options={[...selected.filter(tag => key(tag.name).includes(search)), ...matches]}
+                    filterOption={null}
+                    hideSelectedOptions={false}
+                    closeMenuOnSelect={false}
+                    blurInputOnSelect={false}
+                    tabSelectsValue={false}
+                    backspaceRemovesValue={false}
+                    menuIsOpen={open && showMatches}
+                    onMenuOpen={() => setOpen(true)}
+                    onFocus={() => setOpen(true)}
+                    menuPlacement="auto"
+                    onMenuClose={() => { setOpen(false); setLastSearch(''); }}
+                    onInputChange={(text, action) => {
+                        if (action.action === 'input-change') {
+                            setLastSearch('');
+                            setOpen(true);
+                            onInput(text);
+                        }
+                    }}
+                    onChange={(tags, action) => {
+                        onChange([...tags]);
+                        if (action.action === 'select-option' || action.action === 'deselect-option') {
+                            setLastSearch(search);
+                            onInput('');
+                        }
+                    }}
+                    onKeyDown={event => {
+                        if (event.nativeEvent.isComposing) return;
+                        if (event.key === ' ' && !query) event.preventDefault();
+                        if (event.key === 'Enter' && (!open || !showMatches || !query || !matches.length || names.has(query))) {
+                            event.preventDefault();
+                            add();
+                        }
+                    }}
+                    placeholder="Find or add a tag"
+                    noOptionsMessage={() => 'No matches. Press Enter to add this tag.'}
+                    formatOptionLabel={(tag, meta) => meta.context === 'value' ? '#' + tag.name : (
+                        <span className="flex items-center gap-2">
+                            <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded border text-xs ${names.has(key(tag.name)) ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-400'}`}>
+                                {names.has(key(tag.name)) && '\u2713'}
+                            </span>
+                            {tag.name}
+                        </span>
+                    )}
+                    components={{ DropdownIndicator: null, IndicatorSeparator: null }}
+                    classNames={{
+                        control: state => 'min-h-11 rounded-lg border bg-white p-1.5 dark:bg-gray-800 ' +
+                            (state.isFocused ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-300 dark:border-gray-600'),
+                        valueContainer: () => 'gap-1.5',
+                        input: () => 'max-w-full overflow-hidden px-1',
+                        placeholder: () => 'px-1 text-gray-500 dark:text-gray-400',
+                        multiValue: () => 'max-w-full items-center rounded-full border border-blue-200 bg-blue-50 pl-2 pr-1 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100',
+                        multiValueRemove: () => 'ml-1 cursor-pointer rounded-full p-1 hover:bg-red-100 hover:text-red-800 dark:hover:bg-red-950 dark:hover:text-red-200',
+                        menu: () => 'my-1 overflow-hidden rounded-lg border border-gray-300 bg-white shadow-lg dark:border-gray-600 dark:bg-gray-800',
+                        option: state => 'break-all px-3 py-2 ' + (state.isFocused ? 'bg-blue-100 dark:bg-gray-700' : ''),
+                        noOptionsMessage: () => 'p-2 text-sm',
+                    }}
+                />
+                <button type="button" disabled={!canAdd || disabled} onClick={add}
+                    className="min-h-11 rounded-lg bg-blue-700 px-3 text-white hover:bg-blue-600 disabled:opacity-60">
+                    Add Tag
+                </button>
+            </div>
+            <div className="mt-1 flex flex-wrap justify-between gap-2 text-sm text-gray-600 dark:text-gray-300">
+                <span>Minimum 2 characters. Suggestions start at 3.</span>
+                {selected.length > 0 && <button type="button" disabled={disabled} className="underline" onClick={() => {
+                    onChange([]);
+                    onInput('');
+                    setLastSearch('');
+                }}>Clear tags</button>}
+            </div>
         </div>
     );
 }

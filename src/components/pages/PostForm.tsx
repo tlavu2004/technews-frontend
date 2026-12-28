@@ -1,6 +1,6 @@
 import PostCompletion from './PostCompletion';
 import { hasPostContent } from './hasPostContent';
-import PostTagPicker from './PostTagPicker';
+import PostTagPicker, { validTag } from './PostTagPicker';
 import { formatFileSize, useThumbnailPreview } from './useThumbnailPreview';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen, faFolderOpen, faTags } from '@fortawesome/free-solid-svg-icons';
@@ -108,19 +108,9 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const tagsWithInput = (items = tags, value = newTag) => {
         const input = value.trim();
         const name = tagOptions.find(tag => tag.name.toLowerCase() === input.toLowerCase())?.name ?? input;
-        return name && !items.some(tag => tag.name.toLowerCase() === name.toLowerCase())
+        return validTag(name) && !items.some(tag => tag.name.toLowerCase() === name.toLowerCase())
             ? [...items, { name }]
             : items;
-    };
-
-    const handleAddTag = (name: string) => {
-        const updated = tagsWithInput(tags, name);
-        setTags(updated);
-        setNewTag('');
-    };
-
-    const handleRemoveTag = (tagToRemove: FormTag) => {
-        setTags(tags.filter(tag => tag.name !== tagToRemove.name));
     };
 
     const handleThumbnailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -279,12 +269,14 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 <ModerationHistory postId={postId} formLabel={fieldLabel}
                     rejectionReason={initialData?.status === 'REJECTED' ? initialData.rejectionReason : undefined} />
             </div>}
-            <p className="mt-5 text-sm text-gray-600 dark:text-gray-300">Fields marked with {requiredMark} are required.</p>
             <div className='mt-3 w-full min-w-0'>
                 <form onSubmit={handleSubmit} aria-busy={showProgress} className='flex flex-col gap-4'>
                     <fieldset disabled={saving} className='flex min-w-0 flex-col gap-4'>
                     <section aria-labelledby="thumbnail-title">
-                        <h2 id="thumbnail-title" className={fieldLabel}>Post thumbnail {requiredMark}</h2>
+                        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                            <h2 id="thumbnail-title" className="font-bold text-gray-700 dark:text-gray-300">Post thumbnail {requiredMark}</h2>
+                            <p className="ml-auto -translate-y-0.5 text-right text-xs italic text-gray-600 dark:text-gray-300">Fields marked with {requiredMark} are required.</p>
+                        </div>
                         <div className="flex flex-col gap-4 rounded-xl border border-gray-300 p-4 dark:border-gray-700 sm:flex-row sm:items-center">
                             <div className="flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300 sm:w-60">
                                 {thumbnailSrc
@@ -303,7 +295,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                                 </p>
                                 <input ref={thumbnailInput} type="file" name="thumbnail" accept="image/png,image/jpeg"
                                     hidden onChange={handleThumbnailChange} />
-                                <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-3">
                                     <button id="choose-thumbnail" ref={chooseThumbnail} type="button"
                                         aria-describedby={thumbnailIssue ? 'thumbnail-hint thumbnail-error' : 'thumbnail-hint'}
                                         onClick={() => thumbnailInput.current?.click()}
@@ -370,21 +362,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                     <div className='relative flex flex-col mt-4'>
                         <label htmlFor='newTag' className={fieldLabel}>Tags</label>
                         <PostTagPicker options={tagOptions} selected={tags} input={newTag}
-                            onInput={setNewTag} onAdd={handleAddTag} disabled={saving} />
-                        <div className='tags-list flex flex-wrap gap-2 mt-2'>
-                            {tags.map(tag => (
-                                <div key={tag.name} className="inline-flex max-w-full items-center gap-1 rounded-full border border-blue-200 bg-blue-50 py-1 pl-3 pr-1 text-sm font-medium text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
-                                    <span className="min-w-0 break-all">#{tag.name}</span>
-                                    <button type='button' aria-label={`Remove tag ${tag.name}`} onClick={() => handleRemoveTag(tag)} className="grid size-6 shrink-0 place-items-center rounded-full text-lg leading-none hover:bg-red-100 hover:text-red-800 focus-visible:ring-2 dark:hover:bg-red-950 dark:hover:text-red-200">
-                                        &times;
-                                    </button>
-                                </div>
-                            ))}
-                            {tags.length > 0 && <button type='button' className='text-sm underline' onClick={() => {
-                                setTags([]);
-                                setNewTag('');
-                            }}>Clear tags</button>}
-                        </div>
+                            onInput={setNewTag} onChange={setTags} disabled={saving} />
                     </div>
                     <div className='relative flex flex-col mt-4'>
                         <label htmlFor='category' className={fieldLabel}>Category {requiredMark}</label>
