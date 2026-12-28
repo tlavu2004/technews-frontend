@@ -1,9 +1,10 @@
+import type { Taxonomy } from '../../domain';
 import type { StylesConfig } from 'react-select';
 import type { FilterOption, PostFilters } from '../hook/useFetchPosts';
-import { arrayOf, decodeTaxonomy } from '../../domain';
-import { dataPayload, readApi } from '../api/response';
-import { apiFetch } from '../api/client';
-import { lazy, Suspense, useState, useEffect } from 'react';
+import { decodeTaxonomyList, rankTaxonomy } from './taxonomy';
+import RequestFeedback from '../body/RequestFeedback';
+import { useApiResource } from '../hook/useResource';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFilter, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 import { API_ENDPOINTS } from '../../config';
@@ -26,72 +27,7 @@ function filterLabels(filters: PostFilters) {
   ].filter(filter => filter.value);
 }
 
-const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFilters: PostFilters; onApplyFilters: (filters: PostFilters) => void; sticky?: boolean }) => {
-  const [optionsRequested, setOptionsRequested] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [sortField, setSortField] = useState<'createdAt' | 'views' | 'oldest'>(initialFilters.sortType === 'asc' ? 'oldest' : initialFilters.sortField);
-  const activeFilters = filterLabels(initialFilters);
-  const [startDate, setStartDate] = useState(initialFilters.startDate);
-  const [endDate, setEndDate] = useState(initialFilters.endDate);
-  const [selectedTags, setSelectedTags] = useState(initialFilters.selectedTags);
-  const [selectedCategories, setSelectedCategories] = useState(initialFilters.selectedCategories);
-  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
-  const [optionRevision, setOptionRevision] = useState(0);
-  const [optionError, setOptionError] = useState(false);
-  const [optionLoading, setOptionLoading] = useState(true);
-  const [tagOptions, setTagOptions] = useState<readonly FilterOption[]>([]);
-  const [categoryOptions, setCategoryOptions] = useState<readonly FilterOption[]>([]);
-
-  useEffect(() => {
-    if (!optionsRequested) return;
-    const controller = new AbortController();
-    setOptionLoading(true);
-    setOptionError(false);
-    Promise.all([API_ENDPOINTS.TAGS, API_ENDPOINTS.CATEGORIES].map(async url => {
-      const response = await apiFetch(url, { signal: controller.signal });
-      const result = await readApi(response, dataPayload(arrayOf(decodeTaxonomy)));
-      if (!response.ok || !result.success) throw new Error('Could not load filter options.');
-      return result.data.map(item => ({ value: item._id, label: item.name }));
-    })).then(([tags, categories]) => {
-      if (controller.signal.aborted) return;
-      setTagOptions(tags);
-      setCategoryOptions(categories);
-    }).catch(() => {
-      if (!controller.signal.aborted) setOptionError(true);
-    }).finally(() => {
-      if (!controller.signal.aborted) setOptionLoading(false);
-    });
-    return () => controller.abort();
-  }, [optionRevision, optionsRequested]);
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const filters: PostFilters = {
-      sortField: sortField === 'oldest' ? 'createdAt' : sortField,
-      sortType: sortField === 'oldest' ? 'asc' : 'desc',
-      startDate,
-      endDate,
-      selectedTags,
-      selectedCategories,
-      searchQuery: searchQuery.trim(),
-    };
-    onApplyFilters(filters);
-    setIsDropdownOpen(false);
-  };
-
-  const clearFilters = () => {
-    setSortField('createdAt');
-    setStartDate('');
-    setEndDate('');
-    setSelectedTags([]);
-    setSelectedCategories([]);
-    setSearchQuery('');
-    setIsDropdownOpen(false);
-    onApplyFilters({ sortField: 'createdAt', sortType: 'desc', startDate: '', endDate: '',
-      selectedTags: [], selectedCategories: [], searchQuery: '' });
-  };
-
-  const customStyles: StylesConfig<FilterOption, true> = {
+const customStyles: StylesConfig<FilterOption, true> = {
     control: (provided, state) => ({
       ...provided,
       backgroundColor: 'var(--filter-surface)',
@@ -103,6 +39,9 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
     }),
     menu: (provided) => ({
       ...provided,
+      position: 'relative',
+      top: 'auto',
+      bottom: 'auto',
       backgroundColor: 'var(--filter-surface)',
       color: 'var(--filter-text)',
     }),
@@ -146,9 +85,71 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
     }),
   };
 
+const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy }: { initialFilters: PostFilters; onApplyFilters: (filters: PostFilters) => void; sticky?: boolean; fixedTaxonomy?: 'tag' | 'category' }) => {
+  const [optionsRequested, setOptionsRequested] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const tags = useApiResource(API_ENDPOINTS.TAGS, decodeTaxonomyList, false, optionsRequested && fixedTaxonomy !== 'tag');
+  const categories = useApiResource(API_ENDPOINTS.CATEGORIES, decodeTaxonomyList, false, optionsRequested && fixedTaxonomy !== 'category');
+  const [sortField, setSortField] = useState<'createdAt' | 'views' | 'oldest'>(initialFilters.sortType === 'asc' ? 'oldest' : initialFilters.sortField);
+  const fixedTags = fixedTaxonomy === 'tag' ? initialFilters.selectedTags : [];
+  const fixedCategories = fixedTaxonomy === 'category' ? initialFilters.selectedCategories : [];
+  const activeFilters = filterLabels({ ...initialFilters,
+    selectedTags: fixedTaxonomy === 'tag' ? [] : initialFilters.selectedTags,
+    selectedCategories: fixedTaxonomy === 'category' ? [] : initialFilters.selectedCategories,
+  });
+  const [startDate, setStartDate] = useState(initialFilters.startDate);
+  const [endDate, setEndDate] = useState(initialFilters.endDate);
+  const [selectedTags, setSelectedTags] = useState(initialFilters.selectedTags);
+  const [selectedCategories, setSelectedCategories] = useState(initialFilters.selectedCategories);
+  const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const close = () => {
+    setIsDropdownOpen(false);
+    trigger.current?.focus();
+  };
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const onOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onOutside);
+    return () => document.removeEventListener('pointerdown', onOutside);
+  }, [isDropdownOpen]);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const filters: PostFilters = {
+      sortField: sortField === 'oldest' ? 'createdAt' : sortField,
+      sortType: sortField === 'oldest' ? 'asc' : 'desc',
+      startDate,
+      endDate,
+      selectedTags,
+      selectedCategories,
+      searchQuery: searchQuery.trim(),
+    };
+    onApplyFilters(filters);
+    if (isDropdownOpen) close();
+  };
+
+  const clearFilters = () => {
+    setSortField('createdAt');
+    setStartDate('');
+    setEndDate('');
+    setSelectedTags(fixedTags);
+    setSelectedCategories(fixedCategories);
+    setSearchQuery('');
+    setIsDropdownOpen(false);
+    onApplyFilters({ sortField: 'createdAt', sortType: 'desc', startDate: '', endDate: '',
+      selectedTags: fixedTags, selectedCategories: fixedCategories, searchQuery: '' });
+  };
+
   return (
     <>
       <form role='search' onSubmit={handleSubmit}
+        onKeyDown={event => { if (isDropdownOpen && event.key === 'Escape' && !event.nativeEvent.isComposing) close(); }}
         className={sticky ? 'sticky top-[57px] z-40 bg-white py-4 dark:bg-[#0e1217]' : undefined}>
         <div className='relative flex flex-wrap items-stretch gap-2'>
           <label htmlFor='post-search' className='sr-only'>Search posts</label>
@@ -157,6 +158,7 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
           <button type='submit' className='rounded bg-blue-700 px-3 py-2 font-medium text-white'>Search</button>
           <button
             type="button"
+            ref={trigger}
             aria-expanded={isDropdownOpen}
             aria-controls={isDropdownOpen ? 'post-filters' : undefined}
             onClick={() => {
@@ -170,7 +172,7 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
             <FontAwesomeIcon icon={isDropdownOpen ? faChevronUp : faChevronDown} className='ml-2' />
           </button>
           {isDropdownOpen && (
-            <div id='post-filters' className='post-filter absolute right-0 top-full z-50 mt-2 w-full max-w-sm rounded-lg border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-600 dark:bg-gray-800 dark:text-white'>
+            <div id='post-filters' ref={panel} className='post-filter absolute right-0 top-full z-50 mt-2 max-h-[65dvh] w-full max-w-sm overflow-y-auto rounded-lg border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-600 dark:bg-gray-800 dark:text-white'>
               <div className='flex flex-col gap-4'>
                 <div className='flex flex-col gap-[10px]'>
                   <label htmlFor="post-sort" className="text-sm font-medium">Sort by</label>
@@ -198,34 +200,13 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
                     </div>
                   </fieldset>
                   <Suspense fallback={<p role="status">Loading tag and category filters…</p>}>
-                    <label htmlFor="post-tags" className="text-sm font-medium">Tags</label>
-                    <Select
-                      isMulti
-                      inputId="post-tags"
-                      options={tagOptions}
-                      onChange={setSelectedTags}
-                      value={selectedTags}
-                      placeholder="Select Tags"
-                      styles={customStyles}
-                      className='w-full'
-                    />
-                    <label htmlFor="post-categories" className="text-sm font-medium">Categories</label>
-                    <Select
-                      isMulti
-                      inputId="post-categories"
-                      options={categoryOptions}
-                      onChange={setSelectedCategories}
-                      value={selectedCategories}
-                      placeholder="Select Categories"
-                      styles={customStyles}
-                      className='w-full'
-                    />
+                    {fixedTaxonomy !== 'tag' && <TaxonomyFilter label="Tags" resource={tags}
+                      selected={selectedTags} onChange={setSelectedTags} />}
+                    {fixedTaxonomy !== 'category' && <TaxonomyFilter label="Categories" resource={categories}
+                      selected={selectedCategories} onChange={setSelectedCategories} />}
                   </Suspense>
                 </div>
-                {optionLoading && <p role='status'>Loading filters…</p>}
-                {optionError && <div><p role='alert'>Could not load tags and categories.</p>
-                  <button type='button' className='underline' onClick={() => setOptionRevision(value => value + 1)}>Retry filter options</button></div>}
-                <button type="submit" className='w-full rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'>
+                <button type="submit" onMouseDown={event => event.preventDefault()} className='w-full rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'>
                   Apply Filters
                 </button>
               </div>
@@ -250,5 +231,36 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false }: { initialFil
     </>
   );
 };
+
+function TaxonomyFilter({ label, resource, selected, onChange }: {
+  label: string; resource: ReturnType<typeof useApiResource<Taxonomy[]>>; selected: readonly FilterOption[];
+  onChange: (options: readonly FilterOption[]) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const id = 'post-' + label.toLowerCase();
+  const options = rankTaxonomy(resource.data ?? [], query).map(item => ({ value: item._id, label: item.name }));
+  return (
+    <div>
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <Select isMulti inputId={id} options={options} value={selected} onChange={onChange}
+        onInputChange={setQuery} onMenuOpen={() => setMenuOpen(true)} onMenuClose={() => setMenuOpen(false)}
+        onKeyDown={event => { if (event.key === 'Escape' && menuOpen) event.stopPropagation(); }} filterOption={null} styles={customStyles}
+        placeholder={'Select ' + label.toLowerCase()} tabSelectsValue={false} maxMenuHeight={160}
+        hideSelectedOptions={false} isLoading={!resource.data && !resource.error}
+        noOptionsMessage={() => resource.error ? 'Options could not be loaded.' :
+          resource.data?.length ? 'No matching ' + label.toLowerCase() + '.' : 'No ' + label.toLowerCase() + ' available.'}
+        formatOptionLabel={(option, meta) => meta.context === 'value' ? option.label : (
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="inline-grid size-4 place-items-center rounded border">
+              {selected.some(item => item.value === option.value) ? '✓' : ''}
+            </span>
+            {option.label}
+          </span>
+        )} />
+      <RequestFeedback error={Boolean(resource.error) && 'Could not load ' + label.toLowerCase() + '.'} onRetry={resource.retry} />
+    </div>
+  );
+}
 
 export default Filter;

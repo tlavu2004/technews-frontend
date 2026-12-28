@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import Select from 'react-select';
+import { rankTaxonomy, taxonomyKey as key, taxonomyName } from '../form/taxonomy';
 
-type Tag = { name: string };
+type Tag = { name: string; publicPostCount?: number; isActive?: boolean };
 type Props = {
     options: Tag[];
     selected: Tag[];
@@ -11,8 +12,9 @@ type Props = {
     disabled: boolean;
 };
 
-const key = (name: string) => name.trim().normalize('NFC').toLowerCase();
-export const validTag = (name: string) => Array.from(key(name)).length >= 2;
+const tagLength = (name: string) => Array.from(taxonomyName(name)).length;
+export const tagLimit = 10;
+const validTag = (name: string) => tagLength(name) >= 2 && tagLength(name) <= 40;
 
 export default function PostTagPicker({ options, selected, input, onInput, onChange, disabled }: Props) {
     const [open, setOpen] = useState(false);
@@ -20,20 +22,19 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
     const [navigated, setNavigated] = useState(false);
     const query = key(input);
     const search = query || lastSearch;
-    const showMatches = Array.from(search).length >= 3;
+    const showMatches = Array.from(search).length >= 2;
     const names = new Set(selected.map(tag => key(tag.name)));
-    const canAdd = validTag(input) && !names.has(query);
+    const canAdd = validTag(input) && !names.has(query) && names.size < tagLimit;
     const exact = options.find(tag => key(tag.name) === query);
-    const rank = (tag: Tag) => key(tag.name) === search ? 0 : key(tag.name).startsWith(search) ? 1 : 2;
-    const matches = showMatches ? options
-        .filter(tag => !names.has(key(tag.name)) && key(tag.name).includes(search))
-        .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)) : [];
-    const checked = selected.filter(tag => key(tag.name).includes(search));
-    const suggestion = open && !navigated && !checked.length && query && input === input.trim() && key(matches[0]?.name ?? '').startsWith(query)
-        ? matches[0].name.slice(input.length) : '';
+    const matches = showMatches ? rankTaxonomy(options.filter(tag => !names.has(key(tag.name))), search) : [];
+    const checked = rankTaxonomy(selected, search);
+    const top = matches[0]?.name ?? '';
+    const prefix = top.slice(0, input.length);
+    const suggestion = open && !navigated && query && input === taxonomyName(input) && key(prefix) === query
+        ? top.slice(input.length) : '';
     const add = () => {
         if (!canAdd) return;
-        onChange([...selected, exact ?? { name: input.trim() }]);
+        onChange([...selected, exact ?? { name: taxonomyName(input) }]);
         setLastSearch('');
         onInput('');
     };
@@ -66,6 +67,7 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                         },
                     }) }}
                     filterOption={null}
+                    isOptionDisabled={tag => !names.has(key(tag.name)) && names.size >= tagLimit}
                     hideSelectedOptions={false}
                     closeMenuOnSelect={false}
                     blurInputOnSelect={false}
@@ -102,14 +104,17 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                         // Let react-select toggle the focused row even after a selection clears the input.
                         const choosing = open && showMatches && (checked.length || matches.length) && navigated;
                         if (choosing) return;
-                        if (!open || !query || checked.length || !matches.length) {
-                            event.preventDefault();
-                            add();
-                        }
+                        event.preventDefault();
+                        if (!query) return;
+                        if (suggestion && names.size < tagLimit && query !== key(top)) {
+                            onChange([...selected, matches[0]]);
+                            onInput('');
+                            setLastSearch(search);
+                        } else if (exact) add();
                     }}
                     placeholder="Find or add a tag"
-                    noOptionsMessage={() => 'No matches. Press Enter to add this tag.'}
-                    formatOptionLabel={(tag, meta) => meta.context === 'value' ? '#' + tag.name : (
+                    noOptionsMessage={() => 'No matches. Use Add Tag to create a new tag.'}
+                    formatOptionLabel={(tag, meta) => meta.context === 'value' ? '#' + tag.name + (tag.isActive === false ? ' (disabled)' : '') : (
                         <span className="flex items-center gap-2">
                             <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded border text-xs ${names.has(key(tag.name)) ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-400'}`}>
                                 {names.has(key(tag.name)) && '\u2713'}
@@ -137,7 +142,9 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                 </button>
             </div>
             <div className="mt-1 flex flex-wrap justify-between gap-2 text-sm text-gray-600 dark:text-gray-300">
-                <span>Minimum 2 characters. Suggestions start at 3.</span>
+                <span aria-live="polite">{names.size}/{tagLimit} tags. Use 2–40 characters per tag.
+                    {query && (names.has(query) ? ' Already selected.' : tagLength(input) > 40 ? ' This name is too long.' : '')}
+                </span>
                 {selected.length > 0 && <button type="button" disabled={disabled} className="underline" onClick={() => {
                     onChange([]);
                     onInput('');

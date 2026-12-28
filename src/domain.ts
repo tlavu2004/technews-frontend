@@ -74,7 +74,11 @@ export function decodeSession(value: JsonObject): Session {
 
 export function decodeTaxonomy(input: unknown) {
   const value = object(input);
-  return { _id: string(value._id), name: string(value.name), slug: optionalString(value.slug) };
+  return {
+    _id: string(value._id), name: string(value.name), slug: optionalString(value.slug),
+    isActive: value.isActive == null || boolean(value.isActive),
+    publicPostCount: typeof value.publicPostCount === 'number' ? value.publicPostCount : undefined,
+  };
 }
 export type Taxonomy = ReturnType<typeof decodeTaxonomy>;
 

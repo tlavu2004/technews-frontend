@@ -3,18 +3,19 @@ import { dataPayload, readApi } from '../api/response';
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '../api/client';
 
-export function useResource<T>(load: (signal: AbortSignal) => Promise<T>) {
+export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, enabled = true) {
     const [data, setData] = useState<T | null>(null);
     const [error, setError] = useState<unknown>(null);
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
+        if (!enabled) return;
         const controller = new AbortController();
         load(controller.signal)
             .then(result => { if (!controller.signal.aborted) setData(result); })
             .catch(failure => { if (!controller.signal.aborted) setError(failure); });
         return () => controller.abort();
-    }, [load, attempt]);
+    }, [load, attempt, enabled]);
 
     const retry = () => {
         setError(null);
@@ -25,7 +26,7 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>) {
     return { data, setData, error, retry };
 }
 
-export function useApiResource<T>(url: string, decode: Decoder<T>, session = false) {
+export function useApiResource<T>(url: string, decode: Decoder<T>, session = false, enabled = true) {
     const load = useCallback(async (signal: AbortSignal) => {
         const response = await apiFetch(url, { session, signal });
         if (!response.ok) {
@@ -36,7 +37,7 @@ export function useApiResource<T>(url: string, decode: Decoder<T>, session = fal
         return result.data;
     }, [url, session, decode]);
 
-    return useResource(load);
+    return useResource(load, enabled);
 }
 
 export class HttpError extends Error {
