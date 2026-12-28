@@ -174,7 +174,7 @@ const ContentCard = ({
           <div className='flex flex-col items-start w-full'>
             <div className='flex flex-wrap gap-2 py-2'>
               {tagsArray.slice(0, 3).map((tag) => (
-                <Tag key={tag._id} tagName={`#${tag.name}`} />
+                <Tag key={tag._id} to={!selectionMode && status === 'APPROVED' && !revisionId && !isHidden && tag.isActive ? '/tags/' + tag._id : undefined} tagName={`#${tag.name}`} />
               ))}
               {tagsArray.length > 3 && (
                 <Tag key="more-tags" tagName={`+${tagsArray.length - 3} more`} />

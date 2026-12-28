@@ -77,6 +77,8 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
         totalCommentsCount,
     } = post;
 
+    const category = populated(post.categoryId);
+    const publicTaxonomyLinks = post.status === 'APPROVED' && !post.isHidden && !post.revisionId;
     const author = populated(authorId);
     const viewer = getSessionUser();
     const isAuthor = Boolean(viewer && viewer._id === referenceId(authorId));
@@ -142,12 +144,14 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                 {canViewHistory && <ModerationHistory postId={id}
                     rejectionReason={post.status === 'REJECTED' ? post.rejectionReason : undefined} />}
                 <div className="flex flex-wrap gap-2">
+                    {category && <Tag tagName={category.name} PostStyle
+                        to={publicTaxonomyLinks && category.isActive ? '/categories/' + category._id : undefined} />}
                     {tagsId.flatMap(tag => populated(tag) ?? []).map((tag) => (
                         <Tag
                             key={tag._id}
                             tagName={`#${tag.name}`}
                             PostStyle={true}
-                            className="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded"
+                            to={publicTaxonomyLinks && tag.isActive ? '/tags/' + tag._id : undefined}
                         />
                     ))}
                 </div>

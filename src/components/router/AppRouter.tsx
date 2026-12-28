@@ -50,8 +50,8 @@ const AppRouter = () => {
                     <Route path="/public-post" element={<Body content={<div>Public Post Content</div>} />} />
                     <Route path="/explore" element={<Body content={<div>Explore Content</div>} />} />
                     <Route path="/discussion" element={<Body content={<div>Discussion Content</div>} />} />
-                    <Route path="/categories" element={<Body content={<CategoryPage />}/>} />
-                    <Route path="/tags" element={<Body content={<TagPage />}/>} />
+                    <Route path="/categories/:id?" element={<Body content={<CategoryPage />}/>} />
+                    <Route path="/tags/:id?" element={<Body content={<TagPage />}/>} />
                     <Route path="/bookmarks" element={<Body content={<ListContentCard isBookmarked={true} />} />} />
                     <Route path="/history" element={<Body content={<div>History Content</div>} />} />
                     <Route path="/docs" element={<Body content={<div>Docs Content</div>} />} />
