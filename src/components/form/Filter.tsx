@@ -1,7 +1,7 @@
 import type { Taxonomy } from '../../domain';
 import type { StylesConfig } from 'react-select';
 import type { FilterOption, PostFilters } from '../hook/useFetchPosts';
-import { decodeTaxonomyList, rankTaxonomy, taxonomyKey, taxonomyName } from './taxonomy';
+import { decodeTaxonomyList, minimumTagLength, rankTaxonomy, taxonomyKey, taxonomyName } from './taxonomy';
 import RequestFeedback from '../body/RequestFeedback';
 import { useApiResource } from '../hook/useResource';
 import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
@@ -194,14 +194,15 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
   const id = 'post-' + label.toLowerCase();
   const key = taxonomyKey(query);
   const searchKey = taxonomyKey(search);
-  const shortQuery = searchKey && Array.from(searchKey).length < 3;
+  const tags = label === 'Tags';
+  const minimumSearchLength = tags ? minimumTagLength : 3;
+  const shortQuery = searchKey && Array.from(searchKey).length < minimumSearchLength;
   const options = useMemo(() => {
     const candidates = resource.data ?? [];
     return rankTaxonomy(shortQuery ? candidates.filter(item => taxonomyKey(item.name) === searchKey) : candidates, search)
       .map(item => ({ value: item._id, label: item.name }));
   }, [resource.data, search, searchKey, shortQuery]);
   const selectedIds = new Set(selected.map(item => item.value));
-  const tags = label === 'Tags';
   const topMatch = options[0];
   const prefix = topMatch?.label.slice(0, query.length) ?? '';
   const suffix = menuOpen && !navigated && key && query === taxonomyName(query) && taxonomyKey(prefix) === key
@@ -256,7 +257,7 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
         hideSelectedOptions={false} isLoading={!resource.data && !resource.error}
         noOptionsMessage={() => resource.error ? 'Options could not be loaded.' : !resource.data?.length
           ? 'No ' + label.toLowerCase() + ' available.' : shortQuery
-          ? 'Type 3 characters to see partial matches.' : 'No matching ' + label.toLowerCase() + '.'}
+          ? 'Type ' + minimumSearchLength + ' characters to see partial matches.' : 'No matching ' + label.toLowerCase() + '.'}
         classNames={{
           control: state => 'min-h-11 rounded-lg border bg-white p-1.5 dark:bg-gray-800 ' +
             (state.isFocused ? 'border-blue-500 ring-1 ring-blue-500' : 'border-gray-300 dark:border-gray-600'),

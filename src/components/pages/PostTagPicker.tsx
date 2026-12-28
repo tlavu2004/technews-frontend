@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Select from 'react-select';
-import { rankTaxonomy, taxonomyKey as key, taxonomyName } from '../form/taxonomy';
+import { minimumTagLength, rankTaxonomy, taxonomyKey as key, taxonomyName } from '../form/taxonomy';
 
 type Tag = { name: string; publicPostCount?: number; isActive?: boolean };
 type Props = {
@@ -14,7 +14,7 @@ type Props = {
 
 const tagLength = (name: string) => Array.from(taxonomyName(name)).length;
 export const tagLimit = 10;
-const validTag = (name: string) => tagLength(name) >= 2 && tagLength(name) <= 40;
+const validTag = (name: string) => tagLength(name) >= minimumTagLength && tagLength(name) <= 40;
 
 export default function PostTagPicker({ options, selected, input, onInput, onChange, disabled }: Props) {
     const [open, setOpen] = useState(false);
@@ -22,13 +22,16 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
     const [navigated, setNavigated] = useState(false);
     const query = key(input);
     const search = query || lastSearch;
-    const showMatches = Array.from(search).length >= 2;
+    const showMatches = Array.from(search).length >= minimumTagLength;
     const names = new Set(selected.map(tag => key(tag.name)));
     const canAdd = validTag(input) && !names.has(query) && names.size < tagLimit;
     const exact = options.find(tag => key(tag.name) === query);
-    const matches = showMatches ? rankTaxonomy(options.filter(tag => !names.has(key(tag.name))), search) : [];
-    const checked = rankTaxonomy(selected, search);
-    const top = matches[0]?.name ?? '';
+    const suggestions = showMatches ? rankTaxonomy([
+        ...selected,
+        ...options.filter(tag => !names.has(key(tag.name))),
+    ], search) : [];
+    const topMatch = suggestions[0];
+    const top = topMatch?.name ?? '';
     const prefix = top.slice(0, input.length);
     const suggestion = open && !navigated && query && input === taxonomyName(input) && key(prefix) === query
         ? top.slice(input.length) : '';
@@ -50,7 +53,7 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                     inputValue={input}
                     getOptionLabel={tag => tag.name}
                     getOptionValue={tag => key(tag.name)}
-                    options={[...checked, ...matches]}
+                    options={suggestions}
                     styles={{ input: base => ({
                         ...base,
                         // react-select adds a trailing space to its hidden input sizer.
@@ -102,12 +105,12 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                         }
                         if (event.key !== 'Enter') return;
                         // Let react-select toggle the focused row even after a selection clears the input.
-                        const choosing = open && showMatches && (checked.length || matches.length) && navigated;
+                        const choosing = open && showMatches && suggestions.length && navigated;
                         if (choosing) return;
                         event.preventDefault();
                         if (!query) return;
-                        if (suggestion && names.size < tagLimit && query !== key(top)) {
-                            onChange([...selected, matches[0]]);
+                        if (suggestion && topMatch && !names.has(key(top)) && names.size < tagLimit) {
+                            onChange([...selected, topMatch]);
                             onInput('');
                             setLastSearch(search);
                         } else if (exact) add();

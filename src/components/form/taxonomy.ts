@@ -1,5 +1,6 @@
 import { arrayOf, decodeTaxonomy } from '../../domain';
 
+export const minimumTagLength = 2;
 export const decodeTaxonomyList = arrayOf(decodeTaxonomy);
 export const taxonomyName = (value: string) => value.normalize('NFC').trim().replace(/\s+/gu, ' ');
 export const taxonomyKey = (value: string) => taxonomyName(value).toLowerCase().normalize('NFC');
