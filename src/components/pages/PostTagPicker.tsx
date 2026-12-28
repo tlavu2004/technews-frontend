@@ -52,10 +52,16 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                     options={[...checked, ...matches]}
                     styles={{ input: base => ({
                         ...base,
+                        // react-select adds a trailing space to its hidden input sizer.
+                        ...(suggestion && { '&::after': { content: 'attr(data-value)' } }),
                         '&::before': {
                             content: JSON.stringify(suggestion),
                             gridArea: '1 / 3',
-                            opacity: 0.6,
+                            justifySelf: 'start',
+                            alignSelf: 'center',
+                            whiteSpace: 'pre',
+                            backgroundColor: '#1d4ed8',
+                            color: '#fff',
                             pointerEvents: 'none',
                         },
                     }) }}
