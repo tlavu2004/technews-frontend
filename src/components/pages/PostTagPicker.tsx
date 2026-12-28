@@ -17,6 +17,7 @@ export const validTag = (name: string) => Array.from(key(name)).length >= 2;
 export default function PostTagPicker({ options, selected, input, onInput, onChange, disabled }: Props) {
     const [open, setOpen] = useState(false);
     const [lastSearch, setLastSearch] = useState('');
+    const [navigated, setNavigated] = useState(false);
     const query = key(input);
     const search = query || lastSearch;
     const showMatches = Array.from(search).length >= 3;
@@ -27,6 +28,9 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
     const matches = showMatches ? options
         .filter(tag => !names.has(key(tag.name)) && key(tag.name).includes(search))
         .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)) : [];
+    const checked = selected.filter(tag => key(tag.name).includes(search));
+    const suggestion = open && !navigated && !checked.length && query && input === input.trim() && key(matches[0]?.name ?? '').startsWith(query)
+        ? matches[0].name.slice(input.length) : '';
     const add = () => {
         if (!canAdd) return;
         onChange([...selected, exact ?? { name: input.trim() }]);
@@ -45,7 +49,16 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                     inputValue={input}
                     getOptionLabel={tag => tag.name}
                     getOptionValue={tag => key(tag.name)}
-                    options={[...selected.filter(tag => key(tag.name).includes(search)), ...matches]}
+                    options={[...checked, ...matches]}
+                    styles={{ input: base => ({
+                        ...base,
+                        '&::before': {
+                            content: JSON.stringify(suggestion),
+                            gridArea: '1 / 3',
+                            opacity: 0.6,
+                            pointerEvents: 'none',
+                        },
+                    }) }}
                     filterOption={null}
                     hideSelectedOptions={false}
                     closeMenuOnSelect={false}
@@ -56,15 +69,17 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                     onMenuOpen={() => setOpen(true)}
                     onFocus={() => setOpen(true)}
                     menuPlacement="auto"
-                    onMenuClose={() => { setOpen(false); setLastSearch(''); }}
+                    onMenuClose={() => { setNavigated(false); setOpen(false); setLastSearch(''); }}
                     onInputChange={(text, action) => {
                         if (action.action === 'input-change') {
+                            setNavigated(false);
                             setLastSearch('');
                             setOpen(true);
                             onInput(text);
                         }
                     }}
                     onChange={(tags, action) => {
+                        setNavigated(false);
                         onChange([...tags]);
                         if (action.action === 'select-option' || action.action === 'deselect-option') {
                             setLastSearch(search);
@@ -74,7 +89,14 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                     onKeyDown={event => {
                         if (event.nativeEvent.isComposing) return;
                         if (event.key === ' ' && !query) event.preventDefault();
-                        if (event.key === 'Enter' && (!open || !showMatches || !query || !matches.length || names.has(query))) {
+                        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                            setNavigated(true);
+                        }
+                        if (event.key !== 'Enter') return;
+                        // Let react-select toggle the focused row even after a selection clears the input.
+                        const choosing = open && showMatches && (checked.length || matches.length) && navigated;
+                        if (choosing) return;
+                        if (!open || !query || checked.length || !matches.length) {
                             event.preventDefault();
                             add();
                         }
