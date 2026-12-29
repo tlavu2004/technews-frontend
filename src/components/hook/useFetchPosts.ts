@@ -23,9 +23,9 @@ const feedSnapshots: Partial<Record<"home" | "taxonomy", FeedSnapshot>> = {};
 
 const feedFilterStorageKey = 'technews.news-feed.filters';
 
-function readFeedFilters(defaults: PostFilters): PostFilters {
+function readFeedFilters(storageKey: string, defaults: PostFilters): PostFilters {
   try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(feedFilterStorageKey) ?? 'null');
+    const saved: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
     if (!saved || typeof saved !== 'object') return defaults;
     const value = saved as Partial<PostFilters>;
     const options = (items: unknown): items is FilterOption[] => Array.isArray(items) &&
@@ -37,7 +37,8 @@ function readFeedFilters(defaults: PostFilters): PostFilters {
       return {
         sortField: value.sortField, sortType: value.sortType, startDate: value.startDate,
         endDate: value.endDate, searchQuery: value.searchQuery,
-        selectedTags: value.selectedTags, selectedCategories: value.selectedCategories,
+        selectedTags: defaults.selectedTags.length ? defaults.selectedTags : value.selectedTags,
+        selectedCategories: defaults.selectedCategories.length ? defaults.selectedCategories : value.selectedCategories,
       };
     }
   } catch {
@@ -48,6 +49,10 @@ function readFeedFilters(defaults: PostFilters): PostFilters {
 
 const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false, hiddenOnly = false, feedKey?: string, pageSize = 9) => {
   const feedType = feedKey?.startsWith('taxonomy:') ? 'taxonomy' : 'home';
+  // Exclude the history entry key so a reload or a fresh visit restores this taxonomy.
+  const storageKey = feedKey && feedType === 'taxonomy'
+    ? 'technews.filters.' + feedKey.slice(0, feedKey.lastIndexOf(':'))
+    : feedFilterStorageKey;
   const [snapshot] = useState(() => {
     const entry = feedSnapshots[feedType];
     return entry?.key === feedKey ? entry : undefined;
@@ -61,7 +66,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
   const requestedCursor = useRef<string | null>(null);
   const loadingNext = useRef(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [filters, setFilters] = useState(() => snapshot?.filters ?? (feedKey === undefined || feedType === 'taxonomy' ? initialFilters : readFeedFilters(initialFilters)));
+  const [filters, setFilters] = useState(() => snapshot?.filters ?? (feedKey === undefined ? initialFilters : readFeedFilters(storageKey, initialFilters)));
   const [error, setError] = useState(false);
 
   const [revision, setRevision] = useState(0);
@@ -202,7 +207,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
     if (feedKey !== undefined) {
       delete feedSnapshots[feedType];
       try {
-        if (feedType === 'home') sessionStorage.setItem(feedFilterStorageKey, JSON.stringify(newFilters));
+        sessionStorage.setItem(storageKey, JSON.stringify(newFilters));
       } catch {
         // Keep the newly applied filters in memory if the tab cannot write storage.
       }
