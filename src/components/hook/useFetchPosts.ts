@@ -18,8 +18,8 @@ type FeedSnapshot = {
   pageSize: number; hasMore: boolean; nextCursor: string | null; scroll: number;
 };
 
-// Only retain the last feed entry in this tab. A reload starts a new feed.
-let lastFeed: FeedSnapshot | undefined;
+// Keep one recent entry per public list type. A reload fetches fresh posts.
+const feedSnapshots: Partial<Record<"home" | "taxonomy", FeedSnapshot>> = {};
 
 const feedFilterStorageKey = 'technews.news-feed.filters';
 
@@ -47,7 +47,11 @@ function readFeedFilters(defaults: PostFilters): PostFilters {
 }
 
 const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false, hiddenOnly = false, feedKey?: string, pageSize = 9) => {
-  const [snapshot] = useState(() => lastFeed?.key === feedKey ? lastFeed : undefined);
+  const feedType = feedKey?.startsWith('taxonomy:') ? 'taxonomy' : 'home';
+  const [snapshot] = useState(() => {
+    const entry = feedSnapshots[feedType];
+    return entry?.key === feedKey ? entry : undefined;
+  });
   const [restored] = useState(() => snapshot?.pageSize === pageSize ? snapshot : undefined);
   const [data, setData] = useState<Post[]>(restored?.data ?? []);
   const [loading, setLoading] = useState(!restored);
@@ -57,7 +61,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
   const requestedCursor = useRef<string | null>(null);
   const loadingNext = useRef(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [filters, setFilters] = useState(() => snapshot?.filters ?? (feedKey === undefined ? initialFilters : readFeedFilters(initialFilters)));
+  const [filters, setFilters] = useState(() => snapshot?.filters ?? (feedKey === undefined || feedType === 'taxonomy' ? initialFilters : readFeedFilters(initialFilters)));
   const [error, setError] = useState(false);
 
   const [revision, setRevision] = useState(0);
@@ -101,11 +105,11 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
   useLayoutEffect(() => {
     if (feedKey === undefined || loading || loadingMore || error) return;
     const snapshot = { key: feedKey, data, page, pageSize, filters, hasMore, nextCursor: nextCursor.current, scroll: window.scrollY };
-    lastFeed = snapshot;
+    feedSnapshots[feedType] = snapshot;
     const saveScroll = () => { snapshot.scroll = window.scrollY; };
     window.addEventListener('scroll', saveScroll, { passive: true });
     return () => window.removeEventListener('scroll', saveScroll);
-  }, [feedKey, data, page, pageSize, filters, hasMore, loading, loadingMore, error]);
+  }, [feedKey, feedType, data, page, pageSize, filters, hasMore, loading, loadingMore, error]);
 
   useEffect(() => {
     if (restored && revision === 0 && page === restored.page && filters === restored.filters) return;
@@ -196,9 +200,9 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
 
   const applyFilters = (newFilters: PostFilters) => {
     if (feedKey !== undefined) {
-      lastFeed = undefined;
+      delete feedSnapshots[feedType];
       try {
-        sessionStorage.setItem(feedFilterStorageKey, JSON.stringify(newFilters));
+        if (feedType === 'home') sessionStorage.setItem(feedFilterStorageKey, JSON.stringify(newFilters));
       } catch {
         // Keep the newly applied filters in memory if the tab cannot write storage.
       }
