@@ -229,7 +229,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 <div className="flex flex-wrap items-center justify-end gap-2">
                     <button type="button" aria-controls={previewing ? "post-preview" : undefined} aria-expanded={previewing} onClick={() => setPreviewing(!previewing)}
                         className="mr-auto inline-flex items-center gap-2 rounded-lg border border-blue-400 px-3 py-2 text-blue-700 hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-gray-800">
-                        <FontAwesomeIcon icon={previewing ? faArrowLeft : faEye} /> {previewing ? 'Back to draft' : 'Preview draft'}
+                        <FontAwesomeIcon icon={previewing ? faArrowLeft : faEye} /> {previewing ? 'Back' : 'Preview draft'}
                     </button>
                     <button type="button" className="rounded-lg border px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={() => { setPreviewing(false); draft.discard(); }}>Discard</button>
                     <button type="button" className="rounded-lg bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50" disabled={draft.loadingFile} onClick={restoreDraft}>Restore</button>
@@ -241,20 +241,20 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
 
     return (
         <div className='mx-auto w-full max-w-4xl p-4 sm:p-6'>
-            <div className={`flex flex-wrap items-center justify-between gap-3 ${previewing ? 'rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900' : ''}`}>
-                {previewing ? <h1 className="flex items-center gap-2 text-sm font-semibold text-blue-800 dark:text-blue-200">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                {previewing ? <h1 className="order-last ml-auto flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
                     <FontAwesomeIcon icon={faEye} /> Preview
-                </h1> : <h1 className="text-2xl font-bold">{postId ? 'Edit Post' : 'Create Post'}</h1>}
+                </h1> : <h1 className="mr-auto text-2xl font-bold">{postId ? 'Edit Post' : 'Create Post'}</h1>}
                 {postId && !previewing && <Link to={'/post/' + postId + '?revision=1'} state={state}
-                    className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
-                    <FontAwesomeIcon icon={faArrowLeft} /> Back to post
+                    className="order-first inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 font-medium text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">
+                    <FontAwesomeIcon icon={faArrowLeft} /> Back
                 </Link>}
                 <button type="button" aria-controls={previewing ? "post-preview" : undefined} aria-expanded={previewing}
                     disabled={saving || uploadCount > 0 || editorError}
                     onClick={() => setPreviewing(!previewing)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-blue-600 px-4 py-2 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-400 dark:text-blue-200 dark:hover:bg-gray-800">
+                    className={previewing ? "order-first inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700" : "inline-flex items-center gap-2 rounded-lg border border-blue-600 px-4 py-2 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-400 dark:text-blue-200 dark:hover:bg-gray-800"}>
                     <FontAwesomeIcon icon={previewing ? faArrowLeft : faEye} />
-                    {previewing ? 'Back to editor' : 'Preview post'}
+                    {previewing ? 'Back' : 'Preview post'}
                 </button>
             </div>
             {article}

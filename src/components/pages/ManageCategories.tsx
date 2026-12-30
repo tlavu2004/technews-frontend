@@ -66,7 +66,12 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
             setError('A tag must have 2–40 characters.');
             return;
         }
-        if (await mutate('POST', 'Added ' + clean + '.', { name: clean, slug: slug.trim() })) {
+        const cleanSlug = slug.trim();
+        if (resource.data?.some(item => item.slug?.toLowerCase() === cleanSlug.toLowerCase())) {
+            setError('This slug is already in use. Change the slug and try again.');
+            return;
+        }
+        if (await mutate('POST', 'Added ' + clean + '.', { name: clean, slug: cleanSlug })) {
             setName('');
             setSlug('');
             addDialog.current?.close();
@@ -77,7 +82,7 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
     const matches = rankTaxonomy(resource.data ?? [], query);
     const pagination = useTaxonomyPagination(matches);
     return (
-        <section className="rounded-lg border p-4 sm:p-6 dark:border-gray-600">
+        <section className="flex min-h-[calc(100dvh-9rem)] flex-col">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-2xl font-semibold">{plural}</h2>
                 <button type="button" ref={addButton} aria-haspopup="dialog" disabled={saving}
@@ -130,10 +135,10 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
                 empty={resource.data?.length === 0 && 'Nothing here yet.'} />
             {Boolean(resource.data?.length) && !matches.length && <p role="status">No matching {plural.toLowerCase()}.</p>}
             {!editing && <RequestFeedback error={error} />}
-            <ul className="divide-y dark:divide-gray-600">
-                {pagination.items.map(item => <li key={item._id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <ul className="mb-3 divide-y dark:divide-gray-700">
+                {pagination.items.map(item => <li key={item._id} className="grid gap-2 px-1 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                     <div className="min-w-0">
-                        <Link to={(kind === 'tag' ? '/tags/' : '/categories/') + item._id} state={{ taxonomyManagement: kind }} className="block truncate rounded px-2 py-1 font-medium no-underline hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-blue-950 dark:hover:text-blue-100" title={item.name}>{item.name}</Link>
+                        <Link to={(kind === 'tag' ? '/tags/' : '/categories/') + item._id} state={{ taxonomyManagement: kind }} className="block w-fit max-w-full truncate rounded px-2 py-1 font-medium no-underline hover:text-blue-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-blue-300" title={item.name}>{item.name}</Link>
                         <p className="text-sm">{item.isActive ? 'Active' : 'Disabled'}</p>
                     </div>
                     <div className="flex gap-2">
@@ -167,14 +172,16 @@ export default function ManageCategories() {
         : 'hover:bg-gray-100 dark:hover:bg-gray-700');
 
     return (
-        <div className="mx-auto grid w-full max-w-7xl gap-4 px-5 py-5 sm:px-8">
-            <h1 className="text-3xl font-bold">Manage Categories &amp; Tags</h1>
+        <div className="mx-auto grid w-full gap-4 px-4 py-4 sm:px-6">
+            <header className='flex flex-wrap items-center justify-between gap-3'>
+            <h1 className='text-2xl font-bold'>Manage Taxonomy</h1>
             <div role="group" aria-label="Taxonomy type" className="flex flex-wrap gap-1">
                 <button type="button" aria-pressed={kind === 'category'} className={button(kind === 'category')}
                     onClick={() => setKind('category')}>Categories</button>
                 <button type="button" aria-pressed={kind === 'tag'} className={button(kind === 'tag')}
                     onClick={() => setKind('tag')}>Tags</button>
             </div>
+            </header>
             <div hidden={kind !== 'category'}><TaxonomyManagement kind="category" url={API_ENDPOINTS.CATEGORIES} /></div>
             <div hidden={kind !== 'tag'}><TaxonomyManagement kind="tag" url={API_ENDPOINTS.TAGS} /></div>
         </div>

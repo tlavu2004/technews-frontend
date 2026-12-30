@@ -4,9 +4,9 @@ import { faAngleLeft, faAngleRight, faAnglesLeft, faAnglesRight } from '@fortawe
 
 const pageSizes = [6, 12, 24, 48];
 
-export function useTaxonomyPagination<T>(items: T[]) {
+export function useTaxonomyPagination<T>(items: T[], defaultPageSize = 12) {
     const [requested, setPage] = useState(1);
-    const [pageSize, resize] = useState(12);
+    const [pageSize, resize] = useState(defaultPageSize);
     const total = Math.max(1, Math.ceil(items.length / pageSize));
     const page = Math.min(requested, total);
     return {
@@ -29,7 +29,7 @@ export default function TaxonomyPagination({ page, total, setPage, pageSize, set
         setPage(next);
     }
     return (
-        <nav aria-label="Taxonomy pagination" className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-center gap-2 border-t bg-white py-3 dark:border-gray-700 dark:bg-gray-900">
+        <nav aria-label="Taxonomy pagination" className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-center gap-2 border-t bg-white py-2 dark:border-gray-700 dark:bg-gray-900">
             <label className="flex items-center gap-2 text-sm">Per page
                 <select value={pageSize} onChange={event => setPageSize(Number(event.target.value))}
                     className="h-10 rounded-lg border px-2 dark:border-gray-600 dark:bg-gray-800">

@@ -30,13 +30,13 @@ export default function TaxonomyPage({ kind }: { kind: 'tag' | 'category' }) {
     const { data, error, retry } = useApiResource(tags ? API_ENDPOINTS.TAGS : API_ENDPOINTS.CATEGORIES, decodeTaxonomyList);
     const item = data?.find(entry => entry._id === id);
     const matches = rankTaxonomy(data ?? [], search);
-    const pagination = useTaxonomyPagination(matches);
+    const pagination = useTaxonomyPagination(matches, 24);
 
     return (
-        <section className={id ? "mx-auto w-full max-w-7xl" : "mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-7xl flex-col px-5 pt-5 sm:px-8"}>
+        <section className={id ? "mx-auto w-full" : "mx-auto flex min-h-[calc(100dvh-4rem)] w-full flex-col px-4 pt-3 sm:px-6"}>
             <header className={id ? "flex items-center gap-3 px-4 pt-3 sm:px-6" : undefined}>
-            {id && <Link className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 font-medium shadow-sm hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700" to={state?.taxonomyManagement ? '/admin/manage-categories' : base} state={{ taxonomyManagement: kind }}><FontAwesomeIcon icon={faArrowLeft} /> {state?.taxonomyManagement ? 'Manage taxonomy' : 'All ' + label.toLowerCase()}</Link>}
-            <h1 className={id ? "min-w-0 break-words text-lg font-bold sm:text-2xl" : "mb-4 text-3xl font-bold"}>{item ? <><span className='mr-2 text-sm font-medium text-gray-600 dark:text-gray-300'>{tags ? 'Selected tag:' : 'Selected category:'}</span>{tags && '#'}{item.name}</> : id ? 'Browse posts' : label}</h1>
+            {id && <Link className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 font-medium shadow-sm hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700" to={state?.taxonomyManagement ? '/admin/manage-categories' : base} state={{ taxonomyManagement: kind }}><FontAwesomeIcon icon={faArrowLeft} /> {state?.taxonomyManagement ? 'Manage Taxonomy' : 'All ' + label.toLowerCase()}</Link>}
+            <h1 className={id ? "min-w-0 break-words text-lg font-bold sm:text-2xl" : "mb-3 text-2xl font-bold"}>{item ? <><span className='mr-2 text-sm font-medium text-gray-600 dark:text-gray-300'>{tags ? 'Selected tag:' : 'Selected category:'}</span>{tags && '#'}{item.name}</> : id ? 'Browse posts' : label}</h1>
             </header>
             <RequestFeedback error={Boolean(error) && 'Could not load ' + label.toLowerCase() + '.'} onRetry={retry}
                 loading={!data && 'Loading ' + label.toLowerCase() + '…'}
@@ -54,9 +54,9 @@ export default function TaxonomyPage({ kind }: { kind: 'tag' | 'category' }) {
                         <input id="taxonomy-search" placeholder={'Search ' + label.toLowerCase()} type="search" value={search} onChange={event => updateSearch(event.target.value)}
                             className="w-full min-w-0 rounded border px-3 py-2 placeholder:text-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:placeholder:text-gray-400" />
                 </div>
-                {matches.length ? <ul className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {matches.length ? <ul className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {pagination.items.map(entry => <li key={entry._id}>
-                        <Link to={base + '/' + entry._id} className="flex items-center justify-between gap-3 rounded-lg border border-gray-300 px-4 py-3 no-underline hover:border-blue-500 hover:bg-blue-50 hover:text-blue-800 dark:border-gray-600 dark:hover:border-blue-500 dark:hover:bg-blue-950 dark:hover:text-blue-100">
+                        <Link to={base + '/' + entry._id} className="flex items-center justify-between gap-3 rounded-lg border border-gray-300 px-3 py-2 no-underline hover:border-blue-500 hover:bg-blue-50 hover:text-blue-800 dark:border-gray-600 dark:hover:border-blue-500 dark:hover:bg-blue-950 dark:hover:text-blue-100">
                             <span className="min-w-0 truncate" title={entry.name}>{tags && '#'}{entry.name}</span>
                             {entry.publicPostCount !== undefined && <span className="shrink-0 text-sm">{entry.publicPostCount} {entry.publicPostCount === 1 ? 'post' : 'posts'}</span>}
                         </Link>

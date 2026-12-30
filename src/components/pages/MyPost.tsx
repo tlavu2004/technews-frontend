@@ -5,7 +5,7 @@ import { deletePostsById } from '../api/post';
 import React, { useState, useEffect } from 'react';
 import ListContentCard from '../body/listcontentcard';
 import StatusFilter from '../form/StatusFilter';
-import { showSuccessAlert, showDeniedAlert } from '../../utils/alert';
+import { confirmItemDeletion, showSuccessAlert, showDeniedAlert } from '../../utils/alert';
 
 const MyPost = () => {
   const [selectionMode, setSelectionMode] = useState(false);
@@ -36,9 +36,9 @@ const MyPost = () => {
   const deletePosts = async (postIds: string[], title?: string) => {
     if (deleting || postIds.length === 0) return;
     const message = title ? `Delete “${title}”?` : `Delete ${postIds.length} selected post(s)?`;
-    if (!window.confirm(message)) return;
     setDeleting(true);
     try {
+      if (!(await confirmItemDeletion(message)).isConfirmed) return;
       const result = await deletePostsById(postIds);
       if (result.success) {
         console.log('Posts deleted successfully');
