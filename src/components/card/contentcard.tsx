@@ -27,7 +27,6 @@ const ContentCard = ({
   selectionMode = false,
   onPostSelect,
   isSelected = false,
-  isEditable = false,
   Status: initialStatus,
   revisionId,
   isHidden = false,
@@ -39,7 +38,7 @@ const ContentCard = ({
 }: {
   ID: string; Title?: string; Tags?: Taxonomy[]; metadata: Post; Image?: string; lazyImage?: boolean;
   CommentsCount?: number; ReactionsCount?: number; UserProfileImage?: string; selectionMode?: boolean;
-  onPostSelect?: (id: string) => void; isSelected?: boolean; isEditable?: boolean; Status?: PostStatus;
+  onPostSelect?: (id: string) => void; isSelected?: boolean; Status?: PostStatus;
   showStatus?: boolean; reviewMode?: boolean;
   revisionId?: string; isHidden?: boolean; approvalEligibility?: PostState['approvalEligibility'];
   onDelete?: (id: string, title: string) => void; onStatusChange?: (post: PostState) => void;
@@ -59,13 +58,7 @@ const ContentCard = ({
   const reviewLock = useRef(false);
 
   const handleNavigate = () => {
-    if (!selectionMode) {
-      if (isEditable) {
-        navigate(`/edit/${ID}${query}`, { state: editState });
-      } else {
-        navigate(previewUrl, { state });
-      }
-    }
+    if (!selectionMode) navigate(previewUrl, { state });
   };
 
   const handleSelect = () => {
@@ -186,7 +179,7 @@ const ContentCard = ({
             {selectionMode ? (
               <p className='break-words text-xl font-bold'>{Title}</p>
             ) : (
-              <Link state={isEditable ? editState : state} to={isEditable ? `/edit/${ID}${query}` : previewUrl} title={Title} className='min-w-0 truncate text-xl font-bold hover:underline focus-visible:outline'>{Title}</Link>
+              <Link state={state} to={previewUrl} title={Title} className='min-w-0 truncate text-xl font-bold hover:underline focus-visible:outline'>{Title}</Link>
             )}
             {!selectionMode && (reviewMode || onDelete) && (
               <details className="relative shrink-0" onBlur={event => {
@@ -199,7 +192,7 @@ const ContentCard = ({
               }}>
                 <summary aria-label="Post actions" title="Post actions" className="grid size-9 cursor-pointer list-none place-items-center rounded-md border hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"><FontAwesomeIcon icon={faGear} /></summary>
                 <div className="absolute right-0 top-full z-20 mt-1 w-max max-w-[70vw] rounded-lg border bg-white p-1 text-sm shadow-lg dark:border-gray-600 dark:bg-gray-900">
-                  <Link state={state} className={actionClass} to={previewUrl}><FontAwesomeIcon icon={faEye} />{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : 'View post'}</Link>
+                  <Link state={state} className={actionClass} to={previewUrl}><FontAwesomeIcon icon={faEye} />{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : status === 'APPROVED' && !isHidden ? 'View published post' : 'View post'}</Link>
                   {revisionId && <Link state={state} className={actionClass} to={`/post/${ID}`}><FontAwesomeIcon icon={faGlobe} />{isHidden ? 'View hidden post' : 'View published post'}</Link>}
                   <Link state={editState} className={actionClass} to={`/edit/${ID}${query}`}><FontAwesomeIcon icon={faPen} />Edit post</Link>
                   {onDelete && <button type="button" className={actionClass + ' w-full text-red-700 dark:text-red-300'} onClick={() => onDelete(ID, Title)}><FontAwesomeIcon icon={faTrash} />Delete post</button>}

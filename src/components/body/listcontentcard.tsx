@@ -61,7 +61,6 @@ const ListContentCard = ({ fixedTaxonomy, initialFilters, onFiltersChange, width
             onPostSelect={onPostSelect}
             onDelete={onDelete}
             isSelected={selectedPosts.includes(da._id)}
-            isEditable={isEditable}
             Status={da.status} // Pass the status of the post
             revisionId={da.revisionId}
             isHidden={da.isHidden}
