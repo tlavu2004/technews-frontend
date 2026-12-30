@@ -1,11 +1,10 @@
 import type { User, PostStatus } from '../../domain';
-import { errorMessage, readMessage } from '../api/response';
+import { errorMessage } from '../api/response';
 import { getSessionUser } from '../api/session';
-import { apiFetch } from '../api/client';
+import { deletePostsById } from '../api/post';
 import React, { useState, useEffect } from 'react';
 import ListContentCard from '../body/listcontentcard';
 import StatusFilter from '../form/StatusFilter';
-import { API_ENDPOINTS } from '../../config';
 import { showSuccessAlert, showDeniedAlert } from '../../utils/alert';
 
 const MyPost = () => {
@@ -40,16 +39,7 @@ const MyPost = () => {
     if (!window.confirm(message)) return;
     setDeleting(true);
     try {
-      const response = await apiFetch(`${API_ENDPOINTS.POSTS}`, {
-        method: 'DELETE',
-        session: true,
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ postIds })
-      });
-
-      const result = await readMessage(response);
+      const result = await deletePostsById(postIds);
       if (result.success) {
         console.log('Posts deleted successfully');
         showSuccessAlert('Success', 'Posts deleted successfully');

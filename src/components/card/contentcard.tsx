@@ -40,8 +40,8 @@ const ContentCard = ({
   onDelete?: (id: string, title: string) => void; onStatusChange?: (post: PostState) => void;
 }) => {
   const navigate = useNavigate();
-  const { key } = useLocation();
-  const state = reviewMode ? { reviewKey: key } : undefined;
+  const { key, pathname, search } = useLocation();
+  const state = { articleSource: pathname + search, ...(reviewMode && { reviewKey: key }) };
   const status = initialStatus;
   const { reviewVersion } = metadata;
   const query = reviewMode && status === 'PENDING' && reviewVersion ? '?review=' + reviewVersion : '';

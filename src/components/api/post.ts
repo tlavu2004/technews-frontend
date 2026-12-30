@@ -1,7 +1,17 @@
 import { decodePostState, type PostStatus } from '../../domain';
-import { dataPayload, errorMessage, readApi } from './response';
+import { dataPayload, errorMessage, readApi, readMessage } from './response';
 import { apiFetch } from './client';
 import { API_ENDPOINTS } from '../../config';
+
+export async function deletePostsById(postIds: string[]) {
+  const response = await apiFetch(API_ENDPOINTS.POSTS, {
+    method: 'DELETE',
+    session: true,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ postIds }),
+  });
+  return readMessage(response);
+}
 
 export async function resubmitPost(postId: string, revisionId?: string) {
   const response = await apiFetch(`${API_ENDPOINTS.POSTS}/${encodeURIComponent(postId)}/resubmit`, {

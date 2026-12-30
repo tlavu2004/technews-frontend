@@ -4,7 +4,9 @@ import RequestFeedback from '../body/RequestFeedback';
 import ModerationHistory from '../body/ModerationHistory';
 import PostReviewActions from '../body/PostReviewActions';
 import { getSessionUser } from '../api/session';
-import { setEmergencyVisibility } from '../api/post';
+import { deletePostsById, setEmergencyVisibility } from '../api/post';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { askForVisibilityReason } from '../../utils/alert';
 import { useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
@@ -37,6 +39,9 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
     const [restoring, setRestoring] = useState(false);
     const [restoreError, setRestoreError] = useState('');
     const restoreLock = useRef(false);
+    const deleteLock = useRef(false);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
     const { data: post, error, retry } = useApiResource(
         `${API_ENDPOINTS.POSTS}/${id}${preview ? '/working-copy' : ''}`, decodePost, true,
     );
@@ -86,6 +91,28 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
     const canRestore = viewer?.role === 'ADMIN' || viewer?.role === 'MANAGER';
     const canViewHistory = isAuthor || canRestore;
 
+    const source = typeof state?.articleSource === 'string' && /^\/(?![/\\])/.test(state.articleSource)
+        ? state.articleSource : undefined;
+    const backTo = source ?? (isAuthor ? '/my-post' : '/');
+    const backLabel = backTo === '/' ? 'Back to feed' : backTo === '/my-post' ? 'Back to my posts' : 'Back to posts';
+
+    async function deletePost() {
+        if (!isAuthor || deleteLock.current || !window.confirm('Delete “' + title + '”?')) return;
+        deleteLock.current = true;
+        setDeleting(true);
+        setDeleteError('');
+        try {
+            const result = await deletePostsById([id]);
+            if (result.success) navigate('/my-post', { replace: true });
+            else setDeleteError(result.message || 'Could not delete the post.');
+        } catch {
+            setDeleteError('Could not delete the post. Try again.');
+        } finally {
+            deleteLock.current = false;
+            setDeleting(false);
+        }
+    }
+
     const restore = async () => {
         if (restoreLock.current) return;
         restoreLock.current = true;
@@ -107,6 +134,20 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
     return (
         <div className="mx-auto w-full max-w-4xl text-black dark:text-white">
             <article className="flex min-w-0 flex-col gap-4 px-4 py-5 sm:px-8">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link to={backTo} state={state?.reviewKey ? { reviewKey: state.reviewKey } : undefined}
+                        className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
+                        <FontAwesomeIcon icon={faArrowLeft} /> {backLabel}
+                    </Link>
+                    {isAuthor && !preview && <div className="flex flex-wrap gap-2">
+                        <Link to={'/edit/' + id} className="rounded-lg border px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800">Edit post</Link>
+                        <button type="button" disabled={deleting} onClick={deletePost}
+                            className="rounded-lg border border-red-300 px-3 py-2 text-red-700 hover:bg-red-50 disabled:opacity-60 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950">
+                            {deleting ? 'Deleting…' : 'Delete post'}
+                        </button>
+                    </div>}
+                </div>
+                <RequestFeedback error={deleteError} />
                 {post.isHidden && <div className="rounded border p-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <p role="status" className="font-semibold">This post is hidden from the public.</p>
