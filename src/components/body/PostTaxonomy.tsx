@@ -14,7 +14,7 @@ export default function PostTaxonomy({ category, tags }: { category?: Item; tags
         <dl className="flex flex-col gap-3 border-b border-gray-200 pb-4 text-sm dark:border-gray-700">
             {category && <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <dt className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                    <FontAwesomeIcon icon={faFolderOpen} aria-hidden="true" /> Category
+                    <FontAwesomeIcon icon={faFolderOpen} aria-hidden="true" /> Category:
                 </dt>
                 <dd className={categoryStyle}>{category.to
                     ? <Link to={category.to} className="hover:underline focus-visible:underline">{category.name}</Link>
@@ -22,7 +22,7 @@ export default function PostTaxonomy({ category, tags }: { category?: Item; tags
             </div>}
             {tags.length > 0 && <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <dt className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                    <FontAwesomeIcon icon={faTags} aria-hidden="true" /> Tags
+                    <FontAwesomeIcon icon={faTags} aria-hidden="true" /> Tags:
                 </dt>
                 {tags.map(tag => <dd key={tag.id ?? tag.name} className={tagStyle}>{tag.to
                     ? <Link to={tag.to} className="hover:underline focus-visible:underline">#{tag.name}</Link>

@@ -67,18 +67,13 @@ export default function PostReviewActions({ post, editing = false, dirty = false
         <section aria-label="Review post" aria-busy={busy}
             className="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={`rounded-lg px-3 py-1 text-sm font-semibold ${outdated
+                {description && <p role="status" className="text-sm text-gray-700 dark:text-gray-300">{description}</p>}
+                <span className={`ml-auto rounded-lg px-3 py-1 text-sm font-semibold ${outdated
                     ? 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200'
                     : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'}`}>
                     {label}
                 </span>
-                <Link className="inline-flex items-center gap-2 rounded-lg border border-gray-400 px-3 py-1 text-sm font-medium transition-colors hover:bg-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:hover:bg-gray-800"
-                    state={state} onClick={confirmLeave}
-                    to={editing ? `/post/${post._id}?review=${post.reviewVersion}` : '/admin/review-posts'}>
-                    <span aria-hidden="true">← </span>{editing ? 'Back to preview' : 'Back to Review Posts'}
-                </Link>
             </div>
-            {description && <p role="status" className="mt-3 text-sm text-gray-700 dark:text-gray-300">{description}</p>}
             <div className="mt-4 flex flex-wrap items-center gap-3">
                 {outdated ? <Link state={state} onClick={confirmLeave}
                     to={`/post/${post._id}?revision=1`} className="font-medium underline">Reload latest copy</Link>

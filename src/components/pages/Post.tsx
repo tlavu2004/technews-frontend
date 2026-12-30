@@ -90,10 +90,16 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
     const stale = expected !== null && expected !== post.reviewVersion;
     const canRestore = viewer?.role === 'ADMIN' || viewer?.role === 'MANAGER';
     const canViewHistory = isAuthor || canRestore;
+    const reviewPreview = preview && canRestore;
+    const history = canViewHistory && <ModerationHistory postId={id}
+                    rejectionReason={post.status === 'REJECTED' ? post.rejectionReason : undefined} />;
+    const thumbnailBlock = (<div className="relative rounded-xl overflow-hidden">
+                    <PostImage src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
+                </div>);
 
     const source = typeof state?.articleSource === 'string' && /^\/(?![/\\])/.test(state.articleSource)
         ? state.articleSource : undefined;
-    const backTo = source ?? (isAuthor ? '/my-post' : '/');
+    const backTo = source ?? (reviewPreview ? '/admin/review-posts' : isAuthor ? '/my-post' : '/');
 
     async function deletePost() {
         if (!isAuthor || deleteLock.current) return;
@@ -132,13 +138,20 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
         }
     };
     return (
-        <div className="mx-auto w-full max-w-4xl text-black dark:text-white">
+        <div className="mx-auto w-full max-w-7xl text-black dark:text-white">
             <article className="flex min-w-0 flex-col gap-4 px-4 py-5 sm:px-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link to={backTo} state={state?.reviewKey ? { reviewKey: state.reviewKey } : undefined}
                         className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
                         <FontAwesomeIcon icon={faArrowLeft} /> Back
                     </Link>
+                    {preview && <div className="ml-auto flex flex-wrap items-center justify-end gap-2 text-sm">
+                        <span role="status" className="rounded-md bg-blue-50 px-3 py-2 font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                            {post.revisionId ? 'Revision preview' : post.status === 'APPROVED' ? 'Published post' : 'Submission preview'}
+                        </span>
+                        {post.revisionId && <Link className="rounded-lg border px-3 py-2 font-medium hover:bg-gray-100 dark:hover:bg-gray-800"
+                            state={state} to={`/post/${id}`}>{post.isHidden ? 'View hidden post' : 'View published post'}</Link>}
+                    </div>}
                     {isAuthor && !preview && <div className="flex flex-wrap gap-2">
                         <Link to={'/edit/' + id} state={{ ...state, editFromApp: true }} className="rounded-lg border px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800">Edit post</Link>
                         <button type="button" disabled={deleting} onClick={deletePost}
@@ -158,19 +171,17 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     </div>
                     {restoreError && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{restoreError}</p>}
                 </div>}
-                {preview && <p role="status">
-                    {post.revisionId ? 'Revision preview.' : post.status === 'APPROVED' ? 'Published post.' : 'Submission preview.'}
-                    {post.revisionId && <Link className="ml-2 underline" to={`/post/${id}`}>{post.isHidden ? 'View hidden post' : 'View published post'}</Link>}
-                </p>}
-                <div className="relative rounded-xl overflow-hidden">
-                    <PostImage src={thumbnail} alt="Post Thumbnail" className="h-44 w-full object-cover sm:h-72" />
-                </div>
+                {reviewPreview && post.status === 'PENDING' && !stale &&
+                    <PostReviewActions post={post} onReviewed={() => navigate('/admin/review-posts', { state })} />}
+                {history}
+
                 <UserCard
                     Image={author?.profile.avatar}
                     Name={author?.profile.name}
                     Username={author?.username}
                     userId={referenceId(authorId)}
                 />
+                {thumbnailBlock}
                 <div className="text-gray-600 dark:text-gray-400">
                     <DatePost showAuthor={false} post={post} />
                 </div>
@@ -187,13 +198,11 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                 })} />
                 {post.status !== 'APPROVED' && !(canRestore && post.status === 'PENDING') && <p role="status">{post.status}</p>}
                 {stale && <p role="alert" className="rounded-xl border border-red-400 p-4 text-red-700 dark:text-red-300">Outdated version. <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Reload latest copy</Link></p>}
-                {canRestore && post.status === 'PENDING' && !stale && (preview
-                    ? <PostReviewActions post={post} onReviewed={() => navigate('/admin/review-posts', { state })} />
-                    : <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Open review preview</Link>)}
+                {canRestore && post.status === 'PENDING' && !stale && !preview &&
+                    <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Open review preview</Link>}
                 {post.status === 'REJECTED' && isAuthor &&
                     <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`} state={{ ...state, editFromApp: true }}>Edit and resubmit</Link>}
-                {canViewHistory && <ModerationHistory postId={id}
-                    rejectionReason={post.status === 'REJECTED' ? post.rejectionReason : undefined} />}
+
                 <div
                     className="main-container ck-content article-content mt-4 min-w-0 w-full overflow-x-auto"
                     onErrorCapture={event => {

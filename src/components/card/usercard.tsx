@@ -47,7 +47,7 @@ const UserCard = ({ Image, Name, Username, userId }: { Image?: string; Name?: st
 
     return (
         <div
-            className='flex flex-row p-[8px] justify-between items-center gap-3 text-[16px] text-gray-500 dark:text-white border-[1px] border-gray-200 rounded-[16px] w-full md:w-auto'
+            className='flex flex-row p-[8px] justify-between items-center gap-3 text-[16px] text-gray-500 dark:text-white rounded-lg border border-gray-300 dark:border-gray-700 w-full md:w-auto'
         >
             <button type='button' className='flex flex-row justify-center items-center gap-[10px]'
                 onClick={handleNavigate}>
