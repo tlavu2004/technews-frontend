@@ -67,6 +67,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const tagsResource = useApiResource(API_ENDPOINTS.TAGS, decodeItems);
     const tagOptions = tagsResource.data ?? [];
     const [newTag, setNewTag] = useState('');
+    const [tagHelpOpen, setTagHelpOpen] = useState(false);
     const categoriesResource = useApiResource(API_ENDPOINTS.CATEGORIES, decodeItems);
     const categories = categoriesResource.data ?? [];
     const [selectedCategory, setSelectedCategory] = useState(referenceId(initialData?.categoryId) || '');
@@ -353,7 +354,23 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         </p>}
                     </section>
                     <div className='relative flex flex-col mt-4'>
-                        <label htmlFor='newTag' className={fieldLabel}>Tags</label>
+                        <div className="mb-2 flex items-center gap-2">
+                            <label htmlFor="newTag" className="font-bold text-gray-700 dark:text-gray-300">Tags</label>
+                            <div className="group relative" onKeyDown={event => {
+                                if (event.key === 'Escape') setTagHelpOpen(false);
+                            }}>
+                                <button type="button" aria-label="Tag picker help" aria-expanded={tagHelpOpen}
+                                    aria-controls="tag-picker-help" aria-describedby="tag-picker-help"
+                                    className="grid size-7 place-items-center rounded-full border border-gray-400 text-sm focus-visible:outline focus-visible:outline-2"
+                                    onClick={() => setTagHelpOpen(value => !value)} onBlur={() => setTagHelpOpen(false)}>?</button>
+                                <p id="tag-picker-help" className={('absolute left-0 top-full z-30 w-[min(17rem,calc(100vw-5rem))] rounded-lg border border-gray-300 bg-white p-3 text-sm leading-relaxed shadow-lg dark:border-gray-600 dark:bg-gray-800 ') +
+                                    (tagHelpOpen ? 'block' : 'hidden group-hover:block')}>
+                                    <strong className="block font-semibold">↑ / ↓ and Enter</strong>
+                                    Select a suggestion. Enter can reuse a unique match even without accents.
+                                    <span className="mt-2 block">Use <strong>Add Tag</strong> to create a separate name.</span>
+                                </p>
+                            </div>
+                        </div>
                         <PostTagPicker options={tagOptions} selected={tags} input={newTag}
                             onInput={setNewTag} onChange={setTags} disabled={saving} />
                     </div>
