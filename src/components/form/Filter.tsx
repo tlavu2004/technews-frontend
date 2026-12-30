@@ -6,7 +6,7 @@ import RequestFeedback from '../body/RequestFeedback';
 import { useApiResource } from '../hook/useResource';
 import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFilter, faChevronDown, faChevronUp, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faMagnifyingGlass, faFilter, faChevronDown, faChevronUp, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { API_ENDPOINTS } from '../../config';
 
 const Select = lazy(async () => {
@@ -101,7 +101,7 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
           <label htmlFor='post-search' className='sr-only'>Search posts</label>
           <input id='post-search' type='search' value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
             placeholder='Search posts' className='min-w-0 flex-1 rounded border px-3 py-2 dark:border-gray-600 dark:bg-gray-800' />
-          <button type='submit' className='rounded bg-blue-700 px-3 py-2 font-medium text-white'>Search</button>
+          <button type='submit' className='rounded bg-blue-700 px-3 py-2 font-medium text-white'><FontAwesomeIcon icon={faMagnifyingGlass} className="mr-2" />Search</button>
           <button
             type="button"
             ref={trigger}

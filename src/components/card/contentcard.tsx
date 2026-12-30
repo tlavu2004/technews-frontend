@@ -1,3 +1,6 @@
+import { populated } from '../../domain';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faFolderOpen, faEye, faPen, faTrash } from '@fortawesome/free-solid-svg-icons';
 import type { Post, PostState, PostStatus, Taxonomy } from '../../domain';
 import AvatarImage from './AvatarImage';
 import React, { useRef, useState } from 'react';
@@ -42,6 +45,9 @@ const ContentCard = ({
   const navigate = useNavigate();
   const { key, pathname, search } = useLocation();
   const state = { articleSource: pathname + search, ...(reviewMode && { reviewKey: key }) };
+  const editState = { ...state, editFromApp: true };
+  const category = populated(metadata.categoryId);
+  const actionClass = 'inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-2 py-1 no-underline hover:bg-gray-100 focus-visible:outline dark:border-gray-600 dark:hover:bg-gray-700';
   const status = initialStatus;
   const { reviewVersion } = metadata;
   const query = reviewMode && status === 'PENDING' && reviewVersion ? '?review=' + reviewVersion : '';
@@ -53,7 +59,7 @@ const ContentCard = ({
   const handleNavigate = () => {
     if (!selectionMode) {
       if (isEditable) {
-        navigate(`/edit/${ID}${query}`);
+        navigate(`/edit/${ID}${query}`, { state: editState });
       } else {
         navigate(previewUrl, { state });
       }
@@ -145,14 +151,14 @@ const ContentCard = ({
             {selectionMode ? (
               <p className='break-words text-xl font-bold'>{Title}</p>
             ) : (
-              <Link state={state} to={isEditable ? `/edit/${ID}${query}` : previewUrl} className='break-words text-xl font-bold hover:underline focus-visible:underline focus-visible:outline'>{Title}</Link>
+              <Link state={isEditable ? editState : state} to={isEditable ? `/edit/${ID}${query}` : previewUrl} className='break-words text-xl font-bold hover:underline focus-visible:underline focus-visible:outline'>{Title}</Link>
             )}
             {!selectionMode && (reviewMode || onDelete) && (
               <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm'>
-                <Link state={state} className='underline' to={previewUrl}>{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : 'View post'}</Link>
+                <Link state={state} className={actionClass} to={previewUrl}><FontAwesomeIcon icon={faEye} />{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : 'View post'}</Link>
                 {revisionId && <Link state={state} className='underline' to={`/post/${ID}`}>{isHidden ? 'View hidden post' : 'View published post'}</Link>}
-                <Link state={state} className='underline' to={`/edit/${ID}${query}`}>Edit post</Link>
-                {onDelete && <button type='button' className='text-red-700 underline dark:text-red-300' onClick={() => onDelete(ID, Title)}>Delete post</button>}
+                <Link state={editState} className={actionClass} to={`/edit/${ID}${query}`}><FontAwesomeIcon icon={faPen} />Edit post</Link>
+                {onDelete && <button type='button' className={actionClass + ' text-red-700 dark:text-red-300'} onClick={() => onDelete(ID, Title)}><FontAwesomeIcon icon={faTrash} />Delete post</button>}
                 {canReview && !revisionId && status !== 'PENDING' && (
                   <button type='button' className='underline' disabled={savingStatus} onClick={returnToReview}>Return to review</button>
                 )}
@@ -173,6 +179,9 @@ const ContentCard = ({
           </div>
           <div className='flex flex-col items-start w-full'>
             <div className='flex flex-wrap gap-2 py-2'>
+              {category && <span title={category.name} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                <FontAwesomeIcon icon={faFolderOpen} /><span className="truncate">{category.name}</span>
+              </span>}
               {tagsArray.slice(0, 3).map((tag) => (
                 <Tag key={tag._id} to={!selectionMode && status === 'APPROVED' && !revisionId && !isHidden && tag.isActive ? '/tags/' + tag._id : undefined} tagName={`#${tag.name}`} />
               ))}

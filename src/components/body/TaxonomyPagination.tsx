@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleLeft, faAngleRight, faAnglesLeft, faAnglesRight } from '@fortawesome/free-solid-svg-icons';
 
-const pageSizes = [6, 12, 24, 48];
+const pageSizes = [6, 10, 12, 24, 48];
 
 export function useTaxonomyPagination<T>(items: T[], defaultPageSize = 12) {
     const [requested, setPage] = useState(1);

@@ -82,7 +82,7 @@ export default function PostReviewActions({ post, editing = false, dirty = false
             <div className="mt-4 flex flex-wrap items-center gap-3">
                 {outdated ? <Link state={state} onClick={confirmLeave}
                     to={`/post/${post._id}?revision=1`} className="font-medium underline">Reload latest copy</Link>
-                    : !editing && current && !busy && <Link state={state} to={`/edit/${post._id}?review=${post.reviewVersion}`}
+                    : !editing && current && !busy && <Link state={{ ...state, editFromApp: true }} to={`/edit/${post._id}?review=${post.reviewVersion}`}
                         className={`${button} border border-gray-400 hover:bg-gray-200 dark:hover:bg-gray-800`}>
                         <FontAwesomeIcon icon={faPen} /> Edit post
                     </Link>}

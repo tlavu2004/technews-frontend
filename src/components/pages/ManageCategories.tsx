@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { API_ENDPOINTS } from '../../config';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlus, faTrash, faToggleOn, faToggleOff } from '@fortawesome/free-solid-svg-icons';
 import { decodeTaxonomy } from '../../domain';
 import { Link, useLocation } from 'react-router-dom';
 import { confirmItemDeletion, showDeniedAlert, showSuccessAlert } from '../../utils/alert';
@@ -80,7 +82,7 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
     }
 
     const matches = rankTaxonomy(resource.data ?? [], query);
-    const pagination = useTaxonomyPagination(matches);
+    const pagination = useTaxonomyPagination(matches, 10);
     return (
         <section className="flex min-h-[calc(100dvh-9rem)] flex-col">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -90,7 +92,7 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
                         setError('');
                         setEditing(true);
                         addDialog.current?.showModal();
-                    }}>Add {kind}</button>
+                    }}><FontAwesomeIcon icon={faPlus} className="mr-2" />Add {kind}</button>
             </div>
             <dialog ref={addDialog} aria-label={'Add ' + kind}
                 className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-300 bg-white p-5 text-gray-900 shadow-xl backdrop:bg-black/60 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
@@ -137,9 +139,9 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
             {!editing && <RequestFeedback error={error} />}
             <ul className="mb-3 divide-y dark:divide-gray-700">
                 {pagination.items.map(item => <li key={item._id} className="grid gap-2 px-1 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-2">
                         <Link to={(kind === 'tag' ? '/tags/' : '/categories/') + item._id} state={{ taxonomyManagement: kind }} className="block w-fit max-w-full truncate rounded px-2 py-1 font-medium no-underline hover:text-blue-700 focus-visible:outline focus-visible:outline-2 dark:hover:text-blue-300" title={item.name}>{item.name}</Link>
-                        <p className="text-sm">{item.isActive ? 'Active' : 'Disabled'}</p>
+                        <p className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs dark:bg-gray-800">{item.isActive ? 'Active' : 'Disabled'}</p>
                     </div>
                     <div className="flex gap-2">
                         <button type="button" disabled={saving} aria-label={(item.isActive ? 'Disable ' : 'Enable ') + item.name}
@@ -147,7 +149,7 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
                                 ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100'
                                 : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100')}
                             onClick={() => void mutate('PUT', item.name, { isActive: !item.isActive }, item._id)}>
-                            {item.isActive ? 'Disable' : 'Enable'}
+                            <FontAwesomeIcon icon={item.isActive ? faToggleOff : faToggleOn} className='mr-1.5' />{item.isActive ? 'Disable' : 'Enable'}
                         </button>
                         <button type="button" disabled={saving} aria-label={'Delete ' + item.name}
                             className="rounded-lg bg-red-100 px-3 py-2 text-sm font-medium text-red-900 hover:bg-red-200 disabled:opacity-50 dark:bg-red-950 dark:text-red-100"
@@ -155,7 +157,7 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
                                 if ((await confirmItemDeletion(item.name)).isConfirmed) {
                                     await mutate('DELETE', item.name, undefined, item._id);
                                 }
-                            }}>Delete</button>
+                            }}><FontAwesomeIcon icon={faTrash} className="mr-1.5" />Delete</button>
                     </div>
                 </li>)}
             </ul>

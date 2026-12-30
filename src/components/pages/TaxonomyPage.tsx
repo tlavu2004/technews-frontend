@@ -35,7 +35,7 @@ export default function TaxonomyPage({ kind }: { kind: 'tag' | 'category' }) {
     return (
         <section className={id ? "mx-auto w-full" : "mx-auto flex min-h-[calc(100dvh-4rem)] w-full flex-col px-4 pt-3 sm:px-6"}>
             <header className={id ? "flex items-center gap-3 px-4 pt-3 sm:px-6" : undefined}>
-            {id && <Link className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 font-medium shadow-sm hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700" to={state?.taxonomyManagement ? '/admin/manage-categories' : base} state={{ taxonomyManagement: kind }}><FontAwesomeIcon icon={faArrowLeft} /> {state?.taxonomyManagement ? 'Manage Taxonomy' : 'All ' + label.toLowerCase()}</Link>}
+            {id && <Link className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 font-medium shadow-sm hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700" to={state?.taxonomyManagement ? '/admin/manage-categories' : base} state={{ taxonomyManagement: kind }}><FontAwesomeIcon icon={faArrowLeft} /> Back</Link>}
             <h1 className={id ? "min-w-0 break-words text-lg font-bold sm:text-2xl" : "mb-3 text-2xl font-bold"}>{item ? <><span className='mr-2 text-sm font-medium text-gray-600 dark:text-gray-300'>{tags ? 'Selected tag:' : 'Selected category:'}</span>{tags && '#'}{item.name}</> : id ? 'Browse posts' : label}</h1>
             </header>
             <RequestFeedback error={Boolean(error) && 'Could not load ' + label.toLowerCase() + '.'} onRetry={retry}

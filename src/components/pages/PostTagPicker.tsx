@@ -1,3 +1,5 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
 import Select from 'react-select';
 import { minimumTagLength, rankTaxonomy, taxonomyKey as key, taxonomyName, taxonomySearchKey } from '../form/taxonomy';
@@ -149,7 +151,7 @@ export default function PostTagPicker({ options, selected, input, onInput, onCha
                 />
                 <button type="button" disabled={!canAdd || disabled} onClick={add}
                     className="min-h-11 rounded-lg bg-blue-700 px-3 text-white hover:bg-blue-600 disabled:opacity-60">
-                    Add Tag
+                    <FontAwesomeIcon icon={faPlus} className="mr-1.5" /> Add Tag
                 </button>
             </div>
             <div className="mt-1 flex flex-wrap justify-between gap-2 text-sm text-gray-600 dark:text-gray-300">

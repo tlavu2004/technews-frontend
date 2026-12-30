@@ -67,7 +67,7 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
             <div className='mx-auto max-w-4xl p-4'>
                 <RequestFeedback error={Boolean(error) && (unavailable ? 'This post is unavailable.' : 'Could not load this post.')}
                     loading='Loading post…' onRetry={unavailable ? undefined : retry} />
-                {unavailable && <Link className='underline' to='/'>Back to feed</Link>}
+                {unavailable && <Link className='underline' to='/'>Back</Link>}
             </div>
         );
     }
@@ -94,7 +94,6 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
     const source = typeof state?.articleSource === 'string' && /^\/(?![/\\])/.test(state.articleSource)
         ? state.articleSource : undefined;
     const backTo = source ?? (isAuthor ? '/my-post' : '/');
-    const backLabel = backTo === '/' ? 'Back to feed' : backTo === '/my-post' ? 'Back to my posts' : 'Back to posts';
 
     async function deletePost() {
         if (!isAuthor || deleteLock.current) return;
@@ -138,10 +137,10 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link to={backTo} state={state?.reviewKey ? { reviewKey: state.reviewKey } : undefined}
                         className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
-                        <FontAwesomeIcon icon={faArrowLeft} /> {backLabel}
+                        <FontAwesomeIcon icon={faArrowLeft} /> Back
                     </Link>
                     {isAuthor && !preview && <div className="flex flex-wrap gap-2">
-                        <Link to={'/edit/' + id} className="rounded-lg border px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800">Edit post</Link>
+                        <Link to={'/edit/' + id} state={{ ...state, editFromApp: true }} className="rounded-lg border px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800">Edit post</Link>
                         <button type="button" disabled={deleting} onClick={deletePost}
                             className="rounded-lg border border-red-300 px-3 py-2 text-red-700 hover:bg-red-50 disabled:opacity-60 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950">
                             {deleting ? 'Deleting…' : 'Delete post'}
@@ -192,7 +191,7 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
                     ? <PostReviewActions post={post} onReviewed={() => navigate('/admin/review-posts', { state })} />
                     : <Link className="underline" state={state} to={`/post/${id}?revision=1`}>Open review preview</Link>)}
                 {post.status === 'REJECTED' && isAuthor &&
-                    <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`}>Edit and resubmit</Link>}
+                    <Link className="self-start rounded bg-blue-700 px-4 py-2 font-medium text-white" to={`/edit/${id}`} state={{ ...state, editFromApp: true }}>Edit and resubmit</Link>}
                 {canViewHistory && <ModerationHistory postId={id}
                     rejectionReason={post.status === 'REJECTED' ? post.rejectionReason : undefined} />}
                 <div

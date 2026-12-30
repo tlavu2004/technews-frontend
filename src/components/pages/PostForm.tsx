@@ -245,7 +245,12 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 {previewing ? <h1 className="order-last ml-auto flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
                     <FontAwesomeIcon icon={faEye} /> Preview
                 </h1> : <h1 className="mr-auto text-2xl font-bold">{postId ? 'Edit Post' : 'Create Post'}</h1>}
-                {postId && !previewing && <Link to={'/post/' + postId + '?revision=1'} state={state}
+                {postId && !previewing && <Link to={'/post/' + postId + '?revision=1'} state={state} onClick={event => {
+                    if (state?.editFromApp && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                        event.preventDefault();
+                        navigate(-1);
+                    }
+                }}
                     className="order-first inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 font-medium text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">
                     <FontAwesomeIcon icon={faArrowLeft} /> Back
                 </Link>}
