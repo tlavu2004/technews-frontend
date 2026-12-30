@@ -12,8 +12,8 @@ export default function Body({ content = <ListContentCard /> }: { content?: Reac
     const staff = user?.role === 'ADMIN' || user?.role === 'MANAGER';
     const items = [
         { tag: 'My Feed', icon: faFire, to: '/' },
-        { tag: 'Tags', icon: faTag, to: '/tags' },
-        { tag: 'Categories', icon: faFolderOpen, to: '/categories' },
+        ...(!staff ? [{ tag: 'Tags', icon: faTag, to: '/tags' },
+        { tag: 'Categories', icon: faFolderOpen, to: '/categories' }] : []),
         ...(user ? [
             { tag: 'My Posts', icon: faUsers, to: '/my-post' },
             { tag: 'Bookmarks', icon: faBookmark, to: '/bookmarks' },

@@ -1,11 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { API_ENDPOINTS } from '../../config';
-import type { Taxonomy } from '../../domain';
+import { decodeTaxonomy } from '../../domain';
+import { Link, useLocation } from 'react-router-dom';
+import { confirmItemDeletion, showDeniedAlert, showSuccessAlert } from '../../utils/alert';
 import { apiFetch } from '../api/client';
-import { readMessage } from '../api/response';
+import { dataPayload, readApi } from '../api/response';
 import RequestFeedback from '../body/RequestFeedback';
 import TaxonomyPagination, { useTaxonomyPagination } from '../body/TaxonomyPagination';
-import { decodeTaxonomyList, rankTaxonomy, taxonomyName } from '../form/taxonomy';
+import { decodeTaxonomyList, rankTaxonomy, taxonomyName, taxonomySearchKey } from '../form/taxonomy';
 import { useApiResource } from '../hook/useResource';
 
 function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: string }) {
@@ -15,35 +17,37 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
     const [name, setName] = useState('');
     const [slug, setSlug] = useState('');
     const [query, setQuery] = useState('');
-    const [deleting, setDeleting] = useState<Taxonomy | null>(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-    const [notice, setNotice] = useState('');
     const lock = useRef(false);
     const addButton = useRef<HTMLButtonElement>(null);
     const addDialog = useRef<HTMLDialogElement>(null);
-    const confirmDelete = useRef<HTMLButtonElement>(null);
-    const deleteTrigger = useRef<HTMLButtonElement | null>(null);
-    const searchInput = useRef<HTMLInputElement>(null);
 
     async function mutate(method: 'POST' | 'PUT' | 'DELETE', message: string, body?: object, id?: string) {
         if (lock.current) return false;
         lock.current = true;
         setSaving(true);
         setError('');
-        setNotice('');
         try {
             const response = await apiFetch(id ? url + '/' + id : url, {
                 method, session: true, headers: body ? { 'Content-Type': 'application/json' } : undefined,
                 body: body ? JSON.stringify(body) : undefined,
             });
-            const result = await readMessage(response);
+            const result = await readApi(response, dataPayload(value => method === 'DELETE' ? null : decodeTaxonomy(value)));
             if (!response.ok || !result.success) {
-                setError(result.message || 'Could not save the taxonomy change.');
+                const failure = result.message || 'Could not save the taxonomy change.';
+                if (method === 'DELETE') showDeniedAlert('Could not delete', failure);
+                else setError(failure);
                 return false;
             }
-            resource.retry();
-            setNotice(message);
+            const item = result.data;
+            resource.setData(previous => {
+                const records = previous ?? [];
+                if (method === 'DELETE') return records.filter(record => record._id !== id);
+                if (!item) return previous;
+                return method === 'POST' ? [...records, item] : records.map(record => record._id === id ? item : record);
+            });
+            if (method === 'DELETE') void showSuccessAlert('Deleted', message);
             return true;
         } catch {
             setError('Could not save the taxonomy change. Try again.');
@@ -66,13 +70,14 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
             setName('');
             setSlug('');
             addDialog.current?.close();
+            void showSuccessAlert('Added', clean);
         }
     }
 
     const matches = rankTaxonomy(resource.data ?? [], query);
     const pagination = useTaxonomyPagination(matches);
     return (
-        <section className="rounded-lg border p-4 dark:border-gray-600">
+        <section className="rounded-lg border p-4 sm:p-6 dark:border-gray-600">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-2xl font-semibold">{plural}</h2>
                 <button type="button" ref={addButton} aria-haspopup="dialog" disabled={saving}
@@ -87,10 +92,15 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
                 onCancel={event => { if (saving) event.preventDefault(); }}
                 onClose={() => { setEditing(false); setError(''); addButton.current?.focus(); }}>
                 <form className="grid gap-4" onSubmit={add}>
-                    <h3 className="text-xl font-semibold">Add {kind}</h3>
+                    <div className="flex items-center justify-between gap-3"><h3 className="text-xl font-semibold">Add {kind}</h3><button type="button" aria-label="Close" disabled={saving} onClick={() => addDialog.current?.close()} className="grid size-9 place-items-center rounded-lg text-xl hover:bg-gray-100 dark:hover:bg-gray-800">×</button></div>
                     <fieldset disabled={saving} className="grid gap-3">
                         <label className="grid gap-1">Name
-                            <input required value={name} onChange={event => setName(event.target.value)}
+                            <input required value={name} onChange={event => {
+                                const next = event.target.value;
+                                const makeSlug = (value: string) => taxonomySearchKey(value).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+                                if (!slug || slug === makeSlug(name)) setSlug(makeSlug(next));
+                                setName(next);
+                            }}
                                 className="rounded border p-2 dark:bg-gray-800" />
                         </label>
                         <label className="grid gap-1">Slug
@@ -109,58 +119,37 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
                 </form>
             </dialog>
             <label className="sr-only" htmlFor={'manage-search-' + kind}>Search {plural.toLowerCase()}</label>
-            <input id={'manage-search-' + kind} ref={searchInput} type="search" value={query}
+            <input id={'manage-search-' + kind} type="search" value={query}
                 placeholder={'Search ' + plural.toLowerCase()} onChange={event => {
                     setQuery(event.target.value);
                     pagination.setPage(1);
-                    setDeleting(null);
                     setError('');
                 }} className="my-3 w-full rounded border px-3 py-2 placeholder:text-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:placeholder:text-gray-400" />
             <RequestFeedback error={Boolean(resource.error) && 'Could not load ' + plural.toLowerCase() + '.'}
                 onRetry={resource.retry} loading={!resource.data && 'Loading…'}
                 empty={resource.data?.length === 0 && 'Nothing here yet.'} />
             {Boolean(resource.data?.length) && !matches.length && <p role="status">No matching {plural.toLowerCase()}.</p>}
-            {notice && <p role="status" className="my-2">{notice}</p>}
             {!editing && <RequestFeedback error={error} />}
-            {deleting && <div role="group" aria-label="Confirm deletion" className="my-3 rounded border p-3"
-                onKeyDown={event => {
-                    if (event.key === 'Escape' && !saving) {
-                        setDeleting(null);
-                        deleteTrigger.current?.focus();
-                    }
-                }}>
-                <p>Delete {deleting.name}?</p>
-                <button type="button" disabled={saving} className="mr-3 underline" onClick={() => {
-                    setDeleting(null);
-                    setError('');
-                    deleteTrigger.current?.focus();
-                }}>Cancel</button>
-                <button type="button" ref={confirmDelete} disabled={saving} className="rounded bg-red-700 px-3 py-2 text-white" onClick={async () => {
-                    if (await mutate('DELETE', 'Deleted ' + deleting.name + '.', undefined, deleting._id)) {
-                        setDeleting(null);
-                        searchInput.current?.focus();
-                    }
-                }}>Confirm delete</button>
-            </div>}
             <ul className="divide-y dark:divide-gray-600">
                 {pagination.items.map(item => <li key={item._id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                     <div className="min-w-0">
-                        <p className="truncate font-medium" title={item.name}>{item.name}</p>
+                        <Link to={(kind === 'tag' ? '/tags/' : '/categories/') + item._id} state={{ taxonomyManagement: kind }} className="block truncate rounded px-2 py-1 font-medium no-underline hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-blue-950 dark:hover:text-blue-100" title={item.name}>{item.name}</Link>
                         <p className="text-sm">{item.isActive ? 'Active' : 'Disabled'}</p>
                     </div>
                     <div className="flex gap-2">
                         <button type="button" disabled={saving} aria-label={(item.isActive ? 'Disable ' : 'Enable ') + item.name}
-                            className="rounded border px-2 py-1" onClick={async () => {
-                                const changed = await mutate('PUT', (item.isActive ? 'Disabled ' : 'Enabled ') + item.name + '.',
-                                    { isActive: !item.isActive }, item._id);
-                                if (changed) searchInput.current?.focus();
-                            }}>{item.isActive ? 'Disable' : 'Enable'}</button>
+                            className={'rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-50 ' + (item.isActive
+                                ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100'
+                                : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100')}
+                            onClick={() => void mutate('PUT', item.name, { isActive: !item.isActive }, item._id)}>
+                            {item.isActive ? 'Disable' : 'Enable'}
+                        </button>
                         <button type="button" disabled={saving} aria-label={'Delete ' + item.name}
-                            className="rounded border px-2 py-1 text-red-700 dark:text-red-300" onClick={event => {
-                                setError('');
-                                deleteTrigger.current = event.currentTarget;
-                                setDeleting(item);
-                                requestAnimationFrame(() => confirmDelete.current?.focus());
+                            className="rounded-lg bg-red-100 px-3 py-2 text-sm font-medium text-red-900 hover:bg-red-200 disabled:opacity-50 dark:bg-red-950 dark:text-red-100"
+                            onClick={async () => {
+                                if ((await confirmItemDeletion(item.name)).isConfirmed) {
+                                    await mutate('DELETE', item.name, undefined, item._id);
+                                }
                             }}>Delete</button>
                     </div>
                 </li>)}
@@ -171,13 +160,14 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
 }
 
 export default function ManageCategories() {
-    const [kind, setKind] = useState<'category' | 'tag'>('category');
+    const { state } = useLocation();
+    const [kind, setKind] = useState<'category' | 'tag'>(state?.taxonomyManagement === 'tag' ? 'tag' : 'category');
     const button = (active: boolean) => 'rounded-lg px-4 py-2 font-medium ' + (active
         ? 'bg-blue-700 text-white'
         : 'hover:bg-gray-100 dark:hover:bg-gray-700');
 
     return (
-        <div className="mx-auto grid w-full max-w-7xl gap-4 px-4 py-4 sm:px-6">
+        <div className="mx-auto grid w-full max-w-7xl gap-4 px-5 py-5 sm:px-8">
             <h1 className="text-3xl font-bold">Manage Categories &amp; Tags</h1>
             <div role="group" aria-label="Taxonomy type" className="flex flex-wrap gap-1">
                 <button type="button" aria-pressed={kind === 'category'} className={button(kind === 'category')}

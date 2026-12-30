@@ -7,7 +7,7 @@ import { getSessionUser } from '../api/session';
 import { deletePostsById, setEmergencyVisibility } from '../api/post';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
-import { askForVisibilityReason } from '../../utils/alert';
+import { askForVisibilityReason, confirmItemDeletion } from '../../utils/alert';
 import { useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -97,11 +97,12 @@ const PostDetail = ({ id, preview }: { id: string; preview: boolean }) => {
     const backLabel = backTo === '/' ? 'Back to feed' : backTo === '/my-post' ? 'Back to my posts' : 'Back to posts';
 
     async function deletePost() {
-        if (!isAuthor || deleteLock.current || !window.confirm('Delete “' + title + '”?')) return;
+        if (!isAuthor || deleteLock.current) return;
         deleteLock.current = true;
-        setDeleting(true);
-        setDeleteError('');
         try {
+            if (!(await confirmItemDeletion(title)).isConfirmed) return;
+            setDeleting(true);
+            setDeleteError('');
             const result = await deletePostsById([id]);
             if (result.success) navigate('/my-post', { replace: true });
             else setDeleteError(result.message || 'Could not delete the post.');

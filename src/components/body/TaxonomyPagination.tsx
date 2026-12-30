@@ -2,22 +2,23 @@ import { useState, type FormEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleLeft, faAngleRight, faAnglesLeft, faAnglesRight } from '@fortawesome/free-solid-svg-icons';
 
-const pageSize = 12;
+const pageSizes = [6, 12, 24, 48];
 
 export function useTaxonomyPagination<T>(items: T[]) {
     const [requested, setPage] = useState(1);
+    const [pageSize, resize] = useState(12);
     const total = Math.max(1, Math.ceil(items.length / pageSize));
     const page = Math.min(requested, total);
     return {
         items: items.slice((page - 1) * pageSize, page * pageSize),
-        page, total, setPage,
+        page, total, setPage, pageSize, setPageSize: (size: number) => { resize(size); setPage(1); },
     };
 }
 
-export default function TaxonomyPagination({ page, total, setPage }: {
-    page: number; total: number; setPage: (page: number) => void;
+export default function TaxonomyPagination({ page, total, setPage, pageSize, setPageSize }: {
+    page: number; total: number; setPage: (page: number) => void; pageSize: number; setPageSize: (size: number) => void;
 }) {
-    if (total === 1) return null;
+
     const button = 'grid size-10 place-items-center rounded-lg border border-gray-300 hover:bg-gray-100 disabled:opacity-40 dark:border-gray-600 dark:hover:bg-gray-700';
     function jump(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -28,7 +29,13 @@ export default function TaxonomyPagination({ page, total, setPage }: {
         setPage(next);
     }
     return (
-        <nav aria-label="Taxonomy pagination" className="mt-5 flex flex-wrap items-center justify-center gap-1.5">
+        <nav aria-label="Taxonomy pagination" className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-center gap-2 border-t bg-white py-3 dark:border-gray-700 dark:bg-gray-900">
+            <label className="flex items-center gap-2 text-sm">Per page
+                <select value={pageSize} onChange={event => setPageSize(Number(event.target.value))}
+                    className="h-10 rounded-lg border px-2 dark:border-gray-600 dark:bg-gray-800">
+                    {pageSizes.map(size => <option key={size}>{size}</option>)}
+                </select>
+            </label>
             <button type="button" className={button} disabled={page === 1} aria-label="First page" onClick={() => setPage(1)}>
                 <FontAwesomeIcon icon={faAnglesLeft} />
             </button>

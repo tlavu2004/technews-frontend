@@ -5,10 +5,10 @@ import CategoryPicker from '../form/CategoryPicker';
 import { taxonomyKey } from '../form/taxonomy';
 import { formatFileSize, useThumbnailPreview } from './useThumbnailPreview';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faPen } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faEye, faPen } from '@fortawesome/free-solid-svg-icons';
 import DOMPurify from 'dompurify';
 import { usePostDraft } from './usePostDraft';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PostReviewActions from '../body/PostReviewActions';
 import PostTaxonomy from '../body/PostTaxonomy';
 import { arrayOf, decodePostState, decodeTaxonomy, populated, referenceId, type Post, type PostState, type Taxonomy } from '../../domain';
@@ -229,7 +229,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 <div className="flex flex-wrap items-center justify-end gap-2">
                     <button type="button" aria-controls={previewing ? "post-preview" : undefined} aria-expanded={previewing} onClick={() => setPreviewing(!previewing)}
                         className="mr-auto inline-flex items-center gap-2 rounded-lg border border-blue-400 px-3 py-2 text-blue-700 hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-gray-800">
-                        <FontAwesomeIcon icon={faEye} /> {previewing ? 'Hide preview' : 'Preview draft'}
+                        <FontAwesomeIcon icon={previewing ? faArrowLeft : faEye} /> {previewing ? 'Back to draft' : 'Preview draft'}
                     </button>
                     <button type="button" className="rounded-lg border px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={() => { setPreviewing(false); draft.discard(); }}>Discard</button>
                     <button type="button" className="rounded-lg bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50" disabled={draft.loadingFile} onClick={restoreDraft}>Restore</button>
@@ -245,11 +245,15 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 {previewing ? <h1 className="flex items-center gap-2 text-sm font-semibold text-blue-800 dark:text-blue-200">
                     <FontAwesomeIcon icon={faEye} /> Preview
                 </h1> : <h1 className="text-2xl font-bold">{postId ? 'Edit Post' : 'Create Post'}</h1>}
+                {postId && !previewing && <Link to={'/post/' + postId + '?revision=1'} state={state}
+                    className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-medium hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <FontAwesomeIcon icon={faArrowLeft} /> Back to post
+                </Link>}
                 <button type="button" aria-controls={previewing ? "post-preview" : undefined} aria-expanded={previewing}
                     disabled={saving || uploadCount > 0 || editorError}
                     onClick={() => setPreviewing(!previewing)}
                     className="inline-flex items-center gap-2 rounded-lg border border-blue-600 px-4 py-2 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-400 dark:text-blue-200 dark:hover:bg-gray-800">
-                    <FontAwesomeIcon icon={previewing ? faPen : faEye} />
+                    <FontAwesomeIcon icon={previewing ? faArrowLeft : faEye} />
                     {previewing ? 'Back to editor' : 'Preview post'}
                 </button>
             </div>
