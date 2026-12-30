@@ -1,13 +1,16 @@
 import PostCompletion from './PostCompletion';
 import { hasPostContent } from './hasPostContent';
-import PostTagPicker, { validTag } from './PostTagPicker';
+import PostTagPicker, { tagLimit } from './PostTagPicker';
+import CategoryPicker from '../form/CategoryPicker';
+import { taxonomyKey } from '../form/taxonomy';
 import { formatFileSize, useThumbnailPreview } from './useThumbnailPreview';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faPen, faFolderOpen, faTags } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faEye, faPen } from '@fortawesome/free-solid-svg-icons';
 import DOMPurify from 'dompurify';
 import { usePostDraft } from './usePostDraft';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PostReviewActions from '../body/PostReviewActions';
+import PostTaxonomy from '../body/PostTaxonomy';
 import { arrayOf, decodePostState, decodeTaxonomy, populated, referenceId, type Post, type PostState, type Taxonomy } from '../../domain';
 import { dataPayload, readApi } from '../api/response';
 import { apiFetch } from '../api/client';
@@ -24,10 +27,10 @@ import { showSuccessAlert } from '../../utils/alert';
 const requiredMark = <span aria-hidden="true" className="text-red-600 dark:text-red-400">*</span>;
 const fieldLabel = 'mb-2 block font-bold text-gray-700 dark:text-gray-300';
 const decodeItems = arrayOf(decodeTaxonomy);
-type FormTag = Pick<Taxonomy, 'name'>;
+type FormTag = Pick<Taxonomy, 'name'> & Partial<Pick<Taxonomy, 'isActive'>>;
 
 function tagNames(tags: FormTag[]) {
-    return JSON.stringify(tags.map(tag => tag.name.trim().toLowerCase()).sort());
+    return JSON.stringify(tags.map(tag => taxonomyKey(tag.name)).sort());
 }
 
 const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit }: {
@@ -64,9 +67,14 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const tagsResource = useApiResource(API_ENDPOINTS.TAGS, decodeItems);
     const tagOptions = tagsResource.data ?? [];
     const [newTag, setNewTag] = useState('');
+    const [tagHelpOpen, setTagHelpOpen] = useState(false);
     const categoriesResource = useApiResource(API_ENDPOINTS.CATEGORIES, decodeItems);
     const categories = categoriesResource.data ?? [];
     const [selectedCategory, setSelectedCategory] = useState(referenceId(initialData?.categoryId) || '');
+    const originalCategory = populated(initialData?.categoryId);
+    const unavailableCategory = originalCategory?._id === selectedCategory &&
+        !categories.some(category => category._id === selectedCategory) ? originalCategory : undefined;
+    const selectedCategoryItem = categories.find(category => category._id === selectedCategory) ?? unavailableCategory;
     const draft = usePostDraft(postId, initialData?.reviewVersion, {
         title, content, selectedCategory, newTag, tags: tagsEdited ? tags : initialTags, tagsEdited, hasThumbnail: !!thumbnail,
     }, saving || uploadCount > 0, thumbnail);
@@ -101,17 +109,9 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         { name: 'Post thumbnail', valid: !!thumbnailSrc && !thumbnailBlocked, selector: '#choose-thumbnail' },
         { name: 'Post title', valid: !!normalizedTitle.trim() && !titleTooLong, selector: '#title' },
         { name: 'Post content', valid: contentReady, selector: '.ck-source-editing-area textarea, .ck-editor__main > [contenteditable="true"]' },
-        { name: 'Category', valid: categories.some(category => category._id === selectedCategory), selector: '#category' },
+        { name: 'Category', valid: Boolean(selectedCategoryItem), selector: '#category' },
     ];
     const submitBlocked = fields.some(field => !field.valid) || saving || uploadCount > 0 || editorError;
-
-    const tagsWithInput = (items = tags, value = newTag) => {
-        const input = value.trim();
-        const name = tagOptions.find(tag => tag.name.toLowerCase() === input.toLowerCase())?.name ?? input;
-        return validTag(name) && !items.some(tag => tag.name.toLowerCase() === name.toLowerCase())
-            ? [...items, { name }]
-            : items;
-    };
 
     const handleThumbnailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.currentTarget.files?.[0];
@@ -127,8 +127,16 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         const shouldResubmit = canResubmit && submitter?.getAttribute('value') === 'resubmit';
         if (submitBlocked || previewing || savingLock.current) return;
         setError('');
-        const submittedTags = tagsWithInput();
-        const includeTags = !postId || tagsEdited || submittedTags !== tags;
+        if (taxonomyKey(newTag)) {
+            setError('Add the typed tag or clear the tag field before saving.');
+            document.getElementById('newTag')?.focus();
+            return;
+        }
+        if (tagsEdited && new Set(tags.map(tag => taxonomyKey(tag.name))).size > tagLimit) {
+            setError('Choose at most 10 different tags before saving changes to tags.');
+            return;
+        }
+        const includeTags = !postId || tagsEdited;
         if (includeTags && initialData?.tagsId.some(tag => typeof tag === 'string')) {
             setError('Some existing tags could not be loaded. Reload the editor before changing tags.');
             return;
@@ -143,7 +151,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
         formData.append('categoryId', selectedCategory);
         if (initialData?.reviewVersion) formData.append('reviewVersion', initialData.reviewVersion);
         if (postId) formData.append('editRevisionId', editRevisionId);
-        if (includeTags) formData.append('tags', JSON.stringify(submittedTags.map(tag => tag.name)));
+        if (includeTags) formData.append('tags', JSON.stringify(tags.map(tag => tag.name)));
         if (thumbnail) {
             formData.append('thumbnail', thumbnail); // File ảnh
         }
@@ -159,8 +167,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 setError(result.message || 'Could not save the post. Try again.');
                 return;
             }
-            setTags(submittedTags);
-            setInitialTags(submittedTags);
+            setInitialTags(tags);
             setNewTag('');
             setEditRevisionId(result.data.revisionId ?? '');
             if (shouldResubmit && postId) {
@@ -196,30 +203,17 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
     const previewTitle = pending?.title ?? title;
     const previewContent = pending?.content ?? content;
     const previewImage = pending ? (pending.hasThumbnail ? preview : initialData?.thumbnail) : thumbnailSrc;
-    const previewTags = previewing ? tagsWithInput(pending?.tags, pending?.newTag) : [];
-    const previewCategory = categories.find(category => category._id === (pending?.selectedCategory ?? selectedCategory))?.name;
+    const previewTags = previewing ? (pending?.tags ?? tags) : [];
+    const previewCategoryId = pending?.selectedCategory ?? selectedCategory;
+    const previewCategory = categories.find(category => category._id === previewCategoryId)?.name ??
+        (originalCategory?._id === previewCategoryId ? originalCategory?.name : undefined);
     const article = previewing && <article id="post-preview" className="mt-5 space-y-4">
         {previewImage && <PostImage src={previewImage} alt="Post thumbnail" className="h-44 w-full rounded-xl object-cover sm:h-72" />}
         {previewTitle.trim() ? <h2 className="break-words text-3xl font-bold">{previewTitle.trim()}</h2> :
             <p className="flex items-center gap-2 text-sm font-medium text-amber-800 dark:text-amber-300">
                 <FontAwesomeIcon icon={faPen} /> No title added yet
             </p>}
-        {(previewCategory || previewTags.length > 0) && (
-            <dl className="flex flex-col gap-3 border-b border-gray-200 pb-4 text-sm dark:border-gray-700">
-                {previewCategory && <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <dt className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                        <FontAwesomeIcon icon={faFolderOpen} /> Category
-                    </dt>
-                    <dd className="max-w-full break-words rounded-md bg-blue-50 px-2 py-1 font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">{previewCategory}</dd>
-                </div>}
-                {previewTags.length > 0 && <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <dt className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                        <FontAwesomeIcon icon={faTags} /> Tags
-                    </dt>
-                    {previewTags.map(tag => <dd key={tag.name} className="max-w-full break-all rounded-full bg-gray-100 px-3 py-1 dark:bg-gray-800">#{tag.name}</dd>)}
-                </div>}
-            </dl>
-        )}
+        <PostTaxonomy category={previewCategory ? { name: previewCategory } : undefined} tags={previewTags} />
         {!previewContent.trim() ? <p className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-600 dark:border-gray-600 dark:text-gray-300">
             Add content in the editor to see it here.
         </p> : <div className="main-container ck-content article-content min-w-0 w-full overflow-x-auto"
@@ -235,7 +229,7 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                 <div className="flex flex-wrap items-center justify-end gap-2">
                     <button type="button" aria-controls={previewing ? "post-preview" : undefined} aria-expanded={previewing} onClick={() => setPreviewing(!previewing)}
                         className="mr-auto inline-flex items-center gap-2 rounded-lg border border-blue-400 px-3 py-2 text-blue-700 hover:bg-blue-100 dark:text-blue-200 dark:hover:bg-gray-800">
-                        <FontAwesomeIcon icon={faEye} /> {previewing ? 'Hide preview' : 'Preview draft'}
+                        <FontAwesomeIcon icon={previewing ? faArrowLeft : faEye} /> {previewing ? 'Back' : 'Preview draft'}
                     </button>
                     <button type="button" className="rounded-lg border px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-800" onClick={() => { setPreviewing(false); draft.discard(); }}>Discard</button>
                     <button type="button" className="rounded-lg bg-blue-700 px-4 py-2 text-white hover:bg-blue-800 disabled:opacity-50" disabled={draft.loadingFile} onClick={restoreDraft}>Restore</button>
@@ -247,16 +241,25 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
 
     return (
         <div className='mx-auto w-full max-w-4xl p-4 sm:p-6'>
-            <div className={`flex flex-wrap items-center justify-between gap-3 ${previewing ? 'rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-900' : ''}`}>
-                {previewing ? <h1 className="flex items-center gap-2 text-sm font-semibold text-blue-800 dark:text-blue-200">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                {previewing ? <h1 className="order-last ml-auto flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
                     <FontAwesomeIcon icon={faEye} /> Preview
-                </h1> : <h1 className="text-2xl font-bold">{postId ? 'Edit Post' : 'Create Post'}</h1>}
+                </h1> : <h1 className="mr-auto text-2xl font-bold">{postId ? 'Edit Post' : 'Create Post'}</h1>}
+                {postId && !previewing && <Link to={'/post/' + postId + '?revision=1'} state={state} onClick={event => {
+                    if (state?.editFromApp && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                        event.preventDefault();
+                        navigate(-1);
+                    }
+                }}
+                    className="order-first inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 font-medium text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">
+                    <FontAwesomeIcon icon={faArrowLeft} /> Back
+                </Link>}
                 <button type="button" aria-controls={previewing ? "post-preview" : undefined} aria-expanded={previewing}
                     disabled={saving || uploadCount > 0 || editorError}
                     onClick={() => setPreviewing(!previewing)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-blue-600 px-4 py-2 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-400 dark:text-blue-200 dark:hover:bg-gray-800">
-                    <FontAwesomeIcon icon={previewing ? faPen : faEye} />
-                    {previewing ? 'Back to editor' : 'Preview post'}
+                    className={previewing ? "order-first inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700" : "inline-flex items-center gap-2 rounded-lg border border-blue-600 px-4 py-2 font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-400 dark:text-blue-200 dark:hover:bg-gray-800"}>
+                    <FontAwesomeIcon icon={previewing ? faArrowLeft : faEye} />
+                    {previewing ? 'Back' : 'Preview post'}
                 </button>
             </div>
             {article}
@@ -360,29 +363,39 @@ const PostForm = ({ postId, initialData, reviewer, canResubmit = false, onSubmit
                         </p>}
                     </section>
                     <div className='relative flex flex-col mt-4'>
-                        <label htmlFor='newTag' className={fieldLabel}>Tags</label>
+                        <div className="mb-2 flex items-center gap-2">
+                            <label htmlFor="newTag" className="font-bold text-gray-700 dark:text-gray-300">Tags</label>
+                            <div className="group relative" onKeyDown={event => {
+                                if (event.key === 'Escape') setTagHelpOpen(false);
+                            }}>
+                                <button type="button" aria-label="Tag picker help" aria-expanded={tagHelpOpen}
+                                    aria-controls="tag-picker-help" aria-describedby="tag-picker-help"
+                                    className="grid size-7 place-items-center rounded-full border border-gray-400 text-sm focus-visible:outline focus-visible:outline-2"
+                                    onClick={() => setTagHelpOpen(value => !value)} onBlur={() => setTagHelpOpen(false)}>?</button>
+                                <p id="tag-picker-help" className={('absolute left-0 top-full z-30 w-[min(17rem,calc(100vw-5rem))] rounded-lg border border-gray-300 bg-white p-3 text-sm leading-relaxed shadow-lg dark:border-gray-600 dark:bg-gray-800 ') +
+                                    (tagHelpOpen ? 'block' : 'hidden group-hover:block')}>
+                                    <strong className="block font-semibold">↑ / ↓ and Enter</strong>
+                                    Select a suggestion. Enter can reuse a unique match even without accents.
+                                    <span className="mt-2 block">Use <strong>Add Tag</strong> to create a separate name.</span>
+                                </p>
+                            </div>
+                        </div>
                         <PostTagPicker options={tagOptions} selected={tags} input={newTag}
                             onInput={setNewTag} onChange={setTags} disabled={saving} />
                     </div>
                     <div className='relative flex flex-col mt-4'>
                         <label htmlFor='category' className={fieldLabel}>Category {requiredMark}</label>
-                        <select
-                            id='category'
-                            required
-                            value={selectedCategory}
-                            onChange={(e) => setSelectedCategory(e.target.value)}
-                            className='p-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100'
-                        >
-                            <option value=''>Select a category</option>
-                            {categories.map((category) => (
-                                <option key={category._id} value={category._id}>
-                                    {category.name}
-                                </option>
-                            ))}
-                        </select>
+                        <CategoryPicker options={categories} value={selectedCategoryItem} onChange={setSelectedCategory}
+                            disabled={saving} />
+                        {unavailableCategory && categoriesResource.data && <p role="status" className="mt-2 text-sm">
+                            The existing category is disabled. You can keep it or choose an available category.
+                        </p>}
+                        {postId && !originalCategory && !selectedCategoryItem && <p role="status" className="mt-2 text-sm">
+                            The existing category is missing. Choose a replacement before saving.
+                        </p>}
                     </div>
                     <RequestFeedback error={Boolean(tagsResource.error) && 'Could not load tag suggestions.'} onRetry={tagsResource.retry}
-                        loading={!tagsResource.data && 'Loading tag suggestions…'} />
+                        loading={!tagsResource.data && 'Loading tag suggestions…'} empty={tagsResource.data?.length === 0 && 'No existing tag suggestions.'} />
                     <RequestFeedback error={Boolean(categoriesResource.error) && 'Could not load categories.'} onRetry={categoriesResource.retry}
                         loading={!categoriesResource.data && 'Loading categories…'} empty={categoriesResource.data?.length === 0 && 'No categories available.'} />
                     <PostCompletion fields={fields} />

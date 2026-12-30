@@ -133,3 +133,19 @@ export const showShareLink = (url: string) => Swal.fire({
     input?.select();
   },
 });
+
+export const confirmItemDeletion = (name: string) => Swal.fire({
+  ...reasonDialogOptions,
+  title: 'Delete this item?',
+  text: name,
+  icon: 'warning',
+  showCancelButton: true,
+  reverseButtons: true,
+  focusCancel: true,
+  confirmButtonText: 'Delete',
+  customClass: {
+    ...reasonDialogOptions.customClass,
+    confirmButton: 'rounded bg-red-700 px-4 py-2 text-white hover:bg-red-800',
+    cancelButton: 'rounded border border-current px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700',
+  },
+});

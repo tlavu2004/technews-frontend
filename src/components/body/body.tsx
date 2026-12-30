@@ -12,15 +12,15 @@ export default function Body({ content = <ListContentCard /> }: { content?: Reac
     const staff = user?.role === 'ADMIN' || user?.role === 'MANAGER';
     const items = [
         { tag: 'My Feed', icon: faFire, to: '/' },
-        { tag: 'Tags', icon: faTag, to: '/tags' },
-        { tag: 'Categories', icon: faFolderOpen, to: '/categories' },
+        ...(!staff ? [{ tag: 'Tags', icon: faTag, to: '/tags' },
+        { tag: 'Categories', icon: faFolderOpen, to: '/categories' }] : []),
         ...(user ? [
             { tag: 'My Posts', icon: faUsers, to: '/my-post' },
             { tag: 'Bookmarks', icon: faBookmark, to: '/bookmarks' },
         ] : []),
         ...(staff ? [
             { tag: 'Review Posts', icon: faClipboardCheck, to: '/admin/review-posts' },
-            { tag: 'Manage Categories', icon: faFolderOpen, to: '/admin/manage-categories' },
+            { tag: 'Manage Taxonomy', icon: faFolderOpen, to: '/admin/manage-categories' },
         ] : []),
         ...(user?.role === 'ADMIN' ? [
             { tag: 'Statistics', icon: faTachometerAlt, to: '/admin/statistics' },

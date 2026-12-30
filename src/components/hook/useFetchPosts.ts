@@ -18,11 +18,45 @@ type FeedSnapshot = {
   pageSize: number; hasMore: boolean; nextCursor: string | null; scroll: number;
 };
 
-// Only retain the last feed entry in this tab. A reload starts a new feed.
-let lastFeed: FeedSnapshot | undefined;
+// Keep one recent entry per public list type. A reload fetches fresh posts.
+const feedSnapshots: Partial<Record<"home" | "taxonomy", FeedSnapshot>> = {};
+
+const feedFilterStorageKey = 'technews.news-feed.filters';
+
+function readFeedFilters(storageKey: string, defaults: PostFilters): PostFilters {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
+    if (!saved || typeof saved !== 'object') return defaults;
+    const value = saved as Partial<PostFilters>;
+    const options = (items: unknown): items is FilterOption[] => Array.isArray(items) &&
+      items.every(item => item && typeof item.value === 'string' && typeof item.label === 'string');
+    if ((value.sortField === 'createdAt' || value.sortField === 'views') &&
+        (value.sortType === 'asc' || value.sortType === 'desc') &&
+        typeof value.startDate === 'string' && typeof value.endDate === 'string' &&
+        typeof value.searchQuery === 'string' && options(value.selectedTags) && options(value.selectedCategories)) {
+      return {
+        sortField: value.sortField, sortType: value.sortType, startDate: value.startDate,
+        endDate: value.endDate, searchQuery: value.searchQuery,
+        selectedTags: defaults.selectedTags.length ? defaults.selectedTags : value.selectedTags,
+        selectedCategories: defaults.selectedCategories.length ? defaults.selectedCategories : value.selectedCategories,
+      };
+    }
+  } catch {
+    // Feed remains usable when session storage is blocked or malformed.
+  }
+  return defaults;
+}
 
 const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorId: string | null = null, status: StatusSelection = 'APPROVED', isBookmarked = false, reviewMode = false, reloadVersion = 0, workingCopies = false, hiddenOnly = false, feedKey?: string, pageSize = 9) => {
-  const [snapshot] = useState(() => lastFeed?.key === feedKey ? lastFeed : undefined);
+  const feedType = feedKey?.startsWith('taxonomy:') ? 'taxonomy' : 'home';
+  // Exclude the history entry key so a reload or a fresh visit restores this taxonomy.
+  const storageKey = feedKey && feedType === 'taxonomy'
+    ? 'technews.filters.' + feedKey.slice(0, feedKey.lastIndexOf(':'))
+    : feedFilterStorageKey;
+  const [snapshot] = useState(() => {
+    const entry = feedSnapshots[feedType];
+    return entry?.key === feedKey ? entry : undefined;
+  });
   const [restored] = useState(() => snapshot?.pageSize === pageSize ? snapshot : undefined);
   const [data, setData] = useState<Post[]>(restored?.data ?? []);
   const [loading, setLoading] = useState(!restored);
@@ -32,7 +66,7 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
   const requestedCursor = useRef<string | null>(null);
   const loadingNext = useRef(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [filters, setFilters] = useState(snapshot?.filters ?? initialFilters);
+  const [filters, setFilters] = useState(() => snapshot?.filters ?? (feedKey === undefined ? initialFilters : readFeedFilters(storageKey, initialFilters)));
   const [error, setError] = useState(false);
 
   const [revision, setRevision] = useState(0);
@@ -76,11 +110,11 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
   useLayoutEffect(() => {
     if (feedKey === undefined || loading || loadingMore || error) return;
     const snapshot = { key: feedKey, data, page, pageSize, filters, hasMore, nextCursor: nextCursor.current, scroll: window.scrollY };
-    lastFeed = snapshot;
+    feedSnapshots[feedType] = snapshot;
     const saveScroll = () => { snapshot.scroll = window.scrollY; };
     window.addEventListener('scroll', saveScroll, { passive: true });
     return () => window.removeEventListener('scroll', saveScroll);
-  }, [feedKey, data, page, pageSize, filters, hasMore, loading, loadingMore, error]);
+  }, [feedKey, feedType, data, page, pageSize, filters, hasMore, loading, loadingMore, error]);
 
   useEffect(() => {
     if (restored && revision === 0 && page === restored.page && filters === restored.filters) return;
@@ -171,7 +205,12 @@ const useFetchPosts = (initialPage: number, initialFilters: PostFilters, authorI
 
   const applyFilters = (newFilters: PostFilters) => {
     if (feedKey !== undefined) {
-      if (lastFeed?.key === feedKey) lastFeed = undefined;
+      delete feedSnapshots[feedType];
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(newFilters));
+      } catch {
+        // Keep the newly applied filters in memory if the tab cannot write storage.
+      }
       window.scrollTo(0, 0);
     }
     requestedCursor.current = null;
