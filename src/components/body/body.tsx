@@ -20,7 +20,7 @@ export default function Body({ content = <ListContentCard /> }: { content?: Reac
         ] : []),
         ...(staff ? [
             { tag: 'Review Posts', icon: faClipboardCheck, to: '/admin/review-posts' },
-            { tag: 'Manage Categories', icon: faFolderOpen, to: '/admin/manage-categories' },
+            { tag: 'Manage Categories & Tags', icon: faFolderOpen, to: '/admin/manage-categories' },
         ] : []),
         ...(user?.role === 'ADMIN' ? [
             { tag: 'Statistics', icon: faTachometerAlt, to: '/admin/statistics' },

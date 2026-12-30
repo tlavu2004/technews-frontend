@@ -4,6 +4,7 @@ import type { Taxonomy } from '../../domain';
 import { apiFetch } from '../api/client';
 import { readMessage } from '../api/response';
 import RequestFeedback from '../body/RequestFeedback';
+import TaxonomyPagination, { useTaxonomyPagination } from '../body/TaxonomyPagination';
 import { decodeTaxonomyList, rankTaxonomy, taxonomyName } from '../form/taxonomy';
 import { useApiResource } from '../hook/useResource';
 
@@ -20,6 +21,7 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
     const [notice, setNotice] = useState('');
     const lock = useRef(false);
     const addButton = useRef<HTMLButtonElement>(null);
+    const addDialog = useRef<HTMLDialogElement>(null);
     const confirmDelete = useRef<HTMLButtonElement>(null);
     const deleteTrigger = useRef<HTMLButtonElement | null>(null);
     const searchInput = useRef<HTMLInputElement>(null);
@@ -63,43 +65,63 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
         if (await mutate('POST', 'Added ' + clean + '.', { name: clean, slug: slug.trim() })) {
             setName('');
             setSlug('');
-            setEditing(false);
-            addButton.current?.focus();
+            addDialog.current?.close();
         }
     }
 
     const matches = rankTaxonomy(resource.data ?? [], query);
+    const pagination = useTaxonomyPagination(matches);
     return (
         <section className="rounded-lg border p-4 dark:border-gray-600">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-2xl font-semibold">{plural}</h2>
-                <button type="button" ref={addButton} aria-expanded={editing} disabled={saving}
+                <button type="button" ref={addButton} aria-haspopup="dialog" disabled={saving}
                     className="rounded bg-blue-700 px-3 py-2 text-white" onClick={() => {
                         setError('');
-                        setEditing(value => !value);
+                        setEditing(true);
+                        addDialog.current?.showModal();
                     }}>Add {kind}</button>
             </div>
-            {editing && <form className="my-3 flex flex-wrap items-end gap-2" onSubmit={add}>
-                <label className="grid grow gap-1">Name
-                    <input required value={name} onChange={event => setName(event.target.value)}
-                        className="min-w-0 rounded border p-2 dark:bg-gray-800" />
-                </label>
-                <label className="grid grow gap-1">Slug
-                    <input required value={slug} onChange={event => setSlug(event.target.value)}
-                        className="min-w-0 rounded border p-2 dark:bg-gray-800" />
-                </label>
-                <button type="submit" disabled={saving} className="rounded border px-3 py-2">Save {kind}</button>
-            </form>}
-            <label className="my-3 grid gap-1">Search {plural.toLowerCase()}
-                <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)}
-                    className="rounded border p-2 dark:bg-gray-800" />
-            </label>
+            <dialog ref={addDialog} aria-label={'Add ' + kind}
+                className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-300 bg-white p-5 text-gray-900 shadow-xl backdrop:bg-black/60 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+                onCancel={event => { if (saving) event.preventDefault(); }}
+                onClose={() => { setEditing(false); setError(''); addButton.current?.focus(); }}>
+                <form className="grid gap-4" onSubmit={add}>
+                    <h3 className="text-xl font-semibold">Add {kind}</h3>
+                    <fieldset disabled={saving} className="grid gap-3">
+                        <label className="grid gap-1">Name
+                            <input required value={name} onChange={event => setName(event.target.value)}
+                                className="rounded border p-2 dark:bg-gray-800" />
+                        </label>
+                        <label className="grid gap-1">Slug
+                            <input required value={slug} onChange={event => setSlug(event.target.value)}
+                                className="rounded border p-2 dark:bg-gray-800" />
+                        </label>
+                    </fieldset>
+                    {editing && <RequestFeedback error={error} />}
+                    <div className="flex flex-wrap justify-end gap-2">
+                        <button type="button" disabled={saving} onClick={() => addDialog.current?.close()}
+                            className="rounded-lg border px-3 py-2">Cancel</button>
+                        <button type="submit" disabled={saving} className="rounded-lg bg-blue-700 px-3 py-2 text-white disabled:opacity-60">
+                            {saving ? 'Saving…' : 'Save ' + kind}
+                        </button>
+                    </div>
+                </form>
+            </dialog>
+            <label className="sr-only" htmlFor={'manage-search-' + kind}>Search {plural.toLowerCase()}</label>
+            <input id={'manage-search-' + kind} ref={searchInput} type="search" value={query}
+                placeholder={'Search ' + plural.toLowerCase()} onChange={event => {
+                    setQuery(event.target.value);
+                    pagination.setPage(1);
+                    setDeleting(null);
+                    setError('');
+                }} className="my-3 w-full rounded border px-3 py-2 placeholder:text-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:placeholder:text-gray-400" />
             <RequestFeedback error={Boolean(resource.error) && 'Could not load ' + plural.toLowerCase() + '.'}
                 onRetry={resource.retry} loading={!resource.data && 'Loading…'}
                 empty={resource.data?.length === 0 && 'Nothing here yet.'} />
             {Boolean(resource.data?.length) && !matches.length && <p role="status">No matching {plural.toLowerCase()}.</p>}
             {notice && <p role="status" className="my-2">{notice}</p>}
-            <RequestFeedback error={error} />
+            {!editing && <RequestFeedback error={error} />}
             {deleting && <div role="group" aria-label="Confirm deletion" className="my-3 rounded border p-3"
                 onKeyDown={event => {
                     if (event.key === 'Escape' && !saving) {
@@ -121,9 +143,9 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
                 }}>Confirm delete</button>
             </div>}
             <ul className="divide-y dark:divide-gray-600">
-                {matches.map(item => <li key={item._id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                {pagination.items.map(item => <li key={item._id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                     <div className="min-w-0">
-                        <p className="break-words font-medium">{item.name}</p>
+                        <p className="truncate font-medium" title={item.name}>{item.name}</p>
                         <p className="text-sm">{item.isActive ? 'Active' : 'Disabled'}</p>
                     </div>
                     <div className="flex gap-2">
@@ -143,16 +165,28 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
                     </div>
                 </li>)}
             </ul>
+            <TaxonomyPagination {...pagination} />
         </section>
     );
 }
 
 export default function ManageCategories() {
+    const [kind, setKind] = useState<'category' | 'tag'>('category');
+    const button = (active: boolean) => 'rounded-lg px-4 py-2 font-medium ' + (active
+        ? 'bg-blue-700 text-white'
+        : 'hover:bg-gray-100 dark:hover:bg-gray-700');
+
     return (
-        <div className="mx-auto grid w-full max-w-3xl gap-4 p-4">
+        <div className="mx-auto grid w-full max-w-7xl gap-4 px-4 py-4 sm:px-6">
             <h1 className="text-3xl font-bold">Manage Categories &amp; Tags</h1>
-            <TaxonomyManagement kind="category" url={API_ENDPOINTS.CATEGORIES} />
-            <TaxonomyManagement kind="tag" url={API_ENDPOINTS.TAGS} />
+            <div role="group" aria-label="Taxonomy type" className="flex flex-wrap gap-1">
+                <button type="button" aria-pressed={kind === 'category'} className={button(kind === 'category')}
+                    onClick={() => setKind('category')}>Categories</button>
+                <button type="button" aria-pressed={kind === 'tag'} className={button(kind === 'tag')}
+                    onClick={() => setKind('tag')}>Tags</button>
+            </div>
+            <div hidden={kind !== 'category'}><TaxonomyManagement kind="category" url={API_ENDPOINTS.CATEGORIES} /></div>
+            <div hidden={kind !== 'tag'}><TaxonomyManagement kind="tag" url={API_ENDPOINTS.TAGS} /></div>
         </div>
     );
 }
