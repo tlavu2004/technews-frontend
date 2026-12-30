@@ -4,17 +4,17 @@ export const minimumTagLength = 2;
 export const decodeTaxonomyList = arrayOf(decodeTaxonomy);
 export const taxonomyName = (value: string) => value.normalize('NFC').trim().replace(/\s+/gu, ' ');
 export const taxonomyKey = (value: string) => taxonomyName(value).toLowerCase().normalize('NFC');
-const searchKey = (value: string) => taxonomyKey(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+export const taxonomySearchKey = (value: string) => taxonomyKey(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
 
 export function rankTaxonomy<T extends { name: string; publicPostCount?: number; _id?: string }>(items: readonly T[], input: string) {
     const query = taxonomyKey(input);
-    const foldedQuery = searchKey(input);
+    const foldedQuery = taxonomySearchKey(input);
     const rank = (name: string) => {
         const key = taxonomyKey(name);
         if (!query || key === query) return 0;
         if (key.startsWith(query)) return 1;
         if (key.includes(query)) return 2;
-        const folded = searchKey(name);
+        const folded = taxonomySearchKey(name);
         if (folded === foldedQuery) return 3;
         if (folded.startsWith(foldedQuery)) return 4;
         return folded.includes(foldedQuery) ? 5 : 6;
