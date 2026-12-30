@@ -161,7 +161,7 @@ function TaxonomyManagement({ kind, url }: { kind: 'category' | 'tag'; url: stri
                     </div>
                 </li>)}
             </ul>
-            <TaxonomyPagination {...pagination} />
+            <TaxonomyPagination {...pagination} pageSizes={[10, 20, 50]} />
         </section>
     );
 }

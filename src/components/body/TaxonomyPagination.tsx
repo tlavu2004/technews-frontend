@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faAngleLeft, faAngleRight, faAnglesLeft, faAnglesRight } from '@fortawesome/free-solid-svg-icons';
 
-const pageSizes = [6, 10, 12, 24, 48];
+const gridPageSizes = [6, 12, 24, 48];
 
 export function useTaxonomyPagination<T>(items: T[], defaultPageSize = 12) {
     const [requested, setPage] = useState(1);
@@ -15,8 +15,8 @@ export function useTaxonomyPagination<T>(items: T[], defaultPageSize = 12) {
     };
 }
 
-export default function TaxonomyPagination({ page, total, setPage, pageSize, setPageSize }: {
-    page: number; total: number; setPage: (page: number) => void; pageSize: number; setPageSize: (size: number) => void;
+export default function TaxonomyPagination({ page, total, setPage, pageSize, setPageSize, pageSizes = gridPageSizes }: {
+    page: number; total: number; setPage: (page: number) => void; pageSize: number; setPageSize: (size: number) => void; pageSizes?: readonly number[];
 }) {
 
     const button = 'grid size-10 place-items-center rounded-lg border border-gray-300 hover:bg-gray-100 disabled:opacity-40 dark:border-gray-600 dark:hover:bg-gray-700';
