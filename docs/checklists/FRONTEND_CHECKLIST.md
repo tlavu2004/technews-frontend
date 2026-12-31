@@ -141,7 +141,8 @@ Edge với form React và API, popup, vùng nhập CKEditor giả lập đã ki�
 
 ### Backlog còn lại
 
-- [~] 4.2 Popover interactions. Thống nhất click ngoài, Escape, Tab và trả focus cho bell, avatar, mobile navigation, theme, bộ lọc, gợi ý taxonomy và thao tác bài viết. Kiểm tra desktop, mobile và các lớp tương tác lồng nhau.
+- [x] 4.2 Popover interactions. Chrome local qua Playwright, Vite và API giả lập ở 375×740 và 1440×900 đã kiểm tra Light/Dark/System, click/touch ngoài, Escape, Tab/Shift+Tab, đổi breakpoint, mở panel khác và điều hướng. Bao phủ bell lỗi và Retry, đánh dấu đọc khi mở thông báo, avatar, mobile navigation, Theme, Feed Filter và Escape theo hai lớp, Status, More tags, hủy/xác nhận xóa bài và focus khi card biến mất. Form bài qua kiểm tra Tag help, Escape của Tags và chọn Category bằng bàn phím. Typecheck, lint và build qua.
+- [ ] Review tích hợp 4.2 với CKEditor Cloud, IME tiếng Việt và API thật trên dev. Kiểm tra thêm Back/Forward, tài khoản Manager/Admin, bài ẩn và revision đang duyệt.
 - [ ] Nhận diện. Đổi tiêu đề “Vite + React”, favicon Vite và kiểm tra logo TechNews.
 - [x] 4.1 Tags và Categories. Tìm và chọn taxonomy trong Feed và form viết, xếp hạng theo độ khớp và số bài công khai, duyệt bài theo tag/category và bật/tắt trong màn quản lý. Xác minh bằng Edge với API giả lập ở 1440×900 và 375×740 trong Light/Dark/System, gồm Escape, Retry từng danh sách, Clear giữ taxonomy của route, preview, khôi phục nháp, taxonomy cũ khi sửa và bộ lọc Review Posts. Đã kiểm tra thêm căn mép bộ chọn, gợi ý tag từ 2 ký tự và ưu tiên khớp chính xác và giữ bộ lọc Feed đã áp dụng sau F5 hoặc khi quay lại cùng tab. Clear filters cũng có hiệu lực sau F5.
 - [ ] Danh sách dài. Thêm đóng/mở cho moderation history, avatar library và lịch sử Media settings. Kiểm tra bàn phím và trạng thái rỗng, chỉ tích hợp phân trang ở danh sách có nhu cầu và hợp đồng BE đã chốt.
