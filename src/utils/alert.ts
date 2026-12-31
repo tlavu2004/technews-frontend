@@ -11,9 +11,11 @@ const baseSwalOptions = {
   buttonsStyling: false,
 };
 
-export const showSuccessAlert = (title: string, text: string, allowOutsideClick = true) => {
+export const showSuccessAlert = (title: string, text: string, allowOutsideClick = true, restoreFocus?: () => void) => {
   return Swal.fire({
     ...baseSwalOptions,
+    returnFocus: !restoreFocus,
+    didClose: restoreFocus,
     allowOutsideClick,
     icon: 'success',
     title: title,
@@ -22,9 +24,11 @@ export const showSuccessAlert = (title: string, text: string, allowOutsideClick 
   });
 };
 
-export const showDeniedAlert = (title: string, text: string) => {
+export const showDeniedAlert = (title: string, text: string, restoreFocus?: () => void) => {
   Swal.fire({
     ...baseSwalOptions,
+    returnFocus: !restoreFocus,
+    didClose: restoreFocus,
     icon: 'error',
     title: title,
     text: text,
@@ -107,8 +111,10 @@ export const askForSelfApprovalReason = () => Swal.fire<string>({
   confirmButtonText: 'Approve',
 });
 
-export const askForVisibilityReason = (postTitle: string, hidden: boolean) => Swal.fire<string>({
+export const askForVisibilityReason = (postTitle: string, hidden: boolean, restoreFocus?: () => void) => Swal.fire<string>({
   ...reasonDialogOptions,
+  returnFocus: !restoreFocus,
+  didClose: restoreFocus,
   title: hidden ? 'Hide published post?' : 'Restore published post?',
   text: postTitle,
   input: 'textarea',
@@ -134,8 +140,10 @@ export const showShareLink = (url: string) => Swal.fire({
   },
 });
 
-export const confirmItemDeletion = (name: string) => Swal.fire({
+export const confirmItemDeletion = (name: string, restoreFocus?: () => void) => Swal.fire({
   ...reasonDialogOptions,
+  returnFocus: !restoreFocus,
+  didClose: restoreFocus,
   title: 'Delete this item?',
   text: name,
   icon: 'warning',

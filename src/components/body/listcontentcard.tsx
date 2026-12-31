@@ -5,7 +5,7 @@ interface ListProps {
   fixedTaxonomy?: 'tag' | 'category';
   initialFilters?: PostFilters; onFiltersChange?: (filters: PostFilters) => void;
   width?: string; selectionMode?: boolean; onPostSelect?: (id: string) => void;
-  onDelete?: (id: string, title: string) => void; selectedPosts?: string[]; authorId?: string | null;
+  onDelete?: (id: string, title: string, restoreFocus: () => void) => void; selectedPosts?: string[]; authorId?: string | null;
   isEditable?: boolean; status?: StatusSelection; showStatus?: boolean; reviewMode?: boolean;
   isBookmarked?: boolean; reloadVersion?: number; hiddenOnly?: boolean; feedKey?: string; pageSize?: number;
 }

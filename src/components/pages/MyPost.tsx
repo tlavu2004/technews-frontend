@@ -33,16 +33,16 @@ const MyPost = () => {
     );
   };
 
-  const deletePosts = async (postIds: string[], title?: string) => {
+  const deletePosts = async (postIds: string[], title?: string, restoreFocus?: () => void) => {
     if (deleting || postIds.length === 0) return;
     const message = title ? `Delete “${title}”?` : `Delete ${postIds.length} selected post(s)?`;
     setDeleting(true);
     try {
-      if (!(await confirmItemDeletion(message)).isConfirmed) return;
+      if (!(await confirmItemDeletion(message, restoreFocus)).isConfirmed) return;
       const result = await deletePostsById(postIds);
       if (result.success) {
         console.log('Posts deleted successfully');
-        showSuccessAlert('Success', 'Posts deleted successfully');
+        showSuccessAlert('Success', 'Posts deleted successfully', true, restoreFocus);
         // Refresh the list of posts
         setSelectedPosts([]);
         setRefreshKey(prevKey => prevKey + 1); // Trigger re-fetch
@@ -52,7 +52,7 @@ const MyPost = () => {
       }
     } catch (error) {
       console.error('Error deleting posts:', error);
-      showDeniedAlert('Error', errorMessage(error, 'Error deleting posts'));
+      showDeniedAlert('Error', errorMessage(error, 'Error deleting posts'), restoreFocus);
     } finally {
       setDeleting(false);
     }
@@ -96,7 +96,7 @@ const MyPost = () => {
         width='w-full'
         selectionMode={selectionMode}
         onPostSelect={handlePostSelect}
-        onDelete={(id, title) => deletePosts([id], title)}
+        onDelete={(id, title, restoreFocus) => deletePosts([id], title, restoreFocus)}
         selectedPosts={selectedPosts}
         authorId={user._id} // Truyền authorId của người dùng đang đăng nhập
         isEditable={true} // Thêm prop để xác định có thể chỉnh sửa bài viết

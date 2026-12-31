@@ -1,3 +1,4 @@
+import usePopover from '../hook/usePopover';
 import { populated } from '../../domain';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFolderOpen, faEye, faPen, faTrash, faGear, faGlobe, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
@@ -41,7 +42,7 @@ const ContentCard = ({
   onPostSelect?: (id: string) => void; isSelected?: boolean; Status?: PostStatus;
   showStatus?: boolean; reviewMode?: boolean;
   revisionId?: string; isHidden?: boolean; approvalEligibility?: PostState['approvalEligibility'];
-  onDelete?: (id: string, title: string) => void; onStatusChange?: (post: PostState) => void;
+  onDelete?: (id: string, title: string, restoreFocus: () => void) => void; onStatusChange?: (post: PostState) => void;
 }) => {
   const navigate = useNavigate();
   const { key, pathname, search } = useLocation();
@@ -56,6 +57,13 @@ const ContentCard = ({
   const canReview = reviewMode && status !== 'APPROVED' && !(revisionId && status === 'REJECTED');
   const [savingStatus, setSavingStatus] = useState(false);
   const reviewLock = useRef(false);
+  const actions = usePopover();
+  const moreTags = usePopover();
+  const restoreActionFocus = () => {
+    const button = actions.trigger.current;
+    const target = button?.getClientRects().length ? button : document.getElementById('main-content');
+    target?.focus();
+  };
 
   const handleNavigate = () => {
     if (!selectionMode) navigate(previewUrl, { state });
@@ -76,14 +84,14 @@ const ContentCard = ({
       const result = await updatePostStatus(ID, 'PENDING');
       if (result.success) {
         onStatusChange?.(result.data);
-        showSuccessAlert('Success', 'Status updated successfully');
+        void showSuccessAlert('Success', 'Status updated successfully', true, restoreActionFocus);
       } else {
         console.error('Failed to update status:', result.message);
-        showDeniedAlert('Error', result.message || 'Failed to update status');
+        showDeniedAlert('Error', result.message || 'Failed to update status', restoreActionFocus);
       }
     } catch (error) {
       console.error('Error updating status:', error);
-      showDeniedAlert('Error', 'An unexpected error occurred');
+      showDeniedAlert('Error', 'An unexpected error occurred', restoreActionFocus);
     } finally {
       reviewLock.current = false;
       setSavingStatus(false);
@@ -95,18 +103,18 @@ const ContentCard = ({
     reviewLock.current = true;
     const hidden = !isHidden;
     try {
-      const dialog = await askForVisibilityReason(Title, hidden);
+      const dialog = await askForVisibilityReason(Title, hidden, restoreActionFocus);
       if (!dialog.isConfirmed || typeof dialog.value !== 'string') return;
       setSavingStatus(true);
       const result = await setEmergencyVisibility(ID, hidden, dialog.value.trim());
       if (result.success) {
         onStatusChange?.(result.data);
-        showSuccessAlert('Success', hidden ? 'Post hidden from the public.' : 'Post restored to the public.');
+        showSuccessAlert('Success', hidden ? 'Post hidden from the public.' : 'Post restored to the public.', true, restoreActionFocus);
       } else {
-        showDeniedAlert('Error', result.message || 'Could not update post visibility.');
+        showDeniedAlert('Error', result.message || 'Could not update post visibility.', restoreActionFocus);
       }
     } catch {
-      showDeniedAlert('Error', 'Could not update post visibility. Try again.');
+      showDeniedAlert('Error', 'Could not update post visibility. Try again.', restoreActionFocus);
     } finally {
       reviewLock.current = false;
       setSavingStatus(false);
@@ -150,8 +158,9 @@ const ContentCard = ({
       <div
         className={`relative flex flex-col p-4 rounded-2xl w-full min-w-0 min-h-[320px] border bg-slate-100 text-gray-800 border-gray-400 dark:bg-gray-800 dark:text-white dark:border-gray-700 hover:border-gray-600 cursor-pointer ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
         onClick={event => {
+          if (!(event.target instanceof Element) || event.target.closest('[data-card-popover]')) return;
           if (selectionMode) return handleSelect();
-          if (event.target instanceof Element && !event.target.closest('a,button,input,details,[role="button"]')) {
+          if (!event.target.closest('a,button,input,[role="button"]')) {
             handleNavigate();
           }
         }}
@@ -182,24 +191,23 @@ const ContentCard = ({
               <Link state={state} to={previewUrl} title={Title} className='min-w-0 truncate text-xl font-bold hover:underline focus-visible:outline'>{Title}</Link>
             )}
             {!selectionMode && (reviewMode || onDelete) && (
-              <details className="relative shrink-0" onBlur={event => {
-                if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-              }} onKeyDown={event => {
-                if (event.key === 'Escape') {
-                  event.currentTarget.open = false;
-                  event.currentTarget.querySelector('summary')?.focus();
-                }
-              }}>
-                <summary aria-label="Post actions" title="Post actions" className="grid size-9 cursor-pointer list-none place-items-center rounded-md border hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"><FontAwesomeIcon icon={faGear} /></summary>
-                <div className="absolute right-0 top-full z-20 mt-1 w-max max-w-[70vw] rounded-lg border bg-white p-1 text-sm shadow-lg dark:border-gray-600 dark:bg-gray-900">
+              <div className="relative shrink-0" data-card-popover>
+                <button type="button" ref={actions.trigger} aria-expanded={actions.isOpen}
+                  aria-controls={actions.isOpen ? actions.panelId : undefined} onClick={actions.toggle}
+                  aria-label="Post actions" title="Post actions"
+                  className="grid size-9 place-items-center rounded-md border hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700">
+                  <FontAwesomeIcon icon={faGear} />
+                </button>
+                {actions.isOpen && <div ref={actions.panel} id={actions.panelId}
+                  className="absolute right-0 top-full z-20 mt-1 w-max max-w-[70vw] rounded-lg border bg-white p-1 text-sm shadow-lg dark:border-gray-600 dark:bg-gray-900">
                   <Link state={state} className={actionClass} to={previewUrl}><FontAwesomeIcon icon={faEye} />{revisionId ? 'Preview revision' : reviewMode ? 'Preview post' : status === 'APPROVED' && !isHidden ? 'View published post' : 'View post'}</Link>
                   {revisionId && <Link state={state} className={actionClass} to={`/post/${ID}`}><FontAwesomeIcon icon={faGlobe} />{isHidden ? 'View hidden post' : 'View published post'}</Link>}
                   <Link state={editState} className={actionClass} to={`/edit/${ID}${query}`}><FontAwesomeIcon icon={faPen} />Edit post</Link>
-                  {onDelete && <button type="button" className={actionClass + ' w-full text-red-700 dark:text-red-300'} onClick={() => onDelete(ID, Title)}><FontAwesomeIcon icon={faTrash} />Delete post</button>}
-                  {canReview && !revisionId && status !== 'PENDING' && <button type="button" className={actionClass} disabled={savingStatus} onClick={returnToReview}>Return to review</button>}
-                  {reviewMode && (status === 'APPROVED' || revisionId) && <button type="button" className={actionClass + ' w-full disabled:opacity-50'} disabled={savingStatus} onClick={handleVisibility}><FontAwesomeIcon icon={isHidden ? faEye : faEyeSlash} />{isHidden ? 'Restore post' : 'Hide post'}</button>}
-                </div>
-              </details>
+                  {onDelete && <button type="button" className={actionClass + ' w-full text-red-700 dark:text-red-300'} onClick={() => { actions.close(); onDelete(ID, Title, restoreActionFocus); }}><FontAwesomeIcon icon={faTrash} />Delete post</button>}
+                  {canReview && !revisionId && status !== 'PENDING' && <button type="button" className={actionClass} disabled={savingStatus} onClick={() => { actions.close(true); void returnToReview(); }}>Return to review</button>}
+                  {reviewMode && (status === 'APPROVED' || revisionId) && <button type="button" className={actionClass + ' w-full disabled:opacity-50'} disabled={savingStatus} onClick={() => { actions.close(); void handleVisibility(); }}><FontAwesomeIcon icon={isHidden ? faEye : faEyeSlash} />{isHidden ? 'Restore post' : 'Hide post'}</button>}
+                </div>}
+              </div>
             )}
             </div>
             {canReview && approvalEligibility === 'OTHER_REVIEWER_REQUIRED' && <p>Another reviewer must approve this submission.</p>}
@@ -224,13 +232,15 @@ const ContentCard = ({
                 {tagsArray.slice(0, visible).map(tag => <Tag key={tag._id}
                   to={!selectionMode && status === 'APPROVED' && !revisionId && !isHidden && tag.isActive ? '/tags/' + tag._id : undefined}
                   tagName={'#' + tag.name} />)}
-                {tagsArray.length > visible && <details className="group relative">
-                  <summary className="list-none cursor-pointer rounded-md border px-2 py-1 text-xs" aria-label="More tags"
-                    title={tagsArray.slice(visible).map(tag => '#' + tag.name).join(', ')}>…</summary>
-                  <span className="absolute left-0 top-full z-10 hidden w-44 max-w-[65vw] break-words rounded-md border bg-white p-2 text-xs shadow-lg group-open:block dark:bg-gray-900">
+                {tagsArray.length > visible && <div className="relative" data-card-popover>
+                  <button type="button" ref={moreTags.trigger} aria-expanded={moreTags.isOpen}
+                    aria-controls={moreTags.isOpen ? moreTags.panelId : undefined} onClick={moreTags.toggle}
+                    className="rounded-md border px-2 py-1 text-xs" aria-label="More tags">…</button>
+                  {moreTags.isOpen && <div ref={moreTags.panel} id={moreTags.panelId}
+                    className="absolute left-0 top-full z-10 w-44 max-w-[65vw] break-words rounded-md border bg-white p-2 text-xs shadow-lg dark:bg-gray-900">
                     {tagsArray.slice(visible).map(tag => '#' + tag.name).join(', ')}
-                  </span>
-                </details>}
+                  </div>}
+                </div>}
               </div>
             </div>
             <div className='pb-2'>

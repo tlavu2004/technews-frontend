@@ -65,7 +65,9 @@ export default function usePopover() {
         }
 
         function dismissOnEscape(event: KeyboardEvent) {
-            if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || !isInside(event)) return;
+            if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+            // Pointer interaction with non-focusable panel content can leave focus on the body.
+            if (event.target !== document.body && !isInside(event)) return;
             event.preventDefault();
             setOpen(false);
             if (button?.getClientRects().length) button.focus();
