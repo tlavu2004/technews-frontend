@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import usePopover from '../hook/usePopover';
+import { useEffect, useState } from 'react';
 import { getSessionUser } from '../api/session';
 import AvatarImage from '../card/AvatarImage';
 import ProfileCard from '../card/profilecard';
 
 export default function ProfileButton() {
-    const [open, setOpen] = useState(false);
-    const trigger = useRef<HTMLButtonElement>(null);
+    const popover = usePopover();
     const [user, setUser] = useState(getSessionUser);
     useEffect(() => {
         const refresh = () => setUser(getSessionUser());
@@ -18,20 +18,14 @@ export default function ProfileButton() {
     }, []);
 
     return (
-        <div onKeyDown={event => {
-            if (open && event.key === 'Escape') {
-                event.stopPropagation();
-                setOpen(false);
-                trigger.current?.focus();
-            }
-        }}>
-            <button ref={trigger} type='button' aria-label='Profile menu' aria-expanded={open}
-                aria-controls={open ? 'profile-card-container' : undefined}
+        <div>
+            <button ref={popover.trigger} type='button' aria-label='Profile menu' aria-expanded={popover.isOpen}
+                aria-controls={popover.isOpen ? popover.panelId : undefined}
                 className='grid size-10 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800'
-                onClick={() => setOpen(!open)}>
+                onClick={popover.toggle}>
                 <AvatarImage src={user?.profile?.avatar} alt='' className='size-8 rounded-full object-cover' />
             </button>
-            {open && <div id='profile-card-container' className='absolute right-3 top-full z-50'><ProfileCard /></div>}
+            {popover.isOpen && <div ref={popover.panel} id={popover.panelId} className='absolute right-3 top-full z-50'><ProfileCard onAction={() => popover.close()} /></div>}
         </div>
     );
 }
