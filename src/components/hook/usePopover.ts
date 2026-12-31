@@ -1,11 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
 const popoverOpened = 'technews:popover-opened';
 
-export default function usePopover<T extends HTMLElement = HTMLButtonElement>() {
+export default function usePopover() {
     const [isOpen, setOpen] = useState(false);
-    const trigger = useRef<T>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
     const panel = useRef<HTMLDivElement>(null);
     const panelId = useId();
     const location = useLocation();
@@ -24,6 +24,31 @@ export default function usePopover<T extends HTMLElement = HTMLButtonElement>() 
     useEffect(() => {
         setOpen(false);
     }, [location]);
+
+    useLayoutEffect(() => {
+        const content = panel.current;
+        const button = trigger.current;
+        if (!isOpen || !content || !button) return;
+
+        function alignPanel() {
+            if (!content) return;
+            content.style.translate = '';
+            const { left, right } = content.getBoundingClientRect();
+            const viewportRight = document.documentElement.clientWidth - 8;
+            const offset = Math.max(8 - left, Math.min(0, viewportRight - right));
+            if (offset) content.style.translate = `${offset}px`;
+        }
+
+        alignPanel();
+        const size = new ResizeObserver(alignPanel);
+        size.observe(content);
+        size.observe(button);
+        window.addEventListener('resize', alignPanel);
+        return () => {
+            size.disconnect();
+            window.removeEventListener('resize', alignPanel);
+        };
+    }, [isOpen]);
 
     useEffect(() => {
         if (!isOpen) return;
