@@ -1,4 +1,4 @@
-import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { postStatuses, type PostStatus } from '../../domain';
 import usePopover from '../hook/usePopover';
@@ -12,15 +12,18 @@ type Props = {
 const StatusFilter = ({ value, onChange, paused = false }: Props) => {
   const popover = usePopover();
   const expanded = popover.isOpen && !paused;
-  const summary = paused || !value.length ? 'All' : value.join(', ');
+  const summary = paused || !value.length ? 'All' : value.length === 1 ? value[0] : value.length + ' selected';
 
   return (
     <div className="relative">
       <button type="button" ref={popover.trigger} onClick={popover.toggle} disabled={paused}
         aria-expanded={expanded} aria-controls={expanded ? popover.panelId : undefined}
-        title={paused ? 'Hidden only shows posts of every status.' : undefined}
+        title={paused ? 'Hidden only shows posts of every status.' : value.length ? value.join(', ') : undefined}
         className="flex h-10 w-40 items-center justify-between gap-2 rounded-lg border border-blue-700 bg-blue-700 px-3 text-sm font-medium text-white enabled:cursor-pointer enabled:hover:bg-blue-800 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-600 dark:disabled:border-gray-600 dark:disabled:bg-gray-800 dark:disabled:text-gray-300">
-        <span className="truncate">Status: {summary}</span>
+        <span className="grid text-left leading-tight">
+          <span className="text-xs">Status:</span>
+          <span>{summary}</span>
+        </span>
         <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" className={expanded ? 'shrink-0 rotate-180' : 'shrink-0'} />
       </button>
       {expanded && (
@@ -29,11 +32,14 @@ const StatusFilter = ({ value, onChange, paused = false }: Props) => {
           <fieldset className="space-y-1">
             <legend className="mb-1 px-2 pt-1 text-xs font-semibold text-gray-600 dark:text-gray-300">Post status</legend>
             {postStatuses.map(status => (
-              <label key={status} className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm font-medium hover:bg-gray-100 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-800 dark:hover:bg-gray-700 dark:has-[:checked]:bg-blue-950 dark:has-[:checked]:text-blue-200">
-                <input type="checkbox" className="size-4 cursor-pointer accent-blue-700" checked={value.includes(status)} onChange={event => {
+              <label key={status} htmlFor={popover.panelId + status} className="relative flex focus-within:ring-2 focus-within:ring-blue-500 min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm font-medium hover:bg-gray-100 has-[:checked]:bg-blue-50 has-[:checked]:text-blue-800 dark:hover:bg-gray-700 dark:has-[:checked]:bg-blue-950 dark:has-[:checked]:text-blue-200">
+                <input id={popover.panelId + status} type="checkbox" className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0" checked={value.includes(status)} onChange={event => {
                   onChange(event.target.checked ? [...value, status] : value.filter(item => item !== status));
                 }} />
-                {status}
+                <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded border border-gray-400 text-transparent peer-checked:border-blue-700 peer-checked:bg-blue-700 peer-checked:text-white">
+                  <FontAwesomeIcon icon={faCheck} className="text-[10px]" />
+                </span>
+                <span>{status}</span>
               </label>
             ))}
           </fieldset>
