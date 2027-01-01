@@ -1,9 +1,10 @@
+import usePopover from '../hook/usePopover';
 import ThemePicker from './ThemePicker';
 import type { NavigationItem } from '../navigation/navigation_bar';
 import Notifications from '../pages/Notifications';
 import { fetchUnreadCount, streamNotificationChanges } from '../api/notifications';
 import { getSessionUser } from '../api/session';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Techlogo from '../../assets/logo.svg';
 import { Link, useLocation } from 'react-router-dom';
 import NavigationBar from '../navigation/navigation_bar';
@@ -16,10 +17,10 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
     const recipientId = getSessionUser()?._id;
     const isLoggedIn = Boolean(recipientId);
     const { pathname } = useLocation();
-    const [notificationsOpen, setNotificationsOpen] = useState(false);
+    const notifications = usePopover();
     const [badge, setBadge] = useState<{ recipientId: string; count: number }>();
     const unreadCount = badge && badge.recipientId === recipientId ? badge.count : 0;
-    const [isOpen, setIsOpen] = useState(false);
+    const mobile = usePopover();
 
     useEffect(() => {
         if (!recipientId) return;
@@ -63,16 +64,10 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
         };
     }, [recipientId]);
 
-    const menuButton = useRef<HTMLButtonElement>(null);
-    const mobileMenu = useRef<HTMLDivElement>(null);
-    const closeMenu = () => {
-        setIsOpen(false);
-        menuButton.current?.focus();
-    };
-
+    const { isOpen: mobileOpen, panel: mobilePanel } = mobile;
     useEffect(() => {
-        if (isOpen) mobileMenu.current?.querySelector('a')?.focus();
-    }, [isOpen]);
+        if (mobileOpen) mobilePanel.current?.querySelector('a')?.focus();
+    }, [mobileOpen, mobilePanel]);
 
     return (
         <header className='sticky top-0 z-50 flex items-center justify-between gap-2 border-b border-gray-300 bg-white px-3 py-2 dark:border-gray-700 dark:bg-[#0e1217]'>
@@ -84,20 +79,16 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
                         <Link to='/create' aria-label='Create post' className='grid size-10 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800'>
                             <FontAwesomeIcon icon={faPlus} />
                         </Link>
-                        <div className="relative" onBlur={event => {
-                            if (!event.currentTarget.contains(event.relatedTarget)) setNotificationsOpen(false);
-                        }} onKeyDown={event => {
-                            if (event.key === 'Escape') {
-                                event.currentTarget.querySelector('button')?.focus();
-                                setNotificationsOpen(false);
-                            }
-                        }}>
-                        <button type="button" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(open => !open)} aria-label={`Notifications (${unreadCount} unread)`} className='flex size-10 items-center justify-center gap-1 rounded-xl bg-gray-100 dark:bg-gray-800'>
+                        <div className="relative">
+                        <button type="button" ref={notifications.trigger} aria-expanded={notifications.isOpen}
+                            aria-controls={notifications.isOpen ? notifications.panelId : undefined}
+                            onClick={notifications.toggle} aria-label={`Notifications (${unreadCount} unread)`}
+                            className='flex size-10 items-center justify-center gap-1 rounded-xl bg-gray-100 dark:bg-gray-800'>
                             <FontAwesomeIcon icon={faBell} />
                             {unreadCount > 0 && <span aria-hidden='true' className='text-xs'>{unreadCount}</span>}
                         </button>
-                        {notificationsOpen && <div onClick={event => {
-                            if (event.target instanceof Element && event.target.closest('a')) setNotificationsOpen(false);
+                        {notifications.isOpen && <div ref={notifications.panel} id={notifications.panelId} onClick={event => {
+                            if (event.target instanceof Element && event.target.closest('a')) notifications.close();
                         }} className="fixed inset-x-3 top-16 z-50 max-h-[70vh] overflow-auto rounded-xl border bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-96">
                             <Notifications preview />
                         </div>}
@@ -111,22 +102,19 @@ const Header = ({ navItems }: { navItems: readonly NavigationItem[] }) => {
                         <Link to='/sign-up' className='rounded bg-green-700 px-3 py-2 text-white'>Sign Up</Link>
                     </div>
                 )}
-                <div className='md:hidden' ref={mobileMenu} onKeyDown={event => {
-                    if (event.key === 'Escape' && isOpen) {
-                        event.stopPropagation();
-                        closeMenu();
-                    }
-                }}>
-                    <button type='button' ref={menuButton} aria-label='Navigation menu' aria-expanded={isOpen}
-                        aria-controls={isOpen ? 'mobile-navigation' : undefined}
+                <div className='md:hidden'>
+                    <button type='button' ref={mobile.trigger} aria-label='Navigation menu' aria-expanded={mobileOpen}
+                        aria-controls={mobileOpen ? mobile.panelId : undefined}
                         className='grid size-10 place-items-center rounded-xl bg-gray-100 dark:bg-gray-800'
-                        onClick={() => isOpen ? closeMenu() : setIsOpen(true)}>
-                        <FontAwesomeIcon icon={isOpen ? faTimes : faBars} />
+                        onClick={mobile.toggle}>
+                        <FontAwesomeIcon icon={mobileOpen ? faTimes : faBars} />
                     </button>
-                    {isOpen && (
-                        <NavigationBar id='mobile-navigation' label='Mobile navigation' onNavigate={closeMenu}
-                            className='absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-auto border-b bg-white p-3 shadow dark:border-gray-700 dark:bg-gray-900'
-                            items={isLoggedIn ? navItems : [...navItems, {tag:'About TechNews',to:'/welcome'}, {tag:'Sign In',to:'/login'}, {tag:'Sign Up',to:'/sign-up'}]} />
+                    {mobileOpen && (
+                        <div ref={mobile.panel} id={mobile.panelId}
+                            className='absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-auto border-b bg-white p-3 shadow dark:border-gray-700 dark:bg-gray-900'>
+                            <NavigationBar label='Mobile navigation' onNavigate={() => mobile.close()}
+                                items={isLoggedIn ? navItems : [...navItems, {tag:'About TechNews',to:'/welcome'}, {tag:'Sign In',to:'/login'}, {tag:'Sign Up',to:'/sign-up'}]} />
+                        </div>
                     )}
                 </div>
             </div>

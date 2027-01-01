@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import ProfileBtnCard from '../button/button_profilecard';
 import { faUser, faRightFromBracket, faPen } from '@fortawesome/free-solid-svg-icons';
 
-const ProfileCard = () => {
+const ProfileCard = ({ onAction }: { onAction: () => void }) => {
     const [user, setUser] = useState<User | null>(null);
     const navigate = useNavigate();
 
@@ -19,14 +19,17 @@ const ProfileCard = () => {
 
 
     const handleProfileClick = () => {
+        onAction();
         navigate('/profile');
     }
 
     const handleAccountDetailClick = () => {
+        onAction();
         navigate('/edit-profile');
     }
 
     const handleLogoutClick = () => {
+        onAction();
         logoutUser(navigate);
     };
 

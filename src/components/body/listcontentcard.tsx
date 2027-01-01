@@ -5,7 +5,7 @@ interface ListProps {
   fixedTaxonomy?: 'tag' | 'category';
   initialFilters?: PostFilters; onFiltersChange?: (filters: PostFilters) => void;
   width?: string; selectionMode?: boolean; onPostSelect?: (id: string) => void;
-  onDelete?: (id: string, title: string) => void; selectedPosts?: string[]; authorId?: string | null;
+  onDelete?: (id: string, title: string, restoreFocus: () => void) => void; selectedPosts?: string[]; authorId?: string | null;
   isEditable?: boolean; status?: StatusSelection; showStatus?: boolean; reviewMode?: boolean;
   isBookmarked?: boolean; reloadVersion?: number; hiddenOnly?: boolean; feedKey?: string; pageSize?: number;
 }
@@ -44,7 +44,7 @@ const ListContentCard = ({ fixedTaxonomy, initialFilters, onFiltersChange, width
   return (
     <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 px-4 pb-4 sm:px-6 ${isFeed ? "" : "pt-4"} ${width}`}>
       <Filter fixedTaxonomy={fixedTaxonomy} initialFilters={filters} onApplyFilters={next => { applyFilters(next); onFiltersChange?.(next); }} sticky={isFeed} />
-      <div className='grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3' aria-busy={loading || loadingMore}>
+      <div className={reviewMode && data.length === 0 ? 'hidden' : 'grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3'} aria-busy={loading || loadingMore}>
         {data.map((da, index) => (
           <ContentCard
             ID={da._id}

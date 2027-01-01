@@ -72,7 +72,6 @@ Start each integration after its backend contract is published.
 
 - [x] Adopt `/api/v1` through the shared API base URL and document the environment override. Local smoke testing loaded the Vite configuration and used the frontend API client against NestJS and MongoDB to verify sign-up, sign-in, post creation, approval and public reading, follow notifications, SSE, unread count and marking as read. Thumbnail and inline multipart uploads used a mocked Cloudinary provider. Avatar signing request validation reached v1. Typecheck, lint, and build passed. [PR #14](https://github.com/tlavu2004/technews-frontend/pull/14)
 - [x] Smoke-test the frontend API client against the refactored NestJS backend and an isolated local MongoDB database. Re-ran the smoke test after moving feature files into role-specific directories. Verified sign-up, sign-in, role restrictions, public post visibility while a revision is pending, follow notifications, SSE, and unread counts before and after marking a notification read. Thumbnail and inline uploads used a mocked Cloudinary provider. Signed avatar upload and profile confirmation used real Cloudinary. Typecheck, lint, and build passed.
-- [ ] Deferred beyond handoff 2. Add a Neo4j-backed frontend feature after a concrete graph use case and public API contract are approved.
 
 ## Step 5 · Backlog sau MVP
 
@@ -93,8 +92,8 @@ Mốc bàn giao local là BE #21 và FE #16. Nghiệm thu signed avatar trên de
 5. Improve comment workflows. Cặp PR BE/FE dự kiến dùng nhánh `feat/comment-workflows`.
 6. Notify authors about moderation decisions, rồi Add notification deletion and retention.
 7. Improve moderation and media history navigation.
-8. Adopt GraphQL for the News Feed, rồi Adopt GraphQL for Post Detail and Comments.
-9. Integrate Elasticsearch post search. Các tích hợp gợi ý, Reputation, chỉnh sửa cộng đồng và đổi thưởng chờ hợp đồng BE.
+8. Ưu tiên Community editing (8.1), sau đó Personalized recommendations (8.2) và Vote reputation (8.3).
+9. Tích hợp tìm kiếm bài viết theo từ khóa qua API Elasticsearch.
 
 
 ### Sau cặp PR đầu tiên
@@ -141,12 +140,46 @@ Edge với form React và API, popup, vùng nhập CKEditor giả lập đã ki�
 
 ### Backlog còn lại
 
-- [ ] Popover và nhận diện. Kiểm kê bell, menu mobile, bộ lọc và gợi ý tag để thống nhất click ngoài, Escape và trả focus theo loại điều khiển. Kiểm tra bàn phím và click trong nội dung. Đổi tiêu đề “Vite + React”, favicon Vite và kiểm tra logo TechNews.
+- [x] 4.2 Popover interactions. Chrome local qua Playwright, Vite và API giả lập ở 375×740 và 1440×900 đã kiểm tra Light/Dark/System, click/touch ngoài, Escape, Tab/Shift+Tab, đổi breakpoint, mở panel khác và điều hướng. Bao phủ bell lỗi và Retry, đánh dấu đọc khi mở thông báo, avatar, mobile navigation, Theme, Feed Filter và Escape theo hai lớp, Status, More tags, hủy/xác nhận xóa bài và focus khi card biến mất. Form bài qua kiểm tra Tag help, Escape của Tags và chọn Category bằng bàn phím. Typecheck, lint và build qua.
+- [x] Review 4.2 trên nhánh PR #23 với API giả lập. Chrome tải CKEditor Cloud 44.1.0 từ CDN thật, nhập tiếng Việt và đóng popup Link bằng Escape mà vẫn giữ nội dung. Chromium CDP phát chuỗi sự kiện composition tiếng Việt, tìm đúng tag “Tiếng Việt”, đóng gợi ý bằng Escape và giữ focus trong ô nhập.
+- [x] Review giao diện Manager/Admin với API giả lập ở 375 px và 1440 px. Bài có revision PENDING giữ đúng thao tác Preview revision và Hide/Restore. Kiểm tra lỗi 409, thử lại, lý do gửi đi, đóng menu khi mở dialog và trả focus về Post actions. Tài khoản USER giả lập bị điều hướng khỏi Review Posts.
+- [x] Review Posts qua Chrome với API giả lập ở 375 px và 1440 px. Badge Revision có hai dòng, hiển thị đủ trạng thái bản công khai và cao bằng badge PENDING. Checkbox dùng con trỏ pointer. F5 giữ Hidden only, Status và tìm kiếm đã áp dụng trong cùng mục lịch sử.
+- [x] Chrome với API giả lập ở 375 px và 1440 px, Light/Dark. Menu Status làm nổi bật lựa chọn và giữ Escape/trả focus. Hidden only giữ nút Status ở nguyên vị trí và tạm khóa ở All, khôi phục lựa chọn trước đó khi tắt. Search, Filter và thẻ đầu giữ vị trí khi chuyển giữa danh sách dài, danh sách bài ẩn và kết quả rỗng. F5 vẫn giữ lựa chọn.
+- [x] Review thủ công 4.2 trên giao diện local đã được người dùng xác nhận cho các luồng đã review. Chrome với API giả lập ở 375 px và 1440 px trong Light/Dark xác minh bản sửa cuối của Status: tên hiển thị đủ khi chọn một mục, hiện số lựa chọn khi chọn nhiều, bấm chữ hoặc vùng trống trên hàng đều đổi checkbox, Space hoạt động. Điều hướng từ sidebar mở lượt mới với PENDING, Back và F5 khôi phục lựa chọn theo mục lịch sử. Typecheck, lint và build qua.
+- [ ] Nghiệm thu 4.2 bằng bộ gõ Telex/VNI thật và tài khoản Manager/Admin trên API dev đã triển khai. Kiểm tra Back/Forward, bài ẩn, revision đang duyệt và quyền phía máy chủ. Workspace hiện trỏ API về localhost.
+- [ ] Nhận diện. Đổi tiêu đề “Vite + React”, favicon Vite và kiểm tra logo TechNews.
 - [x] 4.1 Tags và Categories. Tìm và chọn taxonomy trong Feed và form viết, xếp hạng theo độ khớp và số bài công khai, duyệt bài theo tag/category và bật/tắt trong màn quản lý. Xác minh bằng Edge với API giả lập ở 1440×900 và 375×740 trong Light/Dark/System, gồm Escape, Retry từng danh sách, Clear giữ taxonomy của route, preview, khôi phục nháp, taxonomy cũ khi sửa và bộ lọc Review Posts. Đã kiểm tra thêm căn mép bộ chọn, gợi ý tag từ 2 ký tự và ưu tiên khớp chính xác và giữ bộ lọc Feed đã áp dụng sau F5 hoặc khi quay lại cùng tab. Clear filters cũng có hiệu lực sau F5.
 - [ ] Danh sách dài. Thêm đóng/mở cho moderation history, avatar library và lịch sử Media settings. Kiểm tra bàn phím và trạng thái rỗng, chỉ tích hợp phân trang ở danh sách có nhu cầu và hợp đồng BE đã chốt.
 - [ ] Bình luận. Ghi chú cho cả BE và FE, chờ chốt quyền khi bài bị ẩn. Đề xuất chỉ tác giả sửa bình luận của mình, Manager/Admin có thể xóa bình luận của người khác. Khi bài bị ẩn, khóa tạo và sửa, chỉ Manager/Admin được xóa. Thêm xác nhận xóa, phản hồi khi gửi và thử lại, tránh gọi API bình luận trong preview. Chưa đưa reply, reaction và phân trang vào phạm vi. Kiểm tra hai tài khoản và các vai trò được phép đọc, tạo, sửa, xóa, kể cả bài bị ẩn hoặc đang duyệt. Đối chiếu số bình luận, thông báo của tác giả và badge. Ghi bước tái hiện cho lỗi xác nhận được.
 - [ ] Thông báo kiểm duyệt và xóa thông báo. Sau khi chốt chính sách và API, kiểm tra nội dung, lý do, đích đến và cách badge cập nhật. Bao phủ quyền người nhận và lỗi khi đích đã mất quyền truy cập.
-- [ ] Tích hợp kỹ thuật sau khi chốt hợp đồng. Chuyển News Feed rồi chi tiết + bình luận sang GraphQL với hành vi đọc tương đương. Tích hợp kết quả Elasticsearch khi có bộ dữ liệu đối chiếu. Neo4j, Reputation, chỉnh sửa cộng đồng và đổi thưởng chờ quyết định nghiệp vụ và hợp đồng tương ứng.
+- [ ] Elasticsearch. Kiểm tra kết quả tìm theo từ khóa, bộ lọc và phần tô sáng trên bộ dữ liệu đối chiếu.
+
+#### 8.1 Community editing
+
+- [ ] Sau khi chốt hợp đồng API và quyền, cho phép gửi đề xuất từ phiên bản công khai và xem khác biệt. Thử hai đề xuất cùng phiên bản. Sau khi đề xuất đầu được duyệt, hiển thị xung đột cho đề xuất thứ hai, giữ nội dung đã nhập và cho phép so sánh với bản mới nhất trước khi gửi lại.
+
+#### 8.2 Personalized recommendations
+
+- [ ] Tích hợp gợi ý bài công khai qua REST theo tác giả đang follow, tag quan tâm và độ mới. Hiển thị feed theo thời gian khi chưa đủ tín hiệu. Kiểm tra riêng trạng thái lỗi tải và danh sách rỗng.
+
+#### 8.3 Vote reputation
+
+- [ ] Khi vote, đổi vote hoặc bỏ vote, cập nhật trạng thái phiếu và điểm tác giả theo phản hồi BE. Nếu lỗi, khôi phục trạng thái đã xác nhận và tải lại khi chưa rõ kết quả. Kiểm tra phản hồi đến sai thứ tự.
+
+#### Mở rộng
+
+- [ ] AI Publishing. Ưu tiên hiển thị TL;DR khớp với phiên bản đã duyệt đang xem. Ẩn tóm tắt cũ trong lúc chờ kết quả mới.
+- [ ] Cho tác giả chủ động yêu cầu gợi ý tiêu đề và tag, xem trước và xác nhận phần muốn áp dụng.
+- [ ] Bài viết liên quan. Hiển thị riêng ở trang chi tiết theo tag và chuyên mục của bài đang xem, tách khỏi feed cá nhân hóa.
+- [ ] Chia sẻ link. Kiểm tra sao chép URL công khai, phản hồi khi sao chép thất bại và quyền truy cập khi mở link.
+
+#### Backlog kỹ thuật
+
+- [ ] GraphQL cho News Feed, Post Detail và Comments. Chỉ đánh giá lại khi số request, kích thước phản hồi hoặc số truy vấn đo được cho thấy vấn đề cụ thể. Đối chiếu quyền, bộ lọc và phân trang với REST.
+
+#### Chờ chốt nghiệp vụ
+
+- [ ] Concurrent redemption. Chờ quy tắc đổi thưởng và hợp đồng BE trước khi thiết kế giao diện.
 
 ### Quy trình cho từng đợt triển khai
 

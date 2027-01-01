@@ -1,10 +1,11 @@
+import usePopover from '../hook/usePopover';
 import type { Taxonomy } from '../../domain';
 import type { StylesConfig } from 'react-select';
 import type { FilterOption, PostFilters } from '../hook/useFetchPosts';
 import { decodeTaxonomyList, minimumTagLength, rankTaxonomy, taxonomyKey, taxonomyName } from './taxonomy';
 import RequestFeedback from '../body/RequestFeedback';
 import { useApiResource } from '../hook/useResource';
-import { lazy, Suspense, useState, useEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useState, useMemo } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMagnifyingGlass, faFilter, faChevronDown, faChevronUp, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { API_ENDPOINTS } from '../../config';
@@ -33,7 +34,7 @@ const menuStyles: StylesConfig<FilterOption, true> = {
 
 const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy }: { initialFilters: PostFilters; onApplyFilters: (filters: PostFilters) => void; sticky?: boolean; fixedTaxonomy?: 'tag' | 'category' }) => {
   const [optionsRequested, setOptionsRequested] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const popover = usePopover();
   const tags = useApiResource(API_ENDPOINTS.TAGS, decodeTaxonomyList, false, optionsRequested && fixedTaxonomy !== 'tag');
   const categories = useApiResource(API_ENDPOINTS.CATEGORIES, decodeTaxonomyList, false, optionsRequested && fixedTaxonomy !== 'category');
   const [sortField, setSortField] = useState<'createdAt' | 'views' | 'oldest'>(initialFilters.sortType === 'asc' ? 'oldest' : initialFilters.sortField);
@@ -48,23 +49,6 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
   const [selectedTags, setSelectedTags] = useState(initialFilters.selectedTags);
   const [selectedCategories, setSelectedCategories] = useState(initialFilters.selectedCategories);
   const [searchQuery, setSearchQuery] = useState(initialFilters.searchQuery);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const close = () => {
-    setIsDropdownOpen(false);
-    trigger.current?.focus();
-  };
-  useEffect(() => {
-    if (!isDropdownOpen) return;
-    const onOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) {
-        setIsDropdownOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', onOutside);
-    return () => document.removeEventListener('pointerdown', onOutside);
-  }, [isDropdownOpen]);
-
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const filters: PostFilters = {
@@ -77,7 +61,7 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
       searchQuery: searchQuery.trim(),
     };
     onApplyFilters(filters);
-    if (isDropdownOpen) close();
+    if (popover.isOpen) popover.close(true);
   };
 
   const clearFilters = () => {
@@ -87,7 +71,7 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
     setSelectedTags(fixedTags);
     setSelectedCategories(fixedCategories);
     setSearchQuery('');
-    setIsDropdownOpen(false);
+    popover.close(true);
     onApplyFilters({ sortField: 'createdAt', sortType: 'desc', startDate: '', endDate: '',
       selectedTags: fixedTags, selectedCategories: fixedCategories, searchQuery: '' });
   };
@@ -95,7 +79,6 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
   return (
     <>
       <form role='search' onSubmit={handleSubmit}
-        onKeyDown={event => { if (isDropdownOpen && event.key === 'Escape' && !event.nativeEvent.isComposing) close(); }}
         className={sticky ? 'sticky top-[57px] z-40 bg-white py-4 dark:bg-[#0e1217]' : undefined}>
         <div className='relative flex flex-wrap items-stretch gap-2'>
           <label htmlFor='post-search' className='sr-only'>Search posts</label>
@@ -104,21 +87,21 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
           <button type='submit' className='rounded bg-blue-700 px-3 py-2 font-medium text-white'><FontAwesomeIcon icon={faMagnifyingGlass} className="mr-2" />Search</button>
           <button
             type="button"
-            ref={trigger}
-            aria-expanded={isDropdownOpen}
-            aria-controls={isDropdownOpen ? 'post-filters' : undefined}
+            ref={popover.trigger}
+            aria-expanded={popover.isOpen}
+            aria-controls={popover.isOpen ? popover.panelId : undefined}
             onClick={() => {
               setOptionsRequested(true);
-              setIsDropdownOpen(!isDropdownOpen);
+              popover.toggle();
             }}
             className='bg-blue-700 text-white px-4 py-2 rounded flex items-center'
           >
             <FontAwesomeIcon icon={faFilter} className='mr-2' />
             Filter
-            <FontAwesomeIcon icon={isDropdownOpen ? faChevronUp : faChevronDown} className='ml-2' />
+            <FontAwesomeIcon icon={popover.isOpen ? faChevronUp : faChevronDown} className='ml-2' />
           </button>
-          {isDropdownOpen && (
-            <div id='post-filters' ref={panel} className='post-filter absolute right-0 top-full z-50 mt-2 max-h-[65dvh] w-full max-w-sm overflow-y-auto rounded-lg border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-600 dark:bg-gray-800 dark:text-white'>
+          {popover.isOpen && (
+            <div id={popover.panelId} ref={popover.panel} className='post-filter absolute right-0 top-full z-50 mt-2 max-h-[65dvh] w-full max-w-sm overflow-y-auto rounded-lg border border-gray-200 bg-white p-4 shadow-lg dark:border-gray-600 dark:bg-gray-800 dark:text-white'>
               <div className='flex flex-col gap-4'>
                 <div className='flex flex-col gap-[10px]'>
                   <label htmlFor="post-sort" className="text-sm font-medium">Sort by</label>
@@ -147,12 +130,12 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
                   </fieldset>
                   <Suspense fallback={<p role="status">Loading tag and category filters…</p>}>
                     {fixedTaxonomy !== 'tag' && <TaxonomyFilter label="Tags" resource={tags}
-                      selected={selectedTags} onChange={setSelectedTags} />}
+                      selected={selectedTags} onChange={setSelectedTags} onEscape={() => popover.close(true)} />}
                     {fixedTaxonomy !== 'category' && <TaxonomyFilter label="Categories" resource={categories}
-                      selected={selectedCategories} onChange={setSelectedCategories} />}
+                      selected={selectedCategories} onChange={setSelectedCategories} onEscape={() => popover.close(true)} />}
                   </Suspense>
                 </div>
-                <button type="submit" onMouseDown={event => event.preventDefault()} className='w-full rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'>
+                <button type="submit" className='w-full rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'>
                   Apply Filters
                 </button>
               </div>
@@ -187,9 +170,9 @@ const Filter = ({ initialFilters, onApplyFilters, sticky = false, fixedTaxonomy 
   );
 };
 
-function TaxonomyFilter({ label, resource, selected, onChange }: {
+function TaxonomyFilter({ label, resource, selected, onChange, onEscape }: {
   label: string; resource: ReturnType<typeof useApiResource<Taxonomy[]>>; selected: readonly FilterOption[];
-  onChange: (options: readonly FilterOption[]) => void;
+  onChange: (options: readonly FilterOption[]) => void; onEscape: () => void;
 }) {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -235,7 +218,14 @@ function TaxonomyFilter({ label, resource, selected, onChange }: {
         }}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing) return;
-          if (event.key === 'Escape' && menuOpen) event.stopPropagation();
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            if (!menuOpen) {
+              event.preventDefault();
+              onEscape();
+            }
+            return;
+          }
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') setNavigated(true);
           if (event.key === 'Enter' && menuOpen && !options.length) event.preventDefault();
           if (event.key === 'Enter' && suffix && topMatch) {
