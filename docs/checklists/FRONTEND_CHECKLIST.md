@@ -72,7 +72,6 @@ Start each integration after its backend contract is published.
 
 - [x] Adopt `/api/v1` through the shared API base URL and document the environment override. Local smoke testing loaded the Vite configuration and used the frontend API client against NestJS and MongoDB to verify sign-up, sign-in, post creation, approval and public reading, follow notifications, SSE, unread count and marking as read. Thumbnail and inline multipart uploads used a mocked Cloudinary provider. Avatar signing request validation reached v1. Typecheck, lint, and build passed. [PR #14](https://github.com/tlavu2004/technews-frontend/pull/14)
 - [x] Smoke-test the frontend API client against the refactored NestJS backend and an isolated local MongoDB database. Re-ran the smoke test after moving feature files into role-specific directories. Verified sign-up, sign-in, role restrictions, public post visibility while a revision is pending, follow notifications, SSE, and unread counts before and after marking a notification read. Thumbnail and inline uploads used a mocked Cloudinary provider. Signed avatar upload and profile confirmation used real Cloudinary. Typecheck, lint, and build passed.
-- [ ] Deferred beyond handoff 2. Add a Neo4j-backed frontend feature after a concrete graph use case and public API contract are approved.
 
 ## Step 5 · Backlog sau MVP
 
@@ -93,8 +92,8 @@ Mốc bàn giao local là BE #21 và FE #16. Nghiệm thu signed avatar trên de
 5. Improve comment workflows. Cặp PR BE/FE dự kiến dùng nhánh `feat/comment-workflows`.
 6. Notify authors about moderation decisions, rồi Add notification deletion and retention.
 7. Improve moderation and media history navigation.
-8. Adopt GraphQL for the News Feed, rồi Adopt GraphQL for Post Detail and Comments.
-9. Integrate Elasticsearch post search. Các tích hợp gợi ý, Reputation, chỉnh sửa cộng đồng và đổi thưởng chờ hợp đồng BE.
+8. Ưu tiên Community editing (8.1), sau đó Personalized recommendations (8.2) và Vote reputation (8.3).
+9. Tích hợp tìm kiếm bài viết theo từ khóa qua API Elasticsearch.
 
 
 ### Sau cặp PR đầu tiên
@@ -153,7 +152,34 @@ Edge với form React và API, popup, vùng nhập CKEditor giả lập đã ki�
 - [ ] Danh sách dài. Thêm đóng/mở cho moderation history, avatar library và lịch sử Media settings. Kiểm tra bàn phím và trạng thái rỗng, chỉ tích hợp phân trang ở danh sách có nhu cầu và hợp đồng BE đã chốt.
 - [ ] Bình luận. Ghi chú cho cả BE và FE, chờ chốt quyền khi bài bị ẩn. Đề xuất chỉ tác giả sửa bình luận của mình, Manager/Admin có thể xóa bình luận của người khác. Khi bài bị ẩn, khóa tạo và sửa, chỉ Manager/Admin được xóa. Thêm xác nhận xóa, phản hồi khi gửi và thử lại, tránh gọi API bình luận trong preview. Chưa đưa reply, reaction và phân trang vào phạm vi. Kiểm tra hai tài khoản và các vai trò được phép đọc, tạo, sửa, xóa, kể cả bài bị ẩn hoặc đang duyệt. Đối chiếu số bình luận, thông báo của tác giả và badge. Ghi bước tái hiện cho lỗi xác nhận được.
 - [ ] Thông báo kiểm duyệt và xóa thông báo. Sau khi chốt chính sách và API, kiểm tra nội dung, lý do, đích đến và cách badge cập nhật. Bao phủ quyền người nhận và lỗi khi đích đã mất quyền truy cập.
-- [ ] Tích hợp kỹ thuật sau khi chốt hợp đồng. Chuyển News Feed rồi chi tiết + bình luận sang GraphQL với hành vi đọc tương đương. Tích hợp kết quả Elasticsearch khi có bộ dữ liệu đối chiếu. Neo4j, Reputation, chỉnh sửa cộng đồng và đổi thưởng chờ quyết định nghiệp vụ và hợp đồng tương ứng.
+- [ ] Elasticsearch. Kiểm tra kết quả tìm theo từ khóa, bộ lọc và phần tô sáng trên bộ dữ liệu đối chiếu.
+
+#### 8.1 Community editing
+
+- [ ] Sau khi chốt hợp đồng API và quyền, cho phép gửi đề xuất từ phiên bản công khai và xem khác biệt. Thử hai đề xuất cùng phiên bản. Sau khi đề xuất đầu được duyệt, hiển thị xung đột cho đề xuất thứ hai, giữ nội dung đã nhập và cho phép so sánh với bản mới nhất trước khi gửi lại.
+
+#### 8.2 Personalized recommendations
+
+- [ ] Tích hợp gợi ý bài công khai qua REST theo tác giả đang follow, tag quan tâm và độ mới. Hiển thị feed theo thời gian khi chưa đủ tín hiệu. Kiểm tra riêng trạng thái lỗi tải và danh sách rỗng.
+
+#### 8.3 Vote reputation
+
+- [ ] Khi vote, đổi vote hoặc bỏ vote, cập nhật trạng thái phiếu và điểm tác giả theo phản hồi BE. Nếu lỗi, khôi phục trạng thái đã xác nhận và tải lại khi chưa rõ kết quả. Kiểm tra phản hồi đến sai thứ tự.
+
+#### Mở rộng
+
+- [ ] AI Publishing. Ưu tiên hiển thị TL;DR khớp với phiên bản đã duyệt đang xem. Ẩn tóm tắt cũ trong lúc chờ kết quả mới.
+- [ ] Cho tác giả chủ động yêu cầu gợi ý tiêu đề và tag, xem trước và xác nhận phần muốn áp dụng.
+- [ ] Bài viết liên quan. Hiển thị riêng ở trang chi tiết theo tag và chuyên mục của bài đang xem, tách khỏi feed cá nhân hóa.
+- [ ] Chia sẻ link. Kiểm tra sao chép URL công khai, phản hồi khi sao chép thất bại và quyền truy cập khi mở link.
+
+#### Backlog kỹ thuật
+
+- [ ] GraphQL cho News Feed, Post Detail và Comments. Chỉ đánh giá lại khi số request, kích thước phản hồi hoặc số truy vấn đo được cho thấy vấn đề cụ thể. Đối chiếu quyền, bộ lọc và phân trang với REST.
+
+#### Chờ chốt nghiệp vụ
+
+- [ ] Concurrent redemption. Chờ quy tắc đổi thưởng và hợp đồng BE trước khi thiết kế giao diện.
 
 ### Quy trình cho từng đợt triển khai
 
