@@ -167,8 +167,8 @@ const ContentCard = ({
       >
         <div className="flex flex-col px-2 justify-between items-start flex-1">
           <div className='flex flex-col w-full'>
-            <div className='mb-2 flex flex-row items-center gap-4'>
-              <div className='flex justify-center items-center size-8'>
+            <div className='mb-2 flex flex-row items-center gap-1.5 sm:gap-3'>
+              <div className='flex justify-center items-center size-8 shrink-0'>
                 <AvatarImage className='rounded-full w-full h-full' src={UserProfileImage} alt="" />
               </div>
               {showStatus && (
@@ -176,8 +176,11 @@ const ContentCard = ({
                   {status}
                 </div>
               )}
-              {revisionId && showStatus && <span className="ml-auto rounded-md bg-blue-50 px-2 py-1 text-right text-xs font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-                {isHidden ? 'Revision · Published version hidden' : 'Revision · Published version is live'}
+              {revisionId && showStatus && <span className="ml-auto min-w-0 rounded-md bg-blue-50 px-1.5 py-0.5 text-right text-[11px] leading-3 text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                <strong className="block">Revision</strong>
+                <span className="block truncate font-semibold" title={isHidden ? 'Published version hidden' : 'Published version is live'}>
+                  {isHidden ? 'Published version hidden' : 'Published version is live'}
+                </span>
               </span>}
               {selectionMode && (
                 <input type="checkbox" aria-label={`Select ${Title}`} checked={isSelected}
