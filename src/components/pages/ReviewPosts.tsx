@@ -72,7 +72,7 @@ function ReviewQueue({ entry, initial }: { entry: string; initial?: Selection })
             <input type='checkbox' className='cursor-pointer' checked={hiddenOnly} onChange={event => setHiddenOnly(event.target.checked)} />
             Hidden only
           </label>
-          {!hiddenOnly && <StatusFilter value={statusFilter} onChange={setStatusFilter} />}
+          <StatusFilter value={statusFilter} onChange={setStatusFilter} paused={hiddenOnly} />
         </div>
       </header>
       <ListContentCard

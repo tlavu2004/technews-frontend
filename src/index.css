@@ -14,6 +14,10 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+    scrollbar-gutter: stable;
+}
+
 body.dark {
     background: #0e1217;
     color-scheme: dark;

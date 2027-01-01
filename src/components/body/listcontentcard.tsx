@@ -44,7 +44,7 @@ const ListContentCard = ({ fixedTaxonomy, initialFilters, onFiltersChange, width
   return (
     <div className={`mx-auto flex min-w-0 max-w-7xl flex-col gap-5 px-4 pb-4 sm:px-6 ${isFeed ? "" : "pt-4"} ${width}`}>
       <Filter fixedTaxonomy={fixedTaxonomy} initialFilters={filters} onApplyFilters={next => { applyFilters(next); onFiltersChange?.(next); }} sticky={isFeed} />
-      <div className='grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3' aria-busy={loading || loadingMore}>
+      <div className={reviewMode && data.length === 0 ? 'hidden' : 'grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3'} aria-busy={loading || loadingMore}>
         {data.map((da, index) => (
           <ContentCard
             ID={da._id}
