@@ -23,17 +23,23 @@ const feedSnapshots: Partial<Record<"home" | "taxonomy", FeedSnapshot>> = {};
 
 const feedFilterStorageKey = 'technews.news-feed.filters';
 
+export function isPostFilters(input: unknown): input is PostFilters {
+  if (!input || typeof input !== 'object') return false;
+  const value = input as Partial<PostFilters>;
+  const options = (items: unknown): items is FilterOption[] => Array.isArray(items) &&
+      items.every(item => item && typeof item.value === 'string' && typeof item.label === 'string');
+  return (value.sortField === 'createdAt' || value.sortField === 'views') &&
+        (value.sortType === 'asc' || value.sortType === 'desc') &&
+        typeof value.startDate === 'string' && typeof value.endDate === 'string' &&
+        typeof value.searchQuery === 'string' && options(value.selectedTags) && options(value.selectedCategories);
+}
+
 function readFeedFilters(storageKey: string, defaults: PostFilters): PostFilters {
   try {
     const saved: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
     if (!saved || typeof saved !== 'object') return defaults;
     const value = saved as Partial<PostFilters>;
-    const options = (items: unknown): items is FilterOption[] => Array.isArray(items) &&
-      items.every(item => item && typeof item.value === 'string' && typeof item.label === 'string');
-    if ((value.sortField === 'createdAt' || value.sortField === 'views') &&
-        (value.sortType === 'asc' || value.sortType === 'desc') &&
-        typeof value.startDate === 'string' && typeof value.endDate === 'string' &&
-        typeof value.searchQuery === 'string' && options(value.selectedTags) && options(value.selectedCategories)) {
+    if (isPostFilters(value)) {
       return {
         sortField: value.sortField, sortType: value.sortType, startDate: value.startDate,
         endDate: value.endDate, searchQuery: value.searchQuery,

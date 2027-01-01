@@ -17,7 +17,7 @@ const StatusFilter = ({ value, onChange }: { value: PostStatus[]; onChange: (sta
             <legend className="sr-only">Post status</legend>
             {postStatuses.map(status => (
               <label key={status} className="flex cursor-pointer items-center gap-2 text-sm">
-                <input type="checkbox" checked={value.includes(status)} onChange={event => {
+                <input type="checkbox" className="cursor-pointer" checked={value.includes(status)} onChange={event => {
                   onChange(event.target.checked ? [...value, status] : value.filter(item => item !== status));
                 }} />
                 {status}
